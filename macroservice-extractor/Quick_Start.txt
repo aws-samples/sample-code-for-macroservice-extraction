@@ -1,0 +1,118 @@
+# Java_Code_Spliter Software
+
+QUICK START -- from the main directory (directory where this README is located)
+1- Adjust the paths in command.yml --> this needs to be changed for each split
+2- Adjust the paths in resources/project_config.yml --> this needs to be changed according to your local git repositories
+3- Open and cmd line in this main directory and execute: MainCommandLine_windows.exe -s command.yml 
+
+## Introduction
+
+Java_Code_Spliter is build upon both "split" projects created for Bancolombia/Leasing, they themself based they project on an amex project.
+Java_Code_Spliter enables building the large Modern app by doing a "split" at the build-level. 
+
+## How to use the app
+
+### how to start it
+Double click on MainScreen.exe file (easier) or run MainScreen.py via python(for debugging)
+
+### Entries
+Workspace: use to know where to save some file, like project analysis : if one already exist for you project, please select, else, create a new one.
+Csv dependency: a csv with all dependencies helping the split to know how to do its job: it's generated from blu Insight,  
+
+Project Name: name use in the definition of the project, normally it should be use every where : [project name]-pom,  [project name]-service, [project name]-entities, etc
+Project Folder Path: the folder of your project, normally a git, and it should have [project name]-pom folder in it (but not in the path)
+Project Library Name: library path, it normaly looks like: com/[client name]/[Project Name]  example : com/aws/codesplit
+                        to be check, check any java impl file and check the package definition
+Update Common Programs: you can add a list of program use, it will be safe and reuse every time you want to run a split 
+
+### Next --> Split and unsplit
+
+Split: will start the split. (It will change pom, be aware when committing and pushing)
+Unsplit: will undo the split.
+
+Test case Name: name of the test you want, (use not implemented yet)
+Big square: enter the list of programs call for you test case.
+
+# Java_Code_Spliter CLI
+
+Same use as the Java_Code_Spliter Software, but only via command line.
+Helpful to set up pipeline or other similar things. 
+## How to use the command line.
+
+### what to use 
+On windows : on command line promp, execute MainCommandLine_windows.exe
+On Linux : on command line promp, execute MainCommandLine_linux
+
+### What is needed
+A config file should be in the project, 
+Be sure to update the files and others specificity to match your project. 
+
+### Entries
+
+-t ; --type  + Type of action : split ; unsplit ; update_split ; analyze
+-c ; --config + Path of the config file (yml) : The config file has all the setting about the project to use.
+--csv + Path for the csv containing the information to do the split. : The csv document the dependencies between programs. It can be use to limit the program list.  
+--daos +  Path for the csv containing the DAO you want to add. Sometime, you might need to add other DAO in the split, the csv is the list of dao that are needed outside of the normal split. 
+-e ; --extraction_path + Path where the copy need to be extracted. Only used and need for split_copy command. 
+--web : option to split web.
+--debug : option add more logs in the console log to help with debug. 
+-d ; --delete : Option to delete/clean before running the main command. Useful when the path already exists where the files needed to be copied. Useless if copy_split command was not used.
+
+### Command type Explanation 
+in this command, you can ask for one of the action. :
+split: it will split the code via maven pom, everything stays in the same folder. Pom and other important files like RegisterDAO will be modify.
+copy_split : it will create a split by copying files in another folder.  
+unsplit: unsplit the maven split. It will undo the modification caused by split. Some files will be put back to the older version, make sure that you lost nothing. 
+analyze: Will check every files and the csv dependency to create a dictionary of all dependencies. 
+
+
+## Explanation of the code
+
+### Analyze
+
+Command use to read every file and get all the info needed about the project. 
+Once run, it will save the information. As so, it is not needed to do it everytime and can be share between people of the same project. 
+It's the command that take the most time to run. 
+
+Every java files will be read and their dependencies extracted. 
+
+### Split
+(also call maven split)
+This command will do a split via maven pom.xml.
+The pom will be updated to limit the quantité of files included in the compilation of the project.
+For smaller split, it is very usefull as only pom and some other files are modified.
+
+When --web is added, the split will modify more files. In the web modules, tsconfig.app.json will modify to limit the screens load.
+In angular\src\app\maps, all unwanted module.ts will have the name changes. Even with the config change, javascript is still trying to load those files.  
+
+### Unsplit
+(maven split)
+This command comes after the split command. Once done working on the split, the developers need to call the unsplit if they want to put back all the files changed for the split to work.
+If this step fails for any reason, the easier way to solve the issue is to do a git restore on the file that were changed.
+
+### update_split
+(maven split)
+If the developers need to update the split maven without needing to unsplit and re split, they can call the command update_split.
+This code will check the csv again, and add any changes in them into the split
+
+### Copy_split
+
+This is the alternative of the split.
+This split finds all the files needed following the config and copy them in a new folder. 
+Most of the file will be copied via symbolic link. This mean that modifying a file in the split will update the main file too.
+Js and Ts are copied and not link because of the issues with javascript running the import.
+Config files like RegisterDAo are copied and modify to be able to run the split without modifying the original file. 
+
+-e ; --extraction_path is needed to run the command. This will tell the code where you want to copy the split.
+-d ; --delete is useful when the path already exists where the files needed to be copied.
+
+
+### full_copy
+(also call full_split_copy)
+This is similar to Copy_split but will do normal copies (it won't used symbolic links)
+This split finds all the files needed following the config and copy them in a new folder. 
+Modifying a file in this split will not update the main file. Developer need to manually copy back modified files.
+
+-e ; --extraction_path is needed to run the command. This will tell the code where you want to copy the split.
+-d ; --delete is useful when the path already exists where the files needed to be copied.
+
