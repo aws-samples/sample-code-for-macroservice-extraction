@@ -1,0 +1,32 @@
+Module Cobswait (entry: procedureDivision)
+Source: ""
+ProgramId: "COBSWAIT"
+
+
+Process procedureDivision()
+  comment("PROGRAM-ID.COBSWAIT.", true)
+  comment("*****************************************************************", true)
+  comment(" PROGRAM     : COBSWAIT.CBL", true)
+  comment(" Application : CardDemo", true)
+  comment(" Type        : BATCH COBOL Program", true)
+  comment(" FUNCTION    : UTILITY PROGRAM TO WAIT (PARM IN CENTISECONDS)", true)
+  comment("*****************************************************************", true)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", true)
+  comment(" All Rights Reserved.", true)
+  comment("", true)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", true)
+  comment(" You may not use this file except in compliance with the License.", true)
+  comment(" You may obtain a copy of the License at", true)
+  comment("", true)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", true)
+  comment("", true)
+  comment(" Unless required by applicable law or agreed to in writing,", true)
+  comment(" software distributed under the License is distributed on an", true)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", true)
+  comment(" either express or implied. See the License for the specific", true)
+  comment(" language governing permissions and limitations under the License", true)
+  comment("*****************************************************************", true)
+  InputDeviceHelper::writeInto(PARM-VALUE)
+  MVSWAIT-TIME = PARM-VALUE
+  @CallBuilder.newInstance().byReference(MVSWAIT-TIME).call("MVSWAIT")
+  ExecutionController::stopRunUnit()

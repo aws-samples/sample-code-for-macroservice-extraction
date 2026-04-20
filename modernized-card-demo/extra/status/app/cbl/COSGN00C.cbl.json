@@ -1,0 +1,21 @@
+{
+  "name": "COSGN00C.cbl",
+  "relPath": "app/cbl/COSGN00C.cbl",
+  "nbLines": 260,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:14.349",
+    "endDate": "2026-02-05 17:39:22.700",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/cbl/COSGN00C.cbl.ds",
+      "cobol/dsl/app/cbl/COSGN00C.cbl.prepro",
+      "cobol/dsl/app/cbl/COSGN00C.cbl.stm"
+    ],
+    "tags": [
+      "HAS_CICS"
+    ]
+  }
+}

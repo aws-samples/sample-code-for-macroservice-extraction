@@ -1,0 +1,23 @@
+{
+  "name": "COCRDLI.CPY",
+  "relPath": "app/cpy-bms/COCRDLI.CPY",
+  "nbLines": 560,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": []
+  }
+}

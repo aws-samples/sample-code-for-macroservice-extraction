@@ -1,0 +1,18 @@
+{
+  "name": "FTPJCL.JCL",
+  "relPath": "app/jcl/FTPJCL.JCL",
+  "nbLines": 42,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:29.521",
+    "endDate": "2026-02-05 17:39:29.535",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/jcl/FTPJCL.JCL.groovy",
+      "jcl/prepro/app/jcl/FTPJCL.JCL.prepro"
+    ],
+    "tags": []
+  }
+}

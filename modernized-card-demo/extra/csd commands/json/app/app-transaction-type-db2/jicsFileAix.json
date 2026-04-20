@@ -1,0 +1,16 @@
+[
+  {
+    "fileAix": "CARDAIX",
+    "relativeKeyPosition": 16,
+    "keyLength": 11,
+    "allowDuplicates": true,
+    "associatedFile": "CARDDAT"
+  },
+  {
+    "fileAix": "CXACAIX",
+    "relativeKeyPosition": 25,
+    "keyLength": 11,
+    "allowDuplicates": true,
+    "associatedFile": "CCXREF"
+  }
+]

@@ -1,0 +1,503 @@
+Module Cbtrn03c (entry: procedureDivision)
+Source: ""
+ProgramId: "CBTRN03C"
+
+
+Process procedureDivision()
+  comment("PROGRAM-ID.CBTRN03C.", true)
+  comment(" AUTHOR.        AWS.", true)
+  comment("", true)
+  callProcess procedureDivision1()
+  callProcess _9000TranfileClose()
+  callProcess _9100ReptfileClose()
+  callProcess _9200CardxrefClose()
+  callProcess _9300TrantypeClose()
+  callProcess _9400TrancatgClose()
+  callProcess _9500DateparmClose()
+  LoggerUtils::info("END OF EXECUTION OF PROGRAM CBTRN03C")
+  if (Context::isMainProgram()) {
+    ExecutionController::stopRunUnit()
+  }
+
+Process procedureDivision1()
+  comment("*****************************************************************", true)
+  comment(" Program     : CBTRN03C.CBL", true)
+  comment(" Application : CardDemo", true)
+  comment(" Type        : BATCH COBOL Program", true)
+  comment(" Function    : Print the transaction detail report.", true)
+  comment("*****************************************************************", true)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", true)
+  comment(" All Rights Reserved.", true)
+  comment("", true)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", true)
+  comment(" You may not use this file except in compliance with the License.", true)
+  comment(" You may obtain a copy of the License at", true)
+  comment("", true)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", true)
+  comment("", true)
+  comment(" Unless required by applicable law or agreed to in writing,", true)
+  comment(" software distributed under the License is distributed on an", true)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", true)
+  comment(" either express or implied. See the License for the specific", true)
+  comment(" language governing permissions and limitations under the License", true)
+  comment("*****************************************************************", true)
+  comment("", true)
+  comment("****************************************************************", false)
+  LoggerUtils::info("START OF EXECUTION OF PROGRAM CBTRN03C")
+  callProcess _0000TranfileOpen()
+  callProcess _0100ReptfileOpen()
+  callProcess _0200CardxrefOpen()
+  callProcess _0300TrantypeOpen()
+  callProcess _0400TrancatgOpen()
+  callProcess _0500DateparmOpen()
+  callProcess _0550DateparmRead()
+  while ((END-OF-FILE != "Y")) {
+    if ((END-OF-FILE == "N")) {
+      callProcess _1000TranfileGetNext()
+      if (((TRAN-RECORD.TRAN-PROC-TS[0:10] >= WS-START-DATE) && (TRAN-RECORD.TRAN-PROC-TS[0:10] <= WS-END-DATE))) {
+        comment("Do nothing", false)
+      } else {
+        return
+      }
+      if ((END-OF-FILE == "N")) {
+        LoggerUtils::info(TRAN-RECORD)
+        if ((WS-CURR-CARD-NUM != TRAN-CARD-NUM)) {
+          if ((WS-FIRST-TIME == "N")) {
+            callProcess _1120WriteAccountTotals()
+          }
+          DataUtils::setValue(TRAN-CARD-NUM, WS-CURR-CARD-NUM)
+          DataUtils::setValue(TRAN-CARD-NUM, FD-XREF-CARD-NUM)
+          callProcess _1500ALookupXref()
+        }
+        DataUtils::setValue(TRAN-RECORD.TRAN-TYPE-CD, FD-TRAN-TYPE)
+        callProcess _1500BLookupTrantype()
+        DataUtils::setValue(TRAN-RECORD.TRAN-TYPE-CD, FD-TRAN-TYPE-CD)
+        FD-TRAN-CAT-CD = TRAN-RECORD.TRAN-CAT-CD
+        callProcess _1500CLookupTrancatg()
+        callProcess _1100WriteTransactionReport()
+      } else {
+        LoggerUtils::info("TRAN-AMT ", TRAN-AMT)
+        LoggerUtils::info("WS-PAGE-TOTAL", WS-PAGE-TOTAL)
+        WS-PAGE-TOTAL = (WS-PAGE-TOTAL + TRAN-AMT)
+        WS-ACCOUNT-TOTAL = (WS-ACCOUNT-TOTAL + TRAN-AMT)
+        callProcess _1110WritePageTotals()
+        callProcess _1110WriteGrandTotals()
+      }
+    }
+  }
+
+Process _0550DateparmRead()
+  comment(" Read the date parameter file.", true)
+  if (SequentialFile::read("DATE-PARMS-FILE")) {
+    WS-DATEPARM-RECORD = FD-DATEPARM-REC
+  }
+  multif ((DATEPARM-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else if ((DATEPARM-STATUS == "10")) {
+    APPL-RESULT = 16
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    LoggerUtils::info("Reporting from ", WS-START-DATE, " to ", WS-END-DATE)
+  } else {
+    if (APPL-EOF) {
+      END-OF-FILE = "Y"
+    } else {
+      LoggerUtils::info("ERROR READING DATEPARM FILE")
+      IO-STATUS = DATEPARM-STATUS
+      callProcess _9910DisplayIoStatus()
+      callProcess _9999AbendProgram()
+    }
+  }
+
+Process _1000TranfileGetNext()
+  comment("****************************************************************", true)
+  comment(" I/O ROUTINES TO ACCESS A KSDS, VSAM DATA SET...               *", true)
+  comment("****************************************************************", true)
+  if (SequentialFile::read("TRANSACT-FILE")) {
+    TRAN-RECORD = FD-TRANFILE-REC
+  }
+  multif ((TRANFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else if ((TRANFILE-STATUS == "10")) {
+    APPL-RESULT = 16
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    if (APPL-EOF) {
+      END-OF-FILE = "Y"
+    } else {
+      LoggerUtils::info("ERROR READING TRANSACTION FILE")
+      IO-STATUS = TRANFILE-STATUS
+      callProcess _9910DisplayIoStatus()
+      callProcess _9999AbendProgram()
+    }
+  }
+
+Process _1100WriteTransactionReport()
+  comment("---------------------------------------------------------------*", true)
+  if ((WS-FIRST-TIME == "Y")) {
+    WS-FIRST-TIME = "N"
+    DataUtils::setValue(WS-START-DATE, REPT-START-DATE)
+    DataUtils::setValue(WS-END-DATE, REPT-END-DATE)
+    callProcess _1120WriteHeaders()
+  }
+  if ((NumberUtils::computeModulo(WS-LINE-COUNTER, WS-PAGE-SIZE) == 0)) {
+    callProcess _1110WritePageTotals()
+    callProcess _1120WriteHeaders()
+  }
+  WS-PAGE-TOTAL = (WS-PAGE-TOTAL + TRAN-AMT)
+  WS-ACCOUNT-TOTAL = (WS-ACCOUNT-TOTAL + TRAN-AMT)
+  callProcess _1120WriteDetail()
+
+Process _1110WritePageTotals()
+  comment("---------------------------------------------------------------*", true)
+  REPT-PAGE-TOTAL = WS-PAGE-TOTAL
+  FD-REPTFILE-REC = REPORT-PAGE-TOTALS
+  callProcess _1111WriteReportRec()
+  WS-GRAND-TOTAL = (WS-GRAND-TOTAL + WS-PAGE-TOTAL)
+  WS-PAGE-TOTAL = 0
+  WS-LINE-COUNTER = (WS-LINE-COUNTER + 1)
+  DataUtils::setValue(TRANSACTION-HEADER-2, FD-REPTFILE-REC)
+  callProcess _1111WriteReportRec()
+  WS-LINE-COUNTER = (WS-LINE-COUNTER + 1)
+
+Process _1120WriteAccountTotals()
+  comment("---------------------------------------------------------------*", true)
+  REPT-ACCOUNT-TOTAL = WS-ACCOUNT-TOTAL
+  FD-REPTFILE-REC = REPORT-ACCOUNT-TOTALS
+  callProcess _1111WriteReportRec()
+  WS-ACCOUNT-TOTAL = 0
+  WS-LINE-COUNTER = (WS-LINE-COUNTER + 1)
+  DataUtils::setValue(TRANSACTION-HEADER-2, FD-REPTFILE-REC)
+  callProcess _1111WriteReportRec()
+  WS-LINE-COUNTER = (WS-LINE-COUNTER + 1)
+
+Process _1110WriteGrandTotals()
+  comment("---------------------------------------------------------------*", true)
+  REPT-GRAND-TOTAL = WS-GRAND-TOTAL
+  FD-REPTFILE-REC = REPORT-GRAND-TOTALS
+  callProcess _1111WriteReportRec()
+
+Process _1120WriteHeaders()
+  comment("---------------------------------------------------------------*", true)
+  FD-REPTFILE-REC = REPORT-NAME-HEADER
+  callProcess _1111WriteReportRec()
+  WS-LINE-COUNTER = (WS-LINE-COUNTER + 1)
+  DataUtils::setValue(WS-BLANK-LINE, FD-REPTFILE-REC)
+  callProcess _1111WriteReportRec()
+  WS-LINE-COUNTER = (WS-LINE-COUNTER + 1)
+  FD-REPTFILE-REC = TRANSACTION-HEADER-1
+  callProcess _1111WriteReportRec()
+  WS-LINE-COUNTER = (WS-LINE-COUNTER + 1)
+  DataUtils::setValue(TRANSACTION-HEADER-2, FD-REPTFILE-REC)
+  callProcess _1111WriteReportRec()
+  WS-LINE-COUNTER = (WS-LINE-COUNTER + 1)
+
+Process _1111WriteReportRec()
+  comment("---------------------------------------------------------------*", true)
+  SequentialFile::write("REPORT-FILE.FD-REPTFILE-REC")
+  if ((TRANREPT-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR WRITING REPTFILE")
+    IO-STATUS = TRANREPT-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _1120WriteDetail()
+  DataUtils::initialize(TRANSACTION-DETAIL-REPORT)
+  DataUtils::setValue(TRAN-ID, TRAN-REPORT-TRANS-ID)
+  TRAN-REPORT-ACCOUNT-ID = XREF-ACCT-ID
+  DataUtils::setValue(TRAN-RECORD.TRAN-TYPE-CD, TRAN-REPORT-TYPE-CD)
+  TRAN-REPORT-TYPE-DESC = TRAN-TYPE-DESC
+  TRAN-REPORT-CAT-CD = TRAN-RECORD.TRAN-CAT-CD
+  TRAN-REPORT-CAT-DESC = TRAN-CAT-TYPE-DESC
+  DataUtils::setValue(TRAN-SOURCE, TRAN-REPORT-SOURCE)
+  TRAN-REPORT-AMT = TRAN-AMT
+  FD-REPTFILE-REC = TRANSACTION-DETAIL-REPORT
+  callProcess _1111WriteReportRec()
+  WS-LINE-COUNTER = (WS-LINE-COUNTER + 1)
+
+Process _0000TranfileOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  SequentialFile::open("INPUT", "TRANSACT-FILE")
+  if ((TRANFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING TRANFILE")
+    IO-STATUS = TRANFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _0100ReptfileOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  SequentialFile::open("OUTPUT", "REPORT-FILE")
+  if ((TRANREPT-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING REPTFILE")
+    IO-STATUS = TRANREPT-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _0200CardxrefOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::open("INPUT", "XREF-FILE")
+  if ((CARDXREF-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING CROSS REF FILE")
+    IO-STATUS = CARDXREF-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _0300TrantypeOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::open("INPUT", "TRANTYPE-FILE")
+  if ((TRANTYPE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING TRANSACTION TYPE FILE")
+    IO-STATUS = TRANTYPE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _0400TrancatgOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::open("INPUT", "TRANCATG-FILE")
+  if ((TRANCATG-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING TRANSACTION CATG FILE")
+    IO-STATUS = TRANCATG-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _0500DateparmOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  SequentialFile::open("INPUT", "DATE-PARMS-FILE")
+  if ((DATEPARM-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING DATE PARM FILE")
+    IO-STATUS = DATEPARM-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _1500ALookupXref()
+  comment("---------------------------------------------------------------*", true)
+  IndexedFile::read("XREF-FILE")
+  if (IndexedFile::invalidKey("XREF-FILE")) {
+    LoggerUtils::info("INVALID CARD NUMBER : ", FD-XREF-CARD-NUM)
+    IO-STATUS = "23"
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  } else {
+    CARD-XREF-RECORD = FD-CARDXREF-REC
+  }
+
+Process _1500BLookupTrantype()
+  comment("---------------------------------------------------------------*", true)
+  IndexedFile::read("TRANTYPE-FILE")
+  if (IndexedFile::invalidKey("TRANTYPE-FILE")) {
+    LoggerUtils::info("INVALID TRANSACTION TYPE : ", FD-TRAN-TYPE)
+    IO-STATUS = "23"
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  } else {
+    TRAN-TYPE-RECORD = FD-TRANTYPE-REC
+  }
+
+Process _1500CLookupTrancatg()
+  comment("---------------------------------------------------------------*", true)
+  IndexedFile::read("TRANCATG-FILE")
+  if (IndexedFile::invalidKey("TRANCATG-FILE")) {
+    LoggerUtils::info("INVALID TRAN CATG KEY : ", FD-TRAN-CAT-KEY)
+    IO-STATUS = "23"
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  } else {
+    TRAN-CAT-RECORD = FD-TRAN-CAT-RECORD
+  }
+
+Process _9000TranfileClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  SequentialFile::close("TRANSACT-FILE")
+  if ((TRANFILE-STATUS == "00")) {
+    APPL-RESULT = (APPL-RESULT - APPL-RESULT)
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING POSTED TRANSACTION FILE")
+    IO-STATUS = TRANFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _9100ReptfileClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  SequentialFile::close("REPORT-FILE")
+  if ((TRANREPT-STATUS == "00")) {
+    APPL-RESULT = (APPL-RESULT - APPL-RESULT)
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING REPORT FILE")
+    IO-STATUS = TRANREPT-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _9200CardxrefClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::close("XREF-FILE")
+  if ((CARDXREF-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING CROSS REF FILE")
+    IO-STATUS = CARDXREF-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _9300TrantypeClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::close("TRANTYPE-FILE")
+  if ((TRANTYPE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING TRANSACTION TYPE FILE")
+    IO-STATUS = TRANTYPE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _9400TrancatgClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::close("TRANCATG-FILE")
+  if ((TRANCATG-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING TRANSACTION CATG FILE")
+    IO-STATUS = TRANCATG-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _9500DateparmClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  SequentialFile::close("DATE-PARMS-FILE")
+  if ((DATEPARM-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING DATE PARM FILE")
+    IO-STATUS = DATEPARM-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _9999AbendProgram()
+  LoggerUtils::info("ABENDING PROGRAM")
+  TIMING = 0
+  ABCODE = 999
+  @CallBuilder.newInstance().byReference(ABCODE).byReference(TIMING).call("CEE3ABD")
+
+Process _9910DisplayIoStatus()
+  comment("****************************************************************", true)
+  if ((!(DataUtils::isNumeric(IO-STATUS)) || (IO-STAT1 == "9"))) {
+    IO-STATUS-04[0:1] = IO-STAT1
+    TWO-BYTES-BINARY = 0
+    DataUtils::setValue(IO-STAT2, TWO-BYTES-RIGHT)
+    IO-STATUS-0403 = TWO-BYTES-BINARY
+    LoggerUtils::info("FILE STATUS IS: NNNN", IO-STATUS-04)
+  } else {
+    IO-STATUS-04 = "0000"
+    IO-STATUS-04[2:2] = IO-STATUS
+    LoggerUtils::info("FILE STATUS IS: NNNN", IO-STATUS-04)
+  }
+  comment(" Ver: CardDemo_v2.0-25-gdb72e6b-235 Date: 2025-04-29 11:01:29 CDT", false)

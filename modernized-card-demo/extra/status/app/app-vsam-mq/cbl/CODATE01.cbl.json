@@ -1,0 +1,22 @@
+{
+  "name": "CODATE01.cbl",
+  "relPath": "app/app-vsam-mq/cbl/CODATE01.cbl",
+  "nbLines": 524,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.837",
+    "endDate": "2026-02-05 17:39:41.166",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/app-vsam-mq/cbl/CODATE01.cbl.ds",
+      "cobol/dsl/app/app-vsam-mq/cbl/CODATE01.cbl.prepro",
+      "cobol/dsl/app/app-vsam-mq/cbl/CODATE01.cbl.stm"
+    ],
+    "tags": [
+      "HAS_CICS",
+      "HAS_STATEMACHINES"
+    ]
+  }
+}

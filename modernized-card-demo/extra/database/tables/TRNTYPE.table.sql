@@ -1,0 +1,8 @@
+------------------------------------------------------------------------
+-- Table : CARDDEMO.TRANSACTION_TYPE
+------------------------------------------------------------------------
+CREATE TABLE CARDDEMO.TRANSACTION_TYPE (
+	TR_TYPE CHAR (2) NOT NULL 
+	,TR_DESCRIPTION VARCHAR (50) NOT NULL 
+);
+

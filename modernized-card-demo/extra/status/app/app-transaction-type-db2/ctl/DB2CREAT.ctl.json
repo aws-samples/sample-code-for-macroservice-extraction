@@ -1,0 +1,15 @@
+{
+  "name": "DB2CREAT.ctl",
+  "relPath": "app/app-transaction-type-db2/ctl/DB2CREAT.ctl",
+  "nbLines": 106,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

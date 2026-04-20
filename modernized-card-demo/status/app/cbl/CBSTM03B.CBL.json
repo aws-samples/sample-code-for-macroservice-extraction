@@ -1,0 +1,44 @@
+{
+  "name": "CBSTM03B.CBL",
+  "relPath": "app/cbl/CBSTM03B.CBL",
+  "nbLines": 230,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:02.196",
+    "endDate": "2026-02-05 17:39:04.366",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/cbl/CBSTM03B.CBL.ds",
+      "cobol/dsl/app/cbl/CBSTM03B.CBL.prepro",
+      "cobol/dsl/app/cbl/CBSTM03B.CBL.stm"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.557",
+    "status": "SUCCESS",
+    "outputs": [
+      "app-pom/app-entities/src/main/java/com/company/app/cbstm03b/business/context/Cbstm03bConfiguration.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbstm03b/business/context/Cbstm03bContext.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbstm03b/business/model/AcctFile.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbstm03b/business/model/AcctfileStatus.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbstm03b/business/model/CustFile.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbstm03b/business/model/CustfileStatus.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbstm03b/business/model/LkM03bArea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbstm03b/business/model/TrnxFile.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbstm03b/business/model/TrnxfileStatus.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbstm03b/business/model/XrefFile.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbstm03b/business/model/XreffileStatus.java",
+      "app-pom/app-service/src/main/java/com/company/app/cbstm03b/service/Cbstm03bProcess.java",
+      "app-pom/app-service/src/main/java/com/company/app/cbstm03b/service/impl/Cbstm03bProcessImpl.java",
+      "app-pom/app-service/src/main/java/com/company/app/program/Cbstm03b.java"
+    ],
+    "tags": []
+  }
+}

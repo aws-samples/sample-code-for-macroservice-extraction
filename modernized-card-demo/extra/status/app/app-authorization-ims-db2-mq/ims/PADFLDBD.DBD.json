@@ -1,0 +1,17 @@
+{
+  "name": "PADFLDBD.DBD",
+  "relPath": "app/app-authorization-ims-db2-mq/ims/PADFLDBD.DBD",
+  "nbLines": 30,
+  "language": "IMS-DBD",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.027",
+    "endDate": "2026-02-05 17:38:56.153",
+    "status": "SUCCESS",
+    "outputs": [
+      "ims-dbd/app/app-authorization-ims-db2-mq/ims/PADFLDBD.DBD.yml"
+    ],
+    "tags": []
+  }
+}

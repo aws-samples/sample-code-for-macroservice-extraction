@@ -1,0 +1,17 @@
+{
+  "name": "COBIL00.bms",
+  "relPath": "app/bms/COBIL00.bms",
+  "nbLines": 141,
+  "language": "BMS",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.969",
+    "endDate": "2026-02-05 17:38:56.986",
+    "status": "SUCCESS",
+    "outputs": [
+      "bms/app/bms/COBIL00.bms.json"
+    ],
+    "tags": []
+  }
+}

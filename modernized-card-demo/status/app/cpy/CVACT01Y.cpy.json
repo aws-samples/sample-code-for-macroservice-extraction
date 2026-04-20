@@ -1,0 +1,23 @@
+{
+  "name": "CVACT01Y.cpy",
+  "relPath": "app/cpy/CVACT01Y.cpy",
+  "nbLines": 20,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": []
+  }
+}

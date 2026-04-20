@@ -1,0 +1,51 @@
+{
+  "name": "COTRN02C.cbl",
+  "relPath": "app/cbl/COTRN02C.cbl",
+  "nbLines": 783,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:22.701",
+    "endDate": "2026-02-05 17:39:35.805",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/cbl/COTRN02C.cbl.ds",
+      "cobol/dsl/app/cbl/COTRN02C.cbl.prepro",
+      "cobol/dsl/app/cbl/COTRN02C.cbl.stm"
+    ],
+    "tags": [
+      "HAS_CICS"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.516",
+    "status": "SUCCESS",
+    "outputs": [
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn02c/business/context/Cotrn02cConfiguration.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn02c/business/context/Cotrn02cContext.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn02c/business/model/AccountRecord.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn02c/business/model/CardXrefRecord.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn02c/business/model/CarddemoCommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn02c/business/model/CcdaCommonMessages.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn02c/business/model/CcdaScreenTitle.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn02c/business/model/CsutldtcParm.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn02c/business/model/Dfhaid.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn02c/business/model/Dfhbmsca.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn02c/business/model/Dfhcommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn02c/business/model/Dfheiblk.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn02c/business/model/Group1.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn02c/business/model/TranRecord.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn02c/business/model/WsDateTime.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn02c/business/model/WsVariables.java",
+      "app-pom/app-service/src/main/java/com/company/app/cotrn02c/service/Cotrn02cProcess.java",
+      "app-pom/app-service/src/main/java/com/company/app/cotrn02c/service/impl/Cotrn02cProcessImpl.java",
+      "app-pom/app-service/src/main/java/com/company/app/program/Cotrn02c.java"
+    ],
+    "tags": []
+  }
+}

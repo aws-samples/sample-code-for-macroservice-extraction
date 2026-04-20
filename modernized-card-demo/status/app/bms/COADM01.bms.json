@@ -1,0 +1,34 @@
+{
+  "name": "COADM01.bms",
+  "relPath": "app/bms/COADM01.bms",
+  "nbLines": 167,
+  "language": "BMS",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.952",
+    "endDate": "2026-02-05 17:38:56.967",
+    "status": "SUCCESS",
+    "outputs": [
+      "bms/app/bms/COADM01.bms.json"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.571",
+    "status": "SUCCESS",
+    "outputs": [
+      "app-pom/app-service/src/main/resources/maps/COADM01.bms.json",
+      "app-pom/app-web/angular/src/app/maps/coadm01/coadm01-coadm1a.component.html",
+      "app-pom/app-web/angular/src/app/maps/coadm01/coadm01-coadm1a.component.ts",
+      "app-pom/app-web/angular/src/app/maps/coadm01/coadm01.module.ts",
+      "app-pom/app-web/angular/src/app/maps/coadm01/index.ts",
+      "app-pom/app-web/maps/COADM01.bms.json"
+    ],
+    "tags": []
+  }
+}

@@ -1,0 +1,104 @@
+options {
+	initDefaultByte : 0,
+	legacySystem : ZOS,
+	outDD : STDOUT,
+	dateFormatMode : ISO
+}
+
+# 
+file TRNX-FILE TRNXFILE
+	structure {
+		organization : indexed,
+		accessMode : sequential,
+		recordKey : FD-TRNXS-ID,
+		fileStatus : TRNXFILE-STATUS
+	}
+	{
+		FD-TRNXFILE-REC : {
+			FD-TRNXS-ID : {
+				FD-TRNX-CARD : alphanumeric(length : 16),
+				FD-TRNX-ID : alphanumeric(length : 16)
+			},
+			FD-ACCT-DATA : alphanumeric(length : 318)
+		}
+	}
+
+file XREF-FILE XREFFILE
+	structure {
+		organization : indexed,
+		accessMode : sequential,
+		recordKey : FD-XREF-CARD-NUM,
+		fileStatus : XREFFILE-STATUS
+	}
+	{
+		FD-XREFFILE-REC : {
+			FD-XREF-CARD-NUM : alphanumeric(length : 16),
+			FD-XREF-DATA : alphanumeric(length : 34)
+		}
+	}
+
+file CUST-FILE CUSTFILE
+	structure {
+		organization : indexed,
+		accessMode : random,
+		recordKey : FD-CUST-ID,
+		fileStatus : CUSTFILE-STATUS
+	}
+	{
+		FD-CUSTFILE-REC : {
+			FD-CUST-ID : alphanumeric(length : 9),
+			FD-CUST-DATA : alphanumeric(length : 491)
+		}
+	}
+
+file ACCT-FILE ACCTFILE
+	structure {
+		organization : indexed,
+		accessMode : random,
+		recordKey : FD-ACCT-ID,
+		fileStatus : ACCTFILE-STATUS
+	}
+	{
+		FD-ACCTFILE-REC : {
+			FD-ACCT-ID : zoned(integerSize : 11, fractionalSize : 0),
+			FD-ACCT-DATA : alphanumeric(length : 289)
+		}
+	}
+
+working storage {
+	# ****************************************************************
+	TRNXFILE-STATUS : {
+		TRNXFILE-STAT1 : alphanumeric(length : 1),
+		TRNXFILE-STAT2 : alphanumeric(length : 1)
+	},
+	XREFFILE-STATUS : {
+		XREFFILE-STAT1 : alphanumeric(length : 1),
+		XREFFILE-STAT2 : alphanumeric(length : 1)
+	},
+	CUSTFILE-STATUS : {
+		CUSTFILE-STAT1 : alphanumeric(length : 1),
+		CUSTFILE-STAT2 : alphanumeric(length : 1)
+	},
+	ACCTFILE-STATUS : {
+		ACCTFILE-STAT1 : alphanumeric(length : 1),
+		ACCTFILE-STAT2 : alphanumeric(length : 1)
+	}
+}
+
+linkage {
+	LK-M03B-AREA : {
+		LK-M03B-DD : alphanumeric(length : 8),
+		LK-M03B-OPER : alphanumeric(length : 1) {
+			M03B-OPEN : true if in { "O" },
+			M03B-CLOSE : true if in { "C" },
+			M03B-READ : true if in { "R" },
+			M03B-READ-K : true if in { "K" },
+			M03B-WRITE : true if in { "W" },
+			M03B-REWRITE : true if in { "Z" }
+		},
+		LK-M03B-RC : alphanumeric(length : 2),
+		LK-M03B-KEY : alphanumeric(length : 25),
+		LK-M03B-KEY-LN : signed zoned(integerSize : 4, fractionalSize : 0, isLeading : false, isSeparate : false),
+		LK-M03B-FLDT : alphanumeric(length : 1000)
+	}
+}

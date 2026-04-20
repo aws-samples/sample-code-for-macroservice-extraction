@@ -1,0 +1,385 @@
+Module Cobil00c (entry: mainPara)
+Source: ""
+ProgramId: "COBIL00C"
+
+
+Process mainPara()
+  comment("PROGRAM-ID.COBIL00C.", true)
+  comment(" AUTHOR.     AWS.", true)
+  comment("", true)
+  DataUtils::bind(DFHEIBLK, ArgUtils::get(0))
+  DataUtils::bind(DFHCOMMAREA, ArgUtils::get(1))
+  comment("*****************************************************************", false)
+  comment(" Program     : COBIL00C.CBL", false)
+  comment(" Application : CardDemo", false)
+  comment(" Type        : CICS COBOL Program", false)
+  comment(" Function    : Bill Payment - Pay account balance in full and a", false)
+  comment("               tractionsaction for the online bill payment.", false)
+  comment("*****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("*****************************************************************", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                     WORKING STORAGE SECTION", false)
+  comment("----------------------------------------------------------------*", false)
+  comment(" No background transparency", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                        LINKAGE SECTION", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                       PROCEDURE DIVISION", false)
+  comment("----------------------------------------------------------------*", false)
+  ERR-FLG-OFF = true
+  USR-MODIFIED-NO = true
+  DataUtils::setToBlank(WS-MESSAGE)
+  DataUtils::setToBlank(ERRMSGO)
+  if ((EIBCALEN == 0)) {
+    CDEMO-TO-PROGRAM = "COSGN00C"
+    callProcess returnToPrevScreen()
+  } else {
+    CARDDEMO-COMMAREA = DFHCOMMAREA[0:EIBCALEN]
+    if (!(CDEMO-PGM-REENTER)) {
+      CDEMO-PGM-REENTER = true
+      COBIL0AO = #LOW_VALUE
+      ACTIDINL = -1
+      if ((!(DataUtils::isBlank(CDEMO-CB00-TRN-SELECTED)) && !(DataUtils::isLowValue(CDEMO-CB00-TRN-SELECTED)))) {
+        ACTIDINI = CDEMO-CB00-TRN-SELECTED
+        callProcess processEnterKey()
+      }
+      callProcess sendBillpayScreen()
+    } else {
+      callProcess receiveBillpayScreen()
+      multif ((EIBAID == DFHENTER)) {
+        callProcess processEnterKey()
+      } else if ((EIBAID == DFHPF3)) {
+        if ((DataUtils::isBlank(CDEMO-FROM-PROGRAM) || DataUtils::isLowValue(CDEMO-FROM-PROGRAM))) {
+          CDEMO-TO-PROGRAM = "COMEN01C"
+        } else {
+          DataUtils::setValue(CDEMO-FROM-PROGRAM, CDEMO-TO-PROGRAM)
+        }
+        callProcess returnToPrevScreen()
+      } else if ((EIBAID == DFHPF4)) {
+        callProcess clearCurrentScreen()
+      } else {
+        WS-ERR-FLG = "Y"
+        WS-MESSAGE = CCDA-MSG-INVALID-KEY
+        callProcess sendBillpayScreen()
+      }
+    }
+  }
+  @ReturnBuilder.newInstance().withTransID(WS-TRANID).withCommarea(CARDDEMO-COMMAREA).execute().handleException()
+
+Process processEnterKey()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      PROCESS-ENTER-KEY", true)
+  comment("----------------------------------------------------------------*", true)
+  CONF-PAY-NO = true
+  multif ((DataUtils::isBlank(ACTIDINI) || DataUtils::isLowValue(ACTIDINI))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Acct ID can NOT be empty..."
+    ACTIDINL = -1
+    callProcess sendBillpayScreen()
+  } else {
+    comment("Do nothing", false)
+  }
+  if (!(ERR-FLG-ON)) {
+    ACCT-ID = ACTIDINI
+    XREF-ACCT-ID = ACTIDINI
+    multif (((CONFIRMI == "Y") || (CONFIRMI == "y"))) {
+      CONF-PAY-YES = true
+      callProcess readAcctdatFile()
+    } else if (((CONFIRMI == "N") || (CONFIRMI == "n"))) {
+      callProcess clearCurrentScreen()
+      WS-ERR-FLG = "Y"
+    } else if ((DataUtils::isBlank(CONFIRMI) || DataUtils::isLowValue(CONFIRMI))) {
+      callProcess readAcctdatFile()
+    } else {
+      WS-ERR-FLG = "Y"
+      WS-MESSAGE = "Invalid value. Valid values are (Y/N)..."
+      CONFIRML = -1
+      callProcess sendBillpayScreen()
+    }
+    WS-CURR-BAL = ACCT-CURR-BAL
+    CURBALI = WS-CURR-BAL
+  }
+  if (!(ERR-FLG-ON)) {
+    if (((ACCT-CURR-BAL <= 0) && (!(DataUtils::isBlank(ACTIDINI)) && !(DataUtils::isLowValue(ACTIDINI))))) {
+      WS-ERR-FLG = "Y"
+      WS-MESSAGE = "You have nothing to pay..."
+      ACTIDINL = -1
+      callProcess sendBillpayScreen()
+    }
+  }
+  if (!(ERR-FLG-ON)) {
+    if (CONF-PAY-YES) {
+      callProcess readCxacaixFile()
+      TRAN-ID = #HIGH_VALUE
+      callProcess startbrTransactFile()
+      callProcess readprevTransactFile()
+      callProcess endbrTransactFile()
+      WS-TRAN-ID-NUM = TRAN-ID
+      WS-TRAN-ID-NUM = (WS-TRAN-ID-NUM + 1)
+      DataUtils::initialize(TRAN-RECORD)
+      TRAN-ID = WS-TRAN-ID-NUM
+      TRAN-TYPE-CD = "02"
+      TRAN-CAT-CD = 2
+      TRAN-SOURCE = "POS TERM"
+      TRAN-DESC = "BILL PAYMENT - ONLINE"
+      TRAN-AMT = ACCT-CURR-BAL
+      DataUtils::setValue(XREF-CARD-NUM, TRAN-CARD-NUM)
+      TRAN-MERCHANT-ID = 999999999
+      TRAN-MERCHANT-NAME = "BILL PAYMENT"
+      TRAN-MERCHANT-CITY = "N/A"
+      TRAN-MERCHANT-ZIP = "N/A"
+      callProcess getCurrentTimestamp()
+      TRAN-ORIG-TS = WS-TIMESTAMP
+      TRAN-PROC-TS = WS-TIMESTAMP
+      callProcess writeTransactFile()
+      ACCT-CURR-BAL = (ACCT-CURR-BAL - TRAN-AMT)
+      callProcess updateAcctdatFile()
+    } else {
+      WS-MESSAGE = "Confirm to make a bill payment..."
+      CONFIRML = -1
+    }
+    callProcess sendBillpayScreen()
+  }
+
+Process getCurrentTimestamp()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      GET-CURRENT-TIMESTAMP", true)
+  comment("----------------------------------------------------------------*", true)
+  @JicsTimeBuilder.newInstance().askTime().absoluteTime(WS-ABS-TIME).execute().handleException()
+  @JicsTimeBuilder.newInstance().formatTime().time(WS-CUR-TIME-X08).absoluteTime(WS-ABS-TIME).formattedDate(WS-CUR-DATE-X10, "YYYYMMDD").datesep("-").timesep(":").execute().handleException()
+  DataUtils::initialize(WS-TIMESTAMP)
+  WS-DATE-TIME.WS-TIMESTAMP[0:10] = WS-CUR-DATE-X10
+  WS-DATE-TIME.WS-TIMESTAMP[11:8] = WS-CUR-TIME-X08
+  DataUtils::setToZeroes(WS-TIMESTAMP-TM-MS6)
+
+Process returnToPrevScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      RETURN-TO-PREV-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  if ((DataUtils::isLowValue(CDEMO-TO-PROGRAM) || DataUtils::isBlank(CDEMO-TO-PROGRAM))) {
+    CDEMO-TO-PROGRAM = "COSGN00C"
+  }
+  DataUtils::setValue(WS-TRANID, CDEMO-FROM-TRANID)
+  DataUtils::setValue(WS-PGMNAME, CDEMO-FROM-PROGRAM)
+  DataUtils::setToZeroes(CDEMO-PGM-CONTEXT)
+  @XCTLBuilder.newInstance().withProgram(CDEMO-TO-PROGRAM).withNonParentCommarea(CARDDEMO-COMMAREA).execute().handleException()
+
+Process sendBillpayScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      SEND-BILLPAY-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  callProcess populateHeaderInfo()
+  ERRMSGO = WS-MESSAGE
+  @SendMapBuilder.newInstance().withMap("COBIL0A").withMapset("COBIL00").withData(COBIL0AO).withErase().withCursor().execute().handleException()
+
+Process receiveBillpayScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      RECEIVE-BILLPAY-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  @ReceiveMapBuilder.newInstance().withMap("COBIL0A").withMapset("COBIL00").into(COBIL0AI).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+
+Process populateHeaderInfo()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      POPULATE-HEADER-INFO", true)
+  comment("----------------------------------------------------------------*", true)
+  WS-CURDATE-DATA = DateHelper::getFormattedDate("yyyyMMddHHmmssSSZZZ")
+  DataUtils::setValue(CCDA-TITLE01, TITLE01O)
+  DataUtils::setValue(CCDA-TITLE02, TITLE02O)
+  DataUtils::setValue(WS-TRANID, TRNNAMEO)
+  DataUtils::setValue(WS-PGMNAME, PGMNAMEO)
+  WS-CURDATE-MM = WS-CURDATE-MONTH
+  WS-CURDATE-DD = WS-CURDATE-DAY
+  WS-CURDATE-YY = WS-DATE-TIME.WS-CURDATE-DATA.WS-CURDATE.WS-CURDATE-YEAR[2:2]
+  CURDATEO = WS-CURDATE-MM-DD-YY
+  WS-CURTIME-HH = WS-CURTIME-HOURS
+  WS-CURTIME-MM = WS-CURTIME-MINUTE
+  WS-CURTIME-SS = WS-CURTIME-SECOND
+  CURTIMEO = WS-CURTIME-HH-MM-SS
+
+Process readAcctdatFile()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      READ-ACCTDAT-FILE", true)
+  comment("----------------------------------------------------------------*", true)
+  @JicsFileBuilder.newInstance(WS-ACCTDAT-FILE).read().setIsolationLevel("UPDATE").updateNoToken().into(ACCOUNT-RECORD).length(DataUtils::sizeOf(ACCOUNT-RECORD)).recordIndentificationField(ACCT-ID).keyLength(DataUtils::sizeOf(ACCT-ID), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    comment("Do nothing", false)
+  } else if ((WS-RESP-CD == Jics::responseCode("NOTFND"))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Account ID NOT found..."
+    ACTIDINL = -1
+    callProcess sendBillpayScreen()
+  } else {
+    LoggerUtils::info("RESP:", WS-RESP-CD, "REAS:", WS-REAS-CD)
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Unable to lookup Account..."
+    ACTIDINL = -1
+    callProcess sendBillpayScreen()
+  }
+
+Process updateAcctdatFile()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      UPDATE-ACCTDAT-FILE", true)
+  comment("----------------------------------------------------------------*", true)
+  @JicsFileBuilder.newInstance(WS-ACCTDAT-FILE).rewrite().from(ACCOUNT-RECORD).length(DataUtils::sizeOf(ACCOUNT-RECORD)).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    comment("Do nothing", false)
+  } else if ((WS-RESP-CD == Jics::responseCode("NOTFND"))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Account ID NOT found..."
+    ACTIDINL = -1
+    callProcess sendBillpayScreen()
+  } else {
+    LoggerUtils::info("RESP:", WS-RESP-CD, "REAS:", WS-REAS-CD)
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Unable to Update Account..."
+    ACTIDINL = -1
+    callProcess sendBillpayScreen()
+  }
+
+Process readCxacaixFile()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      READ-CXACAIX-FILE", true)
+  comment("----------------------------------------------------------------*", true)
+  @JicsFileBuilder.newInstance(WS-CXACAIX-FILE).read().into(CARD-XREF-RECORD).length(DataUtils::sizeOf(CARD-XREF-RECORD)).recordIndentificationField(XREF-ACCT-ID).keyLength(DataUtils::sizeOf(XREF-ACCT-ID), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    comment("Do nothing", false)
+  } else if ((WS-RESP-CD == Jics::responseCode("NOTFND"))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Account ID NOT found..."
+    ACTIDINL = -1
+    callProcess sendBillpayScreen()
+  } else {
+    LoggerUtils::info("RESP:", WS-RESP-CD, "REAS:", WS-REAS-CD)
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Unable to lookup XREF AIX file..."
+    ACTIDINL = -1
+    callProcess sendBillpayScreen()
+  }
+
+Process startbrTransactFile()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      STARTBR-TRANSACT-FILE", true)
+  comment("----------------------------------------------------------------*", true)
+  @JicsFileBuilder.newInstance(WS-TRANSACT-FILE).startBrowse().recordIndentificationField(TRAN-ID).keyLength(DataUtils::sizeOf(TRAN-ID), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    comment("Do nothing", false)
+  } else if ((WS-RESP-CD == Jics::responseCode("NOTFND"))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Transaction ID NOT found..."
+    ACTIDINL = -1
+    callProcess sendBillpayScreen()
+  } else {
+    LoggerUtils::info("RESP:", WS-RESP-CD, "REAS:", WS-REAS-CD)
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Unable to lookup Transaction..."
+    ACTIDINL = -1
+    callProcess sendBillpayScreen()
+  }
+
+Process readprevTransactFile()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      READPREV-TRANSACT-FILE", true)
+  comment("----------------------------------------------------------------*", true)
+  @JicsFileBuilder.newInstance(WS-TRANSACT-FILE).readPrev().into(TRAN-RECORD).length(DataUtils::sizeOf(TRAN-RECORD)).recordIndentificationField(TRAN-ID).keyLength(DataUtils::sizeOf(TRAN-ID), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    comment("Do nothing", false)
+  } else if ((WS-RESP-CD == Jics::responseCode("ENDFILE"))) {
+    DataUtils::setToZeroes(TRAN-ID)
+  } else {
+    LoggerUtils::info("RESP:", WS-RESP-CD, "REAS:", WS-REAS-CD)
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Unable to lookup Transaction..."
+    ACTIDINL = -1
+    callProcess sendBillpayScreen()
+  }
+
+Process endbrTransactFile()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      ENDBR-TRANSACT-FILE", true)
+  comment("----------------------------------------------------------------*", true)
+  @JicsFileBuilder.newInstance(WS-TRANSACT-FILE).endBrowse().execute().handleException()
+
+Process writeTransactFile()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      WRITE-TRANSACT-FILE", true)
+  comment("----------------------------------------------------------------*", true)
+  @JicsFileBuilder.newInstance(WS-TRANSACT-FILE).write(false).from(TRAN-RECORD).length(DataUtils::sizeOf(TRAN-RECORD)).recordIndentificationField(TRAN-ID).keyLength(DataUtils::sizeOf(TRAN-ID), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    callProcess initializeAllFields()
+    DataUtils::setToBlank(WS-MESSAGE)
+    DataUtils::setValue(DFHGREEN, ERRMSGC)
+    @StringConcatenationBuilder.newInstance(WS-MESSAGE).addDelimitedBySize("Payment successful. ").addDelimitedBySize(" Your Transaction ID is ").addDelimitedByLiteral(TRAN-ID, " ").addDelimitedBySize(".").end()
+    callProcess sendBillpayScreen()
+  } else if (((WS-RESP-CD == Jics::responseCode("DUPKEY")) || (WS-RESP-CD == Jics::responseCode("DUPREC")))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Tran ID already exist..."
+    ACTIDINL = -1
+    callProcess sendBillpayScreen()
+  } else {
+    LoggerUtils::info("RESP:", WS-RESP-CD, "REAS:", WS-REAS-CD)
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Unable to Add Bill pay Transaction..."
+    ACTIDINL = -1
+    callProcess sendBillpayScreen()
+  }
+
+Process clearCurrentScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      CLEAR-CURRENT-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  callProcess initializeAllFields()
+  callProcess sendBillpayScreen()
+
+Process initializeAllFields()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      INITIALIZE-ALL-FIELDS", true)
+  comment("----------------------------------------------------------------*", true)
+  ACTIDINL = -1
+  DataUtils::setToBlank(ACTIDINI)
+  DataUtils::setToBlank(CURBALI)
+  DataUtils::setToBlank(CONFIRMI)
+  DataUtils::setToBlank(WS-MESSAGE)
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:12:32 CDT", false)

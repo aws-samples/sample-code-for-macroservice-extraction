@@ -1,0 +1,67 @@
+{
+  "name": "README.md",
+  "relPath": "app/app-transaction-type-db2/README.md",
+  "nbLines": 149,
+  "language": "CSD Commands",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [
+      {
+        "parsingRule": "",
+        "lineNumber": 149,
+        "errorID": "BAERR-4010-0005",
+        "severity": "Minor",
+        "type": "Other error",
+        "subType": "",
+        "summary": "CSD command parsing error: Processing error",
+        "message": [
+          "CSD command parsing error: Processing error"
+        ],
+        "badLines": [
+          {
+            "lineNumber": "147",
+            "lineContent": "- DB2 subsystem",
+            "isMainBadLine": false
+          },
+          {
+            "lineNumber": "148",
+            "lineContent": "- CICS with DB2 support",
+            "isMainBadLine": false
+          },
+          {
+            "lineNumber": "149",
+            "lineContent": "",
+            "isMainBadLine": true
+          }
+        ],
+        "errorCause": [
+          "java.lang.RuntimeException: Unexpected while parsing name: ' '",
+          "    at com.netfective.bluage.parser.language.csd.parser.CSDCommandsFileParser.processAttribute(CSDCommandsFileParser.java:304)",
+          "    at com.netfective.bluage.parser.language.csd.parser.CSDCommandsFileParser.getNextAttributePost(CSDCommandsFileParser.java:351)",
+          "    at com.netfective.bluage.parser.language.csd.parser.CSDCommandsFileParser.processAttributes(CSDCommandsFileParser.java:276)",
+          "    at com.netfective.bluage.parser.language.csd.parser.CSDCommandsFileParser.processObject(CSDCommandsFileParser.java:225)",
+          "    at com.netfective.bluage.parser.language.csd.parser.CSDCommandsFileParser.processLine(CSDCommandsFileParser.java:136)",
+          "    at com.netfective.bluage.parser.language.csd.parser.CSDCommandsFileParser.doParse(CSDCommandsFileParser.java:100)",
+          "    at com.netfective.bluage.parser.language.csd.commands.CSDCommandsParser.parse(CSDCommandsParser.java:78)",
+          "    at com.netfective.bluage.parser.language.provider.definition.parser.AbstractLanguageParser.parse(AbstractLanguageParser.java:38)",
+          "    at com.netfective.bluage.analyzer.assets.importer.analyzer.AbstractAnalyser.lambda$2(AbstractAnalyser.java:298)"
+        ]
+      }
+    ],
+    "startDate": "2026-02-05 17:39:32.021",
+    "endDate": "2026-02-05 17:39:32.023",
+    "status": "ERROR",
+    "outputs": [],
+    "tags": [
+      "NO_PREPRO"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": []
+  }
+}

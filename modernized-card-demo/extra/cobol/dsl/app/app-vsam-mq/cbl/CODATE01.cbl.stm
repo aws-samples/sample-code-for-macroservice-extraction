@@ -1,0 +1,370 @@
+// Number of states: 39
+// Number of state machines: 1
+Module Codate01 (entry: codate01)
+Source: ""
+ProgramId: "CODATE01"
+
+StateMachine procedureDivision
+  ActiveContinuationMode: multiple
+  Initial: _1000_CONTROL
+  Final: FINAL
+  States: _1000_CONTROL, _2300_OPEN_INPUT_QUEUE, _2400_OPEN_OUTPUT_QUEUE, _2100_OPEN_ERROR_QUEUE, _4000_MAIN_PROCESS, _3000_GET_REQUEST, _4000_PROCESS_REQUEST_REPLY, _4100_PUT_REPLY, _9000_ERROR, _8000_TERMINATION, _5000_CLOSE_INPUT_QUEUE, _5100_CLOSE_OUTPUT_QUEUE, _5200_CLOSE_ERROR_QUEUE, FINAL, _1000_CONTROL_POSTIF, _1000_CONTROL_ELSEBRANCH, _1000_CONTROL_LOOP, _2300_OPEN_INPUT_QUEUE_POSTIF, _2300_OPEN_INPUT_QUEUE_CASEBRANCH, _2400_OPEN_OUTPUT_QUEUE_POSTIF, _2400_OPEN_OUTPUT_QUEUE_CASEBRANCH, _3000_GET_REQUEST_POSTIF, _3000_GET_REQUEST_THENBRANCH, _3000_GET_REQUEST_ELSEBRANCH, _3000_GET_REQUEST_ELSEBRANCH_1, _4100_PUT_REPLY_POSTIF, _4100_PUT_REPLY_CASEBRANCH, _8000_TERMINATION_POSTIF, _8000_TERMINATION_THENBRANCH, _8000_TERMINATION_POSTIF_1, _8000_TERMINATION_THENBRANCH_1, _5200_CLOSE_ERROR_QUEUE_POSTIF, _5200_CLOSE_ERROR_QUEUE_CASEBRANCH, _1000_CONTROL_POST__2100OPENERRORQUEUE, _1000_CONTROL_POST__2300OPENINPUTQUEUE, _1000_CONTROL_POST__2400OPENOUTPUTQUEUE, _4000_MAIN_PROCESS_POST__3000GETREQUEST, _3000_GET_REQUEST_POST__4000PROCESSREQUESTREPLY, _4000_PROCESS_REQUEST_REPLY_POST__4100PUTREPLY, _8000_TERMINATION_POST__5200CLOSEERRORQUEUE
+
+Process codate01()
+  runStateMachine procedureDivision
+
+StateProcess _1000Control on entering _1000_CONTROL
+  comment("PROGRAM-ID.CODATE01ISINITIAL.", true)
+  comment(" AUTHOR.               AWS.", true)
+  comment(" DATE-WRITTEN.         03/21.", true)
+  comment(" DATE-COMPILED.", true)
+  comment("", true)
+  DataUtils::bind(DFHEIBLK, ArgUtils::get(0))
+  DataUtils::bind(DFHCOMMAREA, ArgUtils::get(1))
+  DataUtils::setToBlank(INPUT-QUEUE-NAME)
+  DataUtils::setToBlank(QMGR-NAME)
+  DataUtils::setToBlank(QUEUE-MESSAGE)
+  DataUtils::initialize(MQ-ERR-DISPLAY)
+  addContinuationEvent _1000_CONTROL_POST__2100OPENERRORQUEUE for "END_OF__2100_OPEN_ERROR_QUEUE"
+  sendEvent _2100_OPEN_ERROR_QUEUE
+
+StateProcess _1000ControlPost2100openerrorqueue on entering _1000_CONTROL_POST__2100OPENERRORQUEUE
+  comment("****************************************************************", false)
+  comment(" GET THE QUEUE NAME WHICH STARTED THE TRANSACTION               *", false)
+  comment("****************************************************************", false)
+  @RetrieveBuilder.newInstance().into(MQTM).execute()
+  DataUtils::setValue(EIBRESP, WS-CICS-RESP1-CD)
+  DataUtils::setValue(EIBRESP2, WS-CICS-RESP2-CD)
+  if ((WS-CICS-RESP1-CD == Jics::responseCode("NORMAL"))) {
+    DataUtils::setValue(MQTM-QNAME, INPUT-QUEUE-NAME)
+    REPLY-QUEUE-NAME = "CARD.DEMO.REPLY.DATE"
+  } else {
+    sendEvent _1000_CONTROL_ELSEBRANCH
+  }
+  sendEvent _1000_CONTROL_POSTIF
+
+StateProcess _1000ControlElsebranch on entering _1000_CONTROL_ELSEBRANCH
+  MQ-ERROR-PARA = "CICS RETRIEVE"
+  WS-CICS-RESP1-CD-D = WS-CICS-RESP1-CD
+  DataUtils::setValue(WS-CICS-RESP2-CD, WS-CICS-RESP2-CD)
+  @StringConcatenationBuilder.newInstance(MQ-APPL-RETURN-MESSAGE).addDelimitedBySize("RESP: ").addDelimitedBySize(NumberUtils::toFixedSizeString(WS-CICS-RESP1-CD-D)).addDelimitedBySize(NumberUtils::toFixedSizeString(WS-CICS-RESP2-CD-D)).addDelimitedBySize("END").end()
+  addContinuationEvent _8000_TERMINATION for "END_OF__9000_ERROR"
+  sendEvent _9000_ERROR
+
+StateProcess _1000ControlPostif on entering _1000_CONTROL_POSTIF
+  addContinuationEvent _1000_CONTROL_POST__2300OPENINPUTQUEUE for "END_OF__2300_OPEN_INPUT_QUEUE_POSTIF"
+  sendEvent _2300_OPEN_INPUT_QUEUE
+
+StateProcess _1000ControlPost2300openinputqueue on entering _1000_CONTROL_POST__2300OPENINPUTQUEUE
+  addContinuationEvent _1000_CONTROL_POST__2400OPENOUTPUTQUEUE for "END_OF__2400_OPEN_OUTPUT_QUEUE_POSTIF"
+  sendEvent _2400_OPEN_OUTPUT_QUEUE
+
+StateProcess _1000ControlPost2400openoutputqueue on entering _1000_CONTROL_POST__2400OPENOUTPUTQUEUE
+  addContinuationEvent _1000_CONTROL_LOOP for "END_OF__3000_GET_REQUEST_POSTIF"
+  sendEvent _3000_GET_REQUEST
+
+StateProcess _1000ControlLoop on entering _1000_CONTROL_LOOP
+  if (NO-MORE-MSGS) {
+    sendEvent _8000_TERMINATION
+  }
+  addContinuationEvent _1000_CONTROL_LOOP for "END_OF__4000_MAIN_PROCESS_POST__3000GETREQUEST"
+  sendEvent _4000_MAIN_PROCESS
+
+StateProcess _2300OpenInputQueue on entering _2300_OPEN_INPUT_QUEUE
+  comment(" OPEN-INPUT WILL OPEN A QUEUE FOR GET PROCESSING", false)
+  DataUtils::setToBlank(MQOD-OBJECTQMGRNAME)
+  DataUtils::setValue(INPUT-QUEUE-NAME, MQOD-OBJECTNAME)
+  MQ-OPTIONS = ((MQOO-INPUT-SHARED + MQOO-SAVE-ALL-CONTEXT) + MQOO-FAIL-IF-QUIESCING)
+  @MessageQueueBuilder.newInstance().command("OPEN").hConn(QMGR-HANDLE-CONN).objDesc(MQ-OBJECT-DESCRIPTOR).options(MQ-OPTIONS).hObj(MQ-HOBJ).compCode(MQ-CONDITION-CODE).reason(MQ-REASON-CODE).execute()
+  multif ((MQ-CONDITION-CODE == MQCC-OK)) {
+    MQ-APPL-CONDITION-CODE = MQ-CONDITION-CODE
+    MQ-APPL-REASON-CODE = MQ-REASON-CODE
+    DataUtils::setValue(MQ-HOBJ, INPUT-QUEUE-HANDLE)
+    REPLY-QUEUE-OPEN = true
+  } else {
+    sendEvent _2300_OPEN_INPUT_QUEUE_CASEBRANCH
+  }
+  sendEvent _2300_OPEN_INPUT_QUEUE_POSTIF
+
+StateProcess _2300OpenInputQueueCasebranch on entering _2300_OPEN_INPUT_QUEUE_CASEBRANCH
+  MQ-APPL-CONDITION-CODE = MQ-CONDITION-CODE
+  MQ-APPL-REASON-CODE = MQ-REASON-CODE
+  DataUtils::setValue(INPUT-QUEUE-NAME, MQ-APPL-QUEUE-NAME)
+  MQ-APPL-RETURN-MESSAGE = "INP MQOPEN ERR"
+  addContinuationEvent _8000_TERMINATION for "END_OF__9000_ERROR"
+  sendEvent _9000_ERROR
+
+StateProcess _2300OpenInputQueuePostif on entering _2300_OPEN_INPUT_QUEUE_POSTIF
+  sendContinuationEventIfActive "END_OF__2300_OPEN_INPUT_QUEUE_POSTIF"
+
+StateProcess _2400OpenOutputQueue on entering _2400_OPEN_OUTPUT_QUEUE
+  comment(" OPEN-OUTPUT WILL OPEN A QUEUE FOR PUT PROCESSING", false)
+  DataUtils::setToBlank(MQOD-OBJECTQMGRNAME)
+  DataUtils::setValue(REPLY-QUEUE-NAME, MQOD-OBJECTNAME)
+  MQ-OPTIONS = ((MQOO-OUTPUT + MQOO-PASS-ALL-CONTEXT) + MQOO-FAIL-IF-QUIESCING)
+  @MessageQueueBuilder.newInstance().command("OPEN").hConn(QMGR-HANDLE-CONN).objDesc(MQ-OBJECT-DESCRIPTOR).options(MQ-OPTIONS).hObj(MQ-HOBJ).compCode(MQ-CONDITION-CODE).reason(MQ-REASON-CODE).execute()
+  multif ((MQ-CONDITION-CODE == MQCC-OK)) {
+    MQ-APPL-CONDITION-CODE = MQ-CONDITION-CODE
+    MQ-APPL-REASON-CODE = MQ-REASON-CODE
+    DataUtils::setValue(MQ-HOBJ, OUTPUT-QUEUE-HANDLE)
+    RESP-QUEUE-OPEN = true
+  } else {
+    sendEvent _2400_OPEN_OUTPUT_QUEUE_CASEBRANCH
+  }
+  sendEvent _2400_OPEN_OUTPUT_QUEUE_POSTIF
+
+StateProcess _2400OpenOutputQueueCasebranch on entering _2400_OPEN_OUTPUT_QUEUE_CASEBRANCH
+  MQ-APPL-CONDITION-CODE = MQ-CONDITION-CODE
+  MQ-APPL-REASON-CODE = MQ-REASON-CODE
+  DataUtils::setValue(REPLY-QUEUE-NAME, MQ-APPL-QUEUE-NAME)
+  MQ-APPL-RETURN-MESSAGE = "OUT MQOPEN ERR"
+  addContinuationEvent _8000_TERMINATION for "END_OF__9000_ERROR"
+  sendEvent _9000_ERROR
+
+StateProcess _2400OpenOutputQueuePostif on entering _2400_OPEN_OUTPUT_QUEUE_POSTIF
+  sendContinuationEventIfActive "END_OF__2400_OPEN_OUTPUT_QUEUE_POSTIF"
+
+StateProcess _2100OpenErrorQueue on entering _2100_OPEN_ERROR_QUEUE
+  comment(" OPEN-OUTPUT WILL OPEN A QUEUE FOR PUT PROCESSING", false)
+  ERROR-QUEUE-NAME = "CARD.DEMO.ERROR"
+  DataUtils::setToBlank(MQOD-OBJECTQMGRNAME)
+  DataUtils::setValue(ERROR-QUEUE-NAME, MQOD-OBJECTNAME)
+  MQ-OPTIONS = ((MQOO-OUTPUT + MQOO-PASS-ALL-CONTEXT) + MQOO-FAIL-IF-QUIESCING)
+  @MessageQueueBuilder.newInstance().command("OPEN").hConn(QMGR-HANDLE-CONN).objDesc(MQ-OBJECT-DESCRIPTOR).options(MQ-OPTIONS).hObj(MQ-HOBJ).compCode(MQ-CONDITION-CODE).reason(MQ-REASON-CODE).execute()
+  multif ((MQ-CONDITION-CODE == MQCC-OK)) {
+    MQ-APPL-CONDITION-CODE = MQ-CONDITION-CODE
+    MQ-APPL-REASON-CODE = MQ-REASON-CODE
+    DataUtils::setValue(MQ-HOBJ, ERROR-QUEUE-HANDLE)
+    ERR-QUEUE-OPEN = true
+  } else {
+    MQ-APPL-CONDITION-CODE = MQ-CONDITION-CODE
+    MQ-APPL-REASON-CODE = MQ-REASON-CODE
+    DataUtils::setValue(ERROR-QUEUE-NAME, MQ-APPL-QUEUE-NAME)
+    MQ-APPL-RETURN-MESSAGE = "ERR MQOPEN ERR"
+    LoggerUtils::info(MQ-ERR-DISPLAY)
+    sendEvent _8000_TERMINATION
+  }
+  sendContinuationEventIfActive "END_OF__2100_OPEN_ERROR_QUEUE"
+
+StateProcess _4000MainProcess on entering _4000_MAIN_PROCESS
+  @JicsSyncpointBuilder.newInstance().commit().execute().handleException()
+  addContinuationEvent _4000_MAIN_PROCESS_POST__3000GETREQUEST for "END_OF__3000_GET_REQUEST_POSTIF"
+  sendEvent _3000_GET_REQUEST
+
+StateProcess _4000MainProcessPost3000getrequest on entering _4000_MAIN_PROCESS_POST__3000GETREQUEST
+  sendContinuationEventIfActive "END_OF__4000_MAIN_PROCESS_POST__3000GETREQUEST"
+
+StateProcess _3000GetRequest on entering _3000_GET_REQUEST
+  comment(" GET WILL GET A MESSAGE FROM THE QUEUE", false)
+  comment("** ADDED 5000 MS (5 SECS) AS THE WAIT INTERVAL FOR GET", false)
+  MQGMO-WAITINTERVAL = 5000
+  DataUtils::setToBlank(MQ-CORRELID)
+  DataUtils::setToBlank(MQ-MSG-ID)
+  DataUtils::setValue(INPUT-QUEUE-NAME, MQ-QUEUE)
+  DataUtils::setValue(INPUT-QUEUE-HANDLE, MQ-HOBJ)
+  MQ-BUFFER-LENGTH = 1000
+  DataUtils::setValue(MQMI-NONE, MQMD-MSGID)
+  DataUtils::setValue(MQCI-NONE, MQMD-CORRELID)
+  @DataUtils.initializer(REQUEST-MSG-COPY).replacingNumeric(0).initialize()
+  MQGMO-OPTIONS = (((MQGMO-SYNCPOINT + MQGMO-FAIL-IF-QUIESCING) + MQGMO-CONVERT) + MQGMO-WAIT)
+  @MessageQueueBuilder.newInstance().command("GET").hConn(MQ-HCONN).hObj(MQ-HOBJ).msgDesc(MQ-MESSAGE-DESCRIPTOR).getMsgOpts(MQ-GET-MESSAGE-OPTIONS).bufferLength(MQ-BUFFER-LENGTH).buffer(MQ-BUFFER).dataLength(MQ-DATA-LENGTH).compCode(MQ-CONDITION-CODE).reason(MQ-REASON-CODE).execute()
+  if ((MQ-CONDITION-CODE == MQCC-OK)) {
+    sendEvent _3000_GET_REQUEST_THENBRANCH
+  } else {
+    sendEvent _3000_GET_REQUEST_ELSEBRANCH
+  }
+
+StateProcess _3000GetRequestThenbranch on entering _3000_GET_REQUEST_THENBRANCH
+  DataUtils::setValue(MQMD-MSGID, MQ-MSG-ID)
+  DataUtils::setValue(MQMD-CORRELID, MQ-CORRELID)
+  DataUtils::setValue(MQMD-REPLYTOQ, MQ-QUEUE-REPLY)
+  MQ-APPL-CONDITION-CODE = MQ-CONDITION-CODE
+  MQ-APPL-REASON-CODE = MQ-REASON-CODE
+  DataUtils::setValue(MQ-BUFFER, REQUEST-MESSAGE)
+  DataUtils::setValue(MQ-CORRELID, SAVE-CORELID)
+  DataUtils::setValue(MQ-QUEUE-REPLY, SAVE-REPLY2Q)
+  DataUtils::setValue(MQ-MSG-ID, SAVE-MSGID)
+  REQUEST-MSG-COPY = REQUEST-MESSAGE
+  addContinuationEvent _3000_GET_REQUEST_POST__4000PROCESSREQUESTREPLY for "END_OF__4000_PROCESS_REQUEST_REPLY_POST__4100PUTREPLY"
+  sendEvent _4000_PROCESS_REQUEST_REPLY
+
+StateProcess _3000GetRequestPost4000processrequestreply on entering _3000_GET_REQUEST_POST__4000PROCESSREQUESTREPLY
+  MQ-MSG-COUNT = (MQ-MSG-COUNT + 1)
+  sendEvent _3000_GET_REQUEST_POSTIF
+
+StateProcess _3000GetRequestElsebranch on entering _3000_GET_REQUEST_ELSEBRANCH
+  if ((MQ-REASON-CODE == MQRC-NO-MSG-AVAILABLE)) {
+    NO-MORE-MSGS = true
+  } else {
+    sendEvent _3000_GET_REQUEST_ELSEBRANCH_1
+  }
+  sendEvent _3000_GET_REQUEST_POSTIF
+
+StateProcess _3000GetRequestElsebranch1 on entering _3000_GET_REQUEST_ELSEBRANCH_1
+  MQ-APPL-CONDITION-CODE = MQ-CONDITION-CODE
+  MQ-APPL-REASON-CODE = MQ-REASON-CODE
+  DataUtils::setValue(INPUT-QUEUE-NAME, MQ-APPL-QUEUE-NAME)
+  MQ-APPL-RETURN-MESSAGE = "INP MQGET ERR:"
+  addContinuationEvent _8000_TERMINATION for "END_OF__9000_ERROR"
+  sendEvent _9000_ERROR
+
+StateProcess _3000GetRequestPostif on entering _3000_GET_REQUEST_POSTIF
+  sendContinuationEventIfActive "END_OF__3000_GET_REQUEST_POSTIF"
+
+StateProcess _4000ProcessRequestReply on entering _4000_PROCESS_REQUEST_REPLY
+  DataUtils::setToBlank(REPLY-MESSAGE)
+  @DataUtils.initializer(WS-DATE-TIME).replacingNumeric(0).initialize()
+  @JicsTimeBuilder.newInstance().askTime().absoluteTime(WS-ABS-TIME).execute().handleException()
+  @JicsTimeBuilder.newInstance().formatTime().time(WS-TIME).absoluteTime(WS-ABS-TIME).formattedDate(WS-MMDDYYYY, "MMDDYYYY").datesep("-").timesep().execute().handleException()
+  @StringConcatenationBuilder.newInstance(REPLY-MESSAGE).addDelimitedBySize("SYSTEM DATE : ").addDelimitedBySize(WS-MMDDYYYY).addDelimitedBySize("SYSTEM TIME : ").addDelimitedBySize(WS-TIME).end()
+  addContinuationEvent _4000_PROCESS_REQUEST_REPLY_POST__4100PUTREPLY for "END_OF__4100_PUT_REPLY_POSTIF"
+  sendEvent _4100_PUT_REPLY
+
+StateProcess _4000ProcessRequestReplyPost4100putreply on entering _4000_PROCESS_REQUEST_REPLY_POST__4100PUTREPLY
+  sendContinuationEventIfActive "END_OF__4000_PROCESS_REQUEST_REPLY_POST__4100PUTREPLY"
+
+StateProcess _4100PutReply on entering _4100_PUT_REPLY
+  comment(" PUT WILL PUT A MESSAGE ON THE QUEUE AND CONVERT IT TO A STRING", false)
+  DataUtils::setValue(REPLY-MESSAGE, MQ-BUFFER)
+  MQ-BUFFER-LENGTH = 1000
+  DataUtils::setValue(SAVE-MSGID, MQMD-MSGID)
+  DataUtils::setValue(SAVE-CORELID, MQMD-CORRELID)
+  DataUtils::setValue(MQFMT-STRING, MQMD-FORMAT)
+  DataUtils::setValue(MQCCSI-Q-MGR, MQMD-CODEDCHARSETID)
+  MQPMO-OPTIONS = ((MQPMO-SYNCPOINT + MQPMO-DEFAULT-CONTEXT) + MQPMO-FAIL-IF-QUIESCING)
+  @MessageQueueBuilder.newInstance().command("PUT").hConn(MQ-HCONN).hObj(OUTPUT-QUEUE-HANDLE).msgDesc(MQ-MESSAGE-DESCRIPTOR).putMsgOpts(MQ-PUT-MESSAGE-OPTIONS).bufferLength(MQ-BUFFER-LENGTH).buffer(MQ-BUFFER).compCode(MQ-CONDITION-CODE).reason(MQ-REASON-CODE).execute()
+  multif ((MQ-CONDITION-CODE == MQCC-OK)) {
+    MQ-APPL-CONDITION-CODE = MQ-CONDITION-CODE
+    MQ-APPL-REASON-CODE = MQ-REASON-CODE
+  } else {
+    sendEvent _4100_PUT_REPLY_CASEBRANCH
+  }
+  sendEvent _4100_PUT_REPLY_POSTIF
+
+StateProcess _4100PutReplyCasebranch on entering _4100_PUT_REPLY_CASEBRANCH
+  MQ-APPL-CONDITION-CODE = MQ-CONDITION-CODE
+  MQ-APPL-REASON-CODE = MQ-REASON-CODE
+  DataUtils::setValue(REPLY-QUEUE-NAME, MQ-APPL-QUEUE-NAME)
+  MQ-APPL-RETURN-MESSAGE = "MQPUT ERR"
+  addContinuationEvent _8000_TERMINATION for "END_OF__9000_ERROR"
+  sendEvent _9000_ERROR
+
+StateProcess _4100PutReplyPostif on entering _4100_PUT_REPLY_POSTIF
+  sendContinuationEventIfActive "END_OF__4100_PUT_REPLY_POSTIF"
+
+StateProcess _9000Error on entering _9000_ERROR
+  comment(" PUT WILL PUT A MESSAGE ON THE QUEUE AND CONVERT IT TO A STRING", false)
+  ERROR-MESSAGE = MQ-ERR-DISPLAY
+  DataUtils::setValue(ERROR-MESSAGE, MQ-BUFFER)
+  MQ-BUFFER-LENGTH = 1000
+  DataUtils::setValue(MQFMT-STRING, MQMD-FORMAT)
+  DataUtils::setValue(MQCCSI-Q-MGR, MQMD-CODEDCHARSETID)
+  MQPMO-OPTIONS = ((MQPMO-SYNCPOINT + MQPMO-DEFAULT-CONTEXT) + MQPMO-FAIL-IF-QUIESCING)
+  @MessageQueueBuilder.newInstance().command("PUT").hConn(MQ-HCONN).hObj(ERROR-QUEUE-HANDLE).msgDesc(MQ-MESSAGE-DESCRIPTOR).putMsgOpts(MQ-PUT-MESSAGE-OPTIONS).bufferLength(MQ-BUFFER-LENGTH).buffer(MQ-BUFFER).compCode(MQ-CONDITION-CODE).reason(MQ-REASON-CODE).execute()
+  multif ((MQ-CONDITION-CODE == MQCC-OK)) {
+    MQ-APPL-CONDITION-CODE = MQ-CONDITION-CODE
+    MQ-APPL-REASON-CODE = MQ-REASON-CODE
+  } else {
+    MQ-APPL-CONDITION-CODE = MQ-CONDITION-CODE
+    MQ-APPL-REASON-CODE = MQ-REASON-CODE
+    DataUtils::setValue(ERROR-QUEUE-NAME, MQ-APPL-QUEUE-NAME)
+    MQ-APPL-RETURN-MESSAGE = "MQPUT ERR"
+    LoggerUtils::info(MQ-ERR-DISPLAY)
+    sendEvent _8000_TERMINATION
+  }
+  sendContinuationEventIfActive "END_OF__9000_ERROR"
+
+StateProcess _8000Termination on entering _8000_TERMINATION
+  if (REPLY-QUEUE-OPEN) {
+    sendEvent _8000_TERMINATION_THENBRANCH
+  }
+  sendEvent _8000_TERMINATION_POSTIF
+
+StateProcess _8000TerminationThenbranch on entering _8000_TERMINATION_THENBRANCH
+  addContinuationEvent _8000_TERMINATION_POSTIF for "END_OF__5000_CLOSE_INPUT_QUEUE"
+  sendEvent _5000_CLOSE_INPUT_QUEUE
+
+StateProcess _8000TerminationPostif on entering _8000_TERMINATION_POSTIF
+  if (RESP-QUEUE-OPEN) {
+    sendEvent _8000_TERMINATION_THENBRANCH_1
+  }
+  sendEvent _8000_TERMINATION_POSTIF_1
+
+StateProcess _8000TerminationThenbranch1 on entering _8000_TERMINATION_THENBRANCH_1
+  addContinuationEvent _8000_TERMINATION_POSTIF_1 for "END_OF__5100_CLOSE_OUTPUT_QUEUE"
+  sendEvent _5100_CLOSE_OUTPUT_QUEUE
+
+StateProcess _8000TerminationPostif1 on entering _8000_TERMINATION_POSTIF_1
+  callProcess _8000TerminationPostif()
+  addContinuationEvent _8000_TERMINATION_POST__5200CLOSEERRORQUEUE for "END_OF__5200_CLOSE_ERROR_QUEUE_POSTIF"
+  sendEvent _5200_CLOSE_ERROR_QUEUE
+
+Process _8000TerminationPostif()
+  if (ERR-QUEUE-OPEN) {
+    return
+  }
+  callProcess _8000TerminationPostif1()
+
+StateProcess _8000TerminationPost5200closeerrorqueue on entering _8000_TERMINATION_POST__5200CLOSEERRORQUEUE
+  callProcess _8000TerminationPostif1()
+
+Process _8000TerminationPostif1()
+  @ReturnBuilder.newInstance().execute().handleException()
+
+StateProcess _5000CloseInputQueue on entering _5000_CLOSE_INPUT_QUEUE
+  DataUtils::setValue(INPUT-QUEUE-NAME, MQ-QUEUE)
+  DataUtils::setValue(INPUT-QUEUE-HANDLE, MQ-HOBJ)
+  DataUtils::setValue(MQCO-NONE, MQ-OPTIONS)
+  @MessageQueueBuilder.newInstance().command("CLOSE").hConn(MQ-HCONN).hObj(MQ-HOBJ).options(MQ-OPTIONS).compCode(MQ-CONDITION-CODE).reason(MQ-REASON-CODE).execute()
+  multif ((MQ-CONDITION-CODE == MQCC-OK)) {
+    MQ-APPL-CONDITION-CODE = MQ-CONDITION-CODE
+    MQ-APPL-REASON-CODE = MQ-REASON-CODE
+  } else {
+    MQ-APPL-CONDITION-CODE = MQ-CONDITION-CODE
+    MQ-APPL-REASON-CODE = MQ-REASON-CODE
+    DataUtils::setValue(INPUT-QUEUE-NAME, MQ-APPL-QUEUE-NAME)
+    MQ-APPL-RETURN-MESSAGE = "MQCLOSE ERR"
+    sendEvent _8000_TERMINATION
+  }
+  sendContinuationEventIfActive "END_OF__5000_CLOSE_INPUT_QUEUE"
+
+StateProcess _5100CloseOutputQueue on entering _5100_CLOSE_OUTPUT_QUEUE
+  DataUtils::setValue(REPLY-QUEUE-NAME, MQ-QUEUE)
+  DataUtils::setValue(OUTPUT-QUEUE-HANDLE, MQ-HOBJ)
+  DataUtils::setValue(MQCO-NONE, MQ-OPTIONS)
+  @MessageQueueBuilder.newInstance().command("CLOSE").hConn(MQ-HCONN).hObj(MQ-HOBJ).options(MQ-OPTIONS).compCode(MQ-CONDITION-CODE).reason(MQ-REASON-CODE).execute()
+  multif ((MQ-CONDITION-CODE == MQCC-OK)) {
+    MQ-APPL-CONDITION-CODE = MQ-CONDITION-CODE
+    MQ-APPL-REASON-CODE = MQ-REASON-CODE
+  } else {
+    MQ-APPL-CONDITION-CODE = MQ-CONDITION-CODE
+    MQ-APPL-REASON-CODE = MQ-REASON-CODE
+    DataUtils::setValue(INPUT-QUEUE-NAME, MQ-APPL-QUEUE-NAME)
+    MQ-APPL-RETURN-MESSAGE = "MQCLOSE ERR"
+    sendEvent _8000_TERMINATION
+  }
+  sendContinuationEventIfActive "END_OF__5100_CLOSE_OUTPUT_QUEUE"
+
+StateProcess _5200CloseErrorQueue on entering _5200_CLOSE_ERROR_QUEUE
+  DataUtils::setValue(ERROR-QUEUE-NAME, MQ-QUEUE)
+  DataUtils::setValue(ERROR-QUEUE-HANDLE, MQ-HOBJ)
+  DataUtils::setValue(MQCO-NONE, MQ-OPTIONS)
+  @MessageQueueBuilder.newInstance().command("CLOSE").hConn(MQ-HCONN).hObj(MQ-HOBJ).options(MQ-OPTIONS).compCode(MQ-CONDITION-CODE).reason(MQ-REASON-CODE).execute()
+  multif ((MQ-CONDITION-CODE == MQCC-OK)) {
+    MQ-APPL-CONDITION-CODE = MQ-CONDITION-CODE
+    MQ-APPL-REASON-CODE = MQ-REASON-CODE
+  } else {
+    sendEvent _5200_CLOSE_ERROR_QUEUE_CASEBRANCH
+  }
+  sendEvent _5200_CLOSE_ERROR_QUEUE_POSTIF
+
+StateProcess _5200CloseErrorQueueCasebranch on entering _5200_CLOSE_ERROR_QUEUE_CASEBRANCH
+  MQ-APPL-CONDITION-CODE = MQ-CONDITION-CODE
+  MQ-APPL-REASON-CODE = MQ-REASON-CODE
+  DataUtils::setValue(ERROR-QUEUE-NAME, MQ-APPL-QUEUE-NAME)
+  MQ-APPL-RETURN-MESSAGE = "MQCLOSE ERR"
+  addContinuationEvent _8000_TERMINATION for "END_OF__9000_ERROR"
+  sendEvent _9000_ERROR
+
+StateProcess _5200CloseErrorQueuePostif on entering _5200_CLOSE_ERROR_QUEUE_POSTIF
+  sendContinuationEventIfActive "END_OF__5200_CLOSE_ERROR_QUEUE_POSTIF"

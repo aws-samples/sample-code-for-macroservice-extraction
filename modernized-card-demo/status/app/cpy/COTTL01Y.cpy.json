@@ -1,0 +1,23 @@
+{
+  "name": "COTTL01Y.cpy",
+  "relPath": "app/cpy/COTTL01Y.cpy",
+  "nbLines": 27,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": []
+  }
+}

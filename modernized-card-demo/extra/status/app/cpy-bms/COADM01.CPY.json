@@ -1,0 +1,15 @@
+{
+  "name": "COADM01.CPY",
+  "relPath": "app/cpy-bms/COADM01.CPY",
+  "nbLines": 260,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

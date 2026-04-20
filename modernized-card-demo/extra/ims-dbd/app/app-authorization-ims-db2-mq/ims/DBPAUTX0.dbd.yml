@@ -1,0 +1,28 @@
+!com.netfective.bluage.gapwalk.jhdb.metadata.DatabaseDefinition
+name: DBPAUTX0
+accessMethod: VSAM
+accessType: INDEX
+dataSets: 
+- !com.netfective.bluage.gapwalk.jhdb.metadata.items.DataSet
+   name: DDPAUTX0
+   segments: 
+   - PAUTINDX
+segments: 
+- !com.netfective.bluage.gapwalk.jhdb.metadata.items.Segment
+   name: PAUTINDX
+   byteLength: 6
+   fields: 
+   - &1 !com.netfective.bluage.gapwalk.jhdb.metadata.items.Field
+      name: INDXSEQ
+      byteLength: 6
+      offset: 0
+      sequence: true
+      sequenceType: U
+      type: P
+   logicalChildren: 
+   - !com.netfective.bluage.gapwalk.jhdb.metadata.items.LogicalChild
+      name: PAUTSUM0
+      dbName: DBPAUTP0
+      indexName: ACCNTID
+   parent: 0
+   sequenceField: *1

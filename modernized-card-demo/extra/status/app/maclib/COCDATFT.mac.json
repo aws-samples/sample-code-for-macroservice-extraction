@@ -1,0 +1,15 @@
+{
+  "name": "COCDATFT.mac",
+  "relPath": "app/maclib/COCDATFT.mac",
+  "nbLines": 22,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

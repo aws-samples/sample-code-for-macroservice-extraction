@@ -1,0 +1,22 @@
+{
+  "name": "COCRDSLC.cbl",
+  "relPath": "app/cbl/COCRDSLC.cbl",
+  "nbLines": 887,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:08.574",
+    "endDate": "2026-02-05 17:39:25.699",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/cbl/COCRDSLC.cbl.ds",
+      "cobol/dsl/app/cbl/COCRDSLC.cbl.prepro",
+      "cobol/dsl/app/cbl/COCRDSLC.cbl.stm"
+    ],
+    "tags": [
+      "HAS_CICS",
+      "HAS_STATEMACHINES"
+    ]
+  }
+}

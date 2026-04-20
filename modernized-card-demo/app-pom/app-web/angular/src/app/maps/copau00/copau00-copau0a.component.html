@@ -1,0 +1,154 @@
+<div [ngStyle]="mapDivStyle()">
+<div class='lgr_col'>
+  <div class='lgr_05 col_01'><span class='blue' id='text1'>Tran:</span>  </div>
+  <div class='lgr_04 col_07'><dynamic-field [id]='"trnname"' [size]=4 [line]=1 [column]=7 [(ngModel)]='trnname'></dynamic-field></div>
+  <div class='lgr_40 col_21'><dynamic-field [id]='"title01"' [size]=40 [line]=1 [column]=21 [(ngModel)]='title01'></dynamic-field></div>
+  <div class='lgr_05 col_65'><span class='blue' id='text2'>Date:</span>  </div>
+  <div class='lgr_08 col_71'><dynamic-field [id]='"curdate"' [size]=8 [line]=1 [column]=71 [(ngModel)]='curdate'></dynamic-field></div>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_05 col_01'><span class='blue' id='text3'>Prog:</span>  </div>
+  <div class='lgr_08 col_07'><dynamic-field [id]='"pgmname"' [size]=8 [line]=2 [column]=7 [(ngModel)]='pgmname'></dynamic-field></div>
+  <div class='lgr_40 col_21'><dynamic-field [id]='"title02"' [size]=40 [line]=2 [column]=21 [(ngModel)]='title02'></dynamic-field></div>
+  <div class='lgr_05 col_65'><span class='blue' id='text4'>Time:</span>  </div>
+  <div class='lgr_08 col_71'><dynamic-field [id]='"curtime"' [size]=8 [line]=2 [column]=71 [(ngModel)]='curtime'></dynamic-field></div>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_19 col_30'><span class='neutral' id='text5'>View Authorizations</span>  </div>
+</div>
+<div class='lgr_col empty'>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_15 col_03'><span class='turquoise' id='text6'>Search Acct Id:</span>  </div>
+  <div class='lgr_11 col_19'><dynamic-field [id]='"acctid"' [size]=11 [line]=5 [column]=19 [(ngModel)]='acctid'></dynamic-field></div>
+  <div class='lgr_00 col_31'>  </div>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_06 col_03'><span class='default' id='text8'>Name: </span>  </div>
+  <div class='lgr_25 col_10'><dynamic-field [id]='"cname"' [size]=25 [line]=6 [column]=10 [(ngModel)]='cname'></dynamic-field></div>
+  <div class='lgr_13 col_44'><span class='default' id='text9'>Customer Id: </span>  </div>
+  <div class='lgr_09 col_58'><dynamic-field [id]='"custid"' [size]=9 [line]=6 [column]=58 [(ngModel)]='custid'></dynamic-field></div>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_25 col_10'><dynamic-field [id]='"addr001"' [size]=25 [line]=7 [column]=10 [(ngModel)]='addr001'></dynamic-field></div>
+  <div class='lgr_13 col_44'><span class='default' id='text10'>Acct Status: </span>  </div>
+  <div class='lgr_01 col_58'><dynamic-field [id]='"accstat"' [size]=1 [line]=7 [column]=58 [(ngModel)]='accstat'></dynamic-field></div>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_25 col_10'><dynamic-field [id]='"addr002"' [size]=25 [line]=8 [column]=10 [(ngModel)]='addr002'></dynamic-field></div>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_03 col_10'><span class='default' id='text11'>PH:</span>  </div>
+  <div class='lgr_13 col_15'><dynamic-field [id]='"phone1"' [size]=13 [line]=9 [column]=15 [(ngModel)]='phone1'></dynamic-field></div>
+  <div class='lgr_13 col_44'><span class='default' id='text12'>Approval # : </span>  </div>
+  <div class='lgr_03 col_58'><dynamic-field [id]='"apprcnt"' [size]=3 [line]=9 [column]=58 [(ngModel)]='apprcnt'></dynamic-field></div>
+  <div class='lgr_10 col_64'><span class='default' id='text13'>Decline #:</span>  </div>
+  <div class='lgr_03 col_76'><dynamic-field [id]='"declcnt"' [size]=3 [line]=9 [column]=76 [(ngModel)]='declcnt'></dynamic-field></div>
+</div>
+<div class='lgr_col empty'>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_11 col_06'><span class='default' id='text14'>Credit Lim:</span>  </div>
+  <div class='lgr_12 col_19'><dynamic-field [id]='"credlim"' [size]=12 [line]=11 [column]=19 [(ngModel)]='credlim'></dynamic-field></div>
+  <div class='lgr_09 col_35'><span class='default' id='text15'>Cash Lim:</span>  </div>
+  <div class='lgr_09 col_46'><dynamic-field [id]='"cashlim"' [size]=9 [line]=11 [column]=46 [(ngModel)]='cashlim'></dynamic-field></div>
+  <div class='lgr_09 col_58'><span class='default' id='text16'>Appr Amt:</span>  </div>
+  <div class='lgr_10 col_69'><dynamic-field [id]='"appramt"' [size]=10 [line]=11 [column]=69 [(ngModel)]='appramt'></dynamic-field></div>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_11 col_06'><span class='default' id='text17'>Credit Bal:</span>  </div>
+  <div class='lgr_12 col_19'><dynamic-field [id]='"credbal"' [size]=12 [line]=12 [column]=19 [(ngModel)]='credbal'></dynamic-field></div>
+  <div class='lgr_09 col_35'><span class='default' id='text18'>Cash Bal:</span>  </div>
+  <div class='lgr_09 col_46'><dynamic-field [id]='"cashbal"' [size]=9 [line]=12 [column]=46 [(ngModel)]='cashbal'></dynamic-field></div>
+  <div class='lgr_09 col_58'><span class='default' id='text19'>Decl Amt:</span>  </div>
+  <div class='lgr_10 col_69'><dynamic-field [id]='"declamt"' [size]=10 [line]=12 [column]=69 [(ngModel)]='declamt'></dynamic-field></div>
+</div>
+<div class='lgr_col empty'>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_03 col_02'><span class='neutral' id='text20'>Sel</span>  </div>
+  <div class='lgr_16 col_08'><span class='neutral' id='text21'> Transaction ID </span>  </div>
+  <div class='lgr_08 col_27'><span class='neutral' id='text22'>  Date  </span>  </div>
+  <div class='lgr_08 col_38'><span class='neutral' id='text23'>  Time  </span>  </div>
+  <div class='lgr_05 col_49'><span class='neutral' id='text24'>Type </span>  </div>
+  <div class='lgr_03 col_56'><span class='neutral' id='text25'>A/D</span>  </div>
+  <div class='lgr_03 col_61'><span class='neutral' id='text26'>STS</span>  </div>
+  <div class='lgr_12 col_67'><span class='neutral' id='text27'>   Amount   </span>  </div>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_03 col_02'><span class='neutral' id='text28'>---</span>  </div>
+  <div class='lgr_16 col_08'><span class='neutral' id='text29'>----------------</span>  </div>
+  <div class='lgr_08 col_27'><span class='neutral' id='text30'>--------</span>  </div>
+  <div class='lgr_08 col_37'><span class='neutral' id='text31'>--------</span>  </div>
+  <div class='lgr_04 col_49'><span class='neutral' id='text32'>----</span>  </div>
+  <div class='lgr_03 col_56'><span class='neutral' id='text33'>---</span>  </div>
+  <div class='lgr_03 col_61'><span class='neutral' id='text34'>---</span>  </div>
+  <div class='lgr_12 col_67'><span class='neutral' id='text35'>------------</span>  </div>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_01 col_03'><dynamic-field [id]='"sel0001"' [size]=1 [line]=16 [column]=3 [(ngModel)]='sel0001'></dynamic-field></div>
+  <div class='lgr_00 col_05'>  </div>
+  <div class='lgr_16 col_08'><dynamic-field [id]='"trnid01"' [size]=16 [line]=16 [column]=8 [(ngModel)]='trnid01'></dynamic-field></div>
+  <div class='lgr_08 col_27'><dynamic-field [id]='"pdate01"' [size]=8 [line]=16 [column]=27 [(ngModel)]='pdate01'></dynamic-field></div>
+  <div class='lgr_08 col_38'><dynamic-field [id]='"ptime01"' [size]=8 [line]=16 [column]=38 [(ngModel)]='ptime01'></dynamic-field></div>
+  <div class='lgr_04 col_49'><dynamic-field [id]='"ptype01"' [size]=4 [line]=16 [column]=49 [(ngModel)]='ptype01'></dynamic-field></div>
+  <div class='lgr_01 col_58'><dynamic-field [id]='"paprv01"' [size]=1 [line]=16 [column]=58 [(ngModel)]='paprv01'></dynamic-field></div>
+  <div class='lgr_01 col_63'><dynamic-field [id]='"pstat01"' [size]=1 [line]=16 [column]=63 [(ngModel)]='pstat01'></dynamic-field></div>
+  <div class='lgr_12 col_67'><dynamic-field [id]='"pamt001"' [size]=12 [line]=16 [column]=67 [(ngModel)]='pamt001'></dynamic-field></div>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_01 col_03'><dynamic-field [id]='"sel0002"' [size]=1 [line]=17 [column]=3 [(ngModel)]='sel0002'></dynamic-field></div>
+  <div class='lgr_00 col_05'>  </div>
+  <div class='lgr_16 col_08'><dynamic-field [id]='"trnid02"' [size]=16 [line]=17 [column]=8 [(ngModel)]='trnid02'></dynamic-field></div>
+  <div class='lgr_08 col_27'><dynamic-field [id]='"pdate02"' [size]=8 [line]=17 [column]=27 [(ngModel)]='pdate02'></dynamic-field></div>
+  <div class='lgr_08 col_38'><dynamic-field [id]='"ptime02"' [size]=8 [line]=17 [column]=38 [(ngModel)]='ptime02'></dynamic-field></div>
+  <div class='lgr_04 col_49'><dynamic-field [id]='"ptype02"' [size]=4 [line]=17 [column]=49 [(ngModel)]='ptype02'></dynamic-field></div>
+  <div class='lgr_01 col_58'><dynamic-field [id]='"paprv02"' [size]=1 [line]=17 [column]=58 [(ngModel)]='paprv02'></dynamic-field></div>
+  <div class='lgr_01 col_63'><dynamic-field [id]='"pstat02"' [size]=1 [line]=17 [column]=63 [(ngModel)]='pstat02'></dynamic-field></div>
+  <div class='lgr_12 col_67'><dynamic-field [id]='"pamt002"' [size]=12 [line]=17 [column]=67 [(ngModel)]='pamt002'></dynamic-field></div>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_01 col_03'><dynamic-field [id]='"sel0003"' [size]=1 [line]=18 [column]=3 [(ngModel)]='sel0003'></dynamic-field></div>
+  <div class='lgr_00 col_05'>  </div>
+  <div class='lgr_16 col_08'><dynamic-field [id]='"trnid03"' [size]=16 [line]=18 [column]=8 [(ngModel)]='trnid03'></dynamic-field></div>
+  <div class='lgr_08 col_27'><dynamic-field [id]='"pdate03"' [size]=8 [line]=18 [column]=27 [(ngModel)]='pdate03'></dynamic-field></div>
+  <div class='lgr_08 col_38'><dynamic-field [id]='"ptime03"' [size]=8 [line]=18 [column]=38 [(ngModel)]='ptime03'></dynamic-field></div>
+  <div class='lgr_04 col_49'><dynamic-field [id]='"ptype03"' [size]=4 [line]=18 [column]=49 [(ngModel)]='ptype03'></dynamic-field></div>
+  <div class='lgr_01 col_58'><dynamic-field [id]='"paprv03"' [size]=1 [line]=18 [column]=58 [(ngModel)]='paprv03'></dynamic-field></div>
+  <div class='lgr_01 col_63'><dynamic-field [id]='"pstat03"' [size]=1 [line]=18 [column]=63 [(ngModel)]='pstat03'></dynamic-field></div>
+  <div class='lgr_12 col_67'><dynamic-field [id]='"pamt003"' [size]=12 [line]=18 [column]=67 [(ngModel)]='pamt003'></dynamic-field></div>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_01 col_03'><dynamic-field [id]='"sel0004"' [size]=1 [line]=19 [column]=3 [(ngModel)]='sel0004'></dynamic-field></div>
+  <div class='lgr_00 col_05'>  </div>
+  <div class='lgr_16 col_08'><dynamic-field [id]='"trnid04"' [size]=16 [line]=19 [column]=8 [(ngModel)]='trnid04'></dynamic-field></div>
+  <div class='lgr_08 col_27'><dynamic-field [id]='"pdate04"' [size]=8 [line]=19 [column]=27 [(ngModel)]='pdate04'></dynamic-field></div>
+  <div class='lgr_08 col_38'><dynamic-field [id]='"ptime04"' [size]=8 [line]=19 [column]=38 [(ngModel)]='ptime04'></dynamic-field></div>
+  <div class='lgr_04 col_49'><dynamic-field [id]='"ptype04"' [size]=4 [line]=19 [column]=49 [(ngModel)]='ptype04'></dynamic-field></div>
+  <div class='lgr_01 col_58'><dynamic-field [id]='"paprv04"' [size]=1 [line]=19 [column]=58 [(ngModel)]='paprv04'></dynamic-field></div>
+  <div class='lgr_01 col_63'><dynamic-field [id]='"pstat04"' [size]=1 [line]=19 [column]=63 [(ngModel)]='pstat04'></dynamic-field></div>
+  <div class='lgr_12 col_67'><dynamic-field [id]='"pamt004"' [size]=12 [line]=19 [column]=67 [(ngModel)]='pamt004'></dynamic-field></div>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_01 col_03'><dynamic-field [id]='"sel0005"' [size]=1 [line]=20 [column]=3 [(ngModel)]='sel0005'></dynamic-field></div>
+  <div class='lgr_00 col_05'>  </div>
+  <div class='lgr_16 col_08'><dynamic-field [id]='"trnid05"' [size]=16 [line]=20 [column]=8 [(ngModel)]='trnid05'></dynamic-field></div>
+  <div class='lgr_08 col_27'><dynamic-field [id]='"pdate05"' [size]=8 [line]=20 [column]=27 [(ngModel)]='pdate05'></dynamic-field></div>
+  <div class='lgr_08 col_38'><dynamic-field [id]='"ptime05"' [size]=8 [line]=20 [column]=38 [(ngModel)]='ptime05'></dynamic-field></div>
+  <div class='lgr_04 col_49'><dynamic-field [id]='"ptype05"' [size]=4 [line]=20 [column]=49 [(ngModel)]='ptype05'></dynamic-field></div>
+  <div class='lgr_01 col_58'><dynamic-field [id]='"paprv05"' [size]=1 [line]=20 [column]=58 [(ngModel)]='paprv05'></dynamic-field></div>
+  <div class='lgr_01 col_63'><dynamic-field [id]='"pstat05"' [size]=1 [line]=20 [column]=63 [(ngModel)]='pstat05'></dynamic-field></div>
+  <div class='lgr_12 col_67'><dynamic-field [id]='"pamt005"' [size]=12 [line]=20 [column]=67 [(ngModel)]='pamt005'></dynamic-field></div>
+</div>
+<div class='lgr_col empty'>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_52 col_12'><span class='brt high neutral' id='text41'>Type 'S' to View Authorization details from the list</span>  </div>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_78 col_01'><dynamic-field [id]='"errmsg"' [size]=78 [line]=23 [column]=1 [(ngModel)]='errmsg'></dynamic-field></div>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_48 col_01'><span class='yellow' id='text42'>ENTER=Continue  F3=Back  F7=Backward  F8=Forward</span>  </div>
+</div>
+</div>

@@ -1,0 +1,49 @@
+{
+  "name": "COMEN01C.cbl",
+  "relPath": "app/cbl/COMEN01C.cbl",
+  "nbLines": 308,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:11.168",
+    "endDate": "2026-02-05 17:39:23.001",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/cbl/COMEN01C.cbl.ds",
+      "cobol/dsl/app/cbl/COMEN01C.cbl.prepro",
+      "cobol/dsl/app/cbl/COMEN01C.cbl.stm"
+    ],
+    "tags": [
+      "HAS_CICS"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.537",
+    "status": "SUCCESS",
+    "outputs": [
+      "app-pom/app-entities/src/main/java/com/company/app/comen01c/business/context/Comen01cConfiguration.java",
+      "app-pom/app-entities/src/main/java/com/company/app/comen01c/business/context/Comen01cContext.java",
+      "app-pom/app-entities/src/main/java/com/company/app/comen01c/business/model/CarddemoCommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/comen01c/business/model/CarddemoMainMenuOptions.java",
+      "app-pom/app-entities/src/main/java/com/company/app/comen01c/business/model/CcdaCommonMessages.java",
+      "app-pom/app-entities/src/main/java/com/company/app/comen01c/business/model/CcdaScreenTitle.java",
+      "app-pom/app-entities/src/main/java/com/company/app/comen01c/business/model/Dfhaid.java",
+      "app-pom/app-entities/src/main/java/com/company/app/comen01c/business/model/Dfhbmsca.java",
+      "app-pom/app-entities/src/main/java/com/company/app/comen01c/business/model/Dfhcommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/comen01c/business/model/Dfheiblk.java",
+      "app-pom/app-entities/src/main/java/com/company/app/comen01c/business/model/Group1.java",
+      "app-pom/app-entities/src/main/java/com/company/app/comen01c/business/model/SecUserData.java",
+      "app-pom/app-entities/src/main/java/com/company/app/comen01c/business/model/WsDateTime.java",
+      "app-pom/app-entities/src/main/java/com/company/app/comen01c/business/model/WsVariables.java",
+      "app-pom/app-service/src/main/java/com/company/app/comen01c/service/Comen01cProcess.java",
+      "app-pom/app-service/src/main/java/com/company/app/comen01c/service/impl/Comen01cProcessImpl.java",
+      "app-pom/app-service/src/main/java/com/company/app/program/Comen01c.java"
+    ],
+    "tags": []
+  }
+}

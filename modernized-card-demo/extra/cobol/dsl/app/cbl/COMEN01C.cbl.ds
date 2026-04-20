@@ -1,0 +1,872 @@
+options {
+	initDefaultByte : 0,
+	legacySystem : ZOS,
+	outDD : STDOUT,
+	dateFormatMode : ISO
+}
+
+working storage {
+	# *****************************************************************
+	#  Program     : COMEN01C.CBL
+	#  Application : CardDemo
+	#  Type        : CICS COBOL Program
+	#  Function    : Main Menu for the Regular users
+	# *****************************************************************
+	#  Copyright Amazon.com, Inc. or its affiliates.
+	#  All Rights Reserved.
+	# 
+	#  Licensed under the Apache License, Version 2.0 (the "License").
+	#  You may not use this file except in compliance with the License.
+	#  You may obtain a copy of the License at
+	# 
+	#     http://www.apache.org/licenses/LICENSE-2.0
+	# 
+	#  Unless required by applicable law or agreed to in writing,
+	#  software distributed under the License is distributed on an
+	#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+	#  either express or implied. See the License for the specific
+	#  language governing permissions and limitations under the License
+	# *****************************************************************
+	# ----------------------------------------------------------------*
+	#                      WORKING STORAGE SECTION
+	# ----------------------------------------------------------------*
+	WS-VARIABLES : {
+		WS-PGMNAME : alphanumeric(length : 8) default value "COMEN01C",
+		WS-TRANID : alphanumeric(length : 4) default value "CM00",
+		WS-MESSAGE : alphanumeric(length : 80) default value " ",
+		WS-USRSEC-FILE : alphanumeric(length : 8) default value "USRSEC  ",
+		WS-ERR-FLG : alphanumeric(length : 1) default value "N" {
+			ERR-FLG-ON : true if in { "Y" },
+			ERR-FLG-OFF : true if in { "N" }
+		},
+		WS-RESP-CD : signed binary(integerSize : 9, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false) default value 0,
+		WS-REAS-CD : signed binary(integerSize : 9, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false) default value 0,
+		WS-OPTION-X : alphanumeric(length : 2, justified : right),
+		WS-OPTION : zoned(integerSize : 2, fractionalSize : 0) default value 0,
+		WS-IDX : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false) default value 0,
+		WS-MENU-OPT-TXT : alphanumeric(length : 40) default value " "
+	},
+	# ****************************************************************
+	#  Communication area for CardDemo application programs
+	# ****************************************************************
+	#  Copyright Amazon.com, Inc. or its affiliates.
+	#  All Rights Reserved.
+	# 
+	#  Licensed under the Apache License, Version 2.0 (the "License").
+	#  You may not use this file except in compliance with the License.
+	#  You may obtain a copy of the License at
+	# 
+	#     http://www.apache.org/licenses/LICENSE-2.0
+	# 
+	#  Unless required by applicable law or agreed to in writing,
+	#  software distributed under the License is distributed on an
+	#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+	#  either express or implied. See the License for the specific
+	#  language governing permissions and limitations under the License
+	# ****************************************************************
+	CARDDEMO-COMMAREA : {
+		CDEMO-GENERAL-INFO : {
+			CDEMO-FROM-TRANID : alphanumeric(length : 4),
+			CDEMO-FROM-PROGRAM : alphanumeric(length : 8),
+			CDEMO-TO-TRANID : alphanumeric(length : 4),
+			CDEMO-TO-PROGRAM : alphanumeric(length : 8),
+			CDEMO-USER-ID : alphanumeric(length : 8),
+			CDEMO-USER-TYPE : alphanumeric(length : 1) {
+				CDEMO-USRTYP-ADMIN : true if in { "A" },
+				CDEMO-USRTYP-USER : true if in { "U" }
+			},
+			CDEMO-PGM-CONTEXT : zoned(integerSize : 1, fractionalSize : 0) {
+				CDEMO-PGM-ENTER : true if in { 0 },
+				CDEMO-PGM-REENTER : true if in { 1 }
+			}
+		},
+		CDEMO-CUSTOMER-INFO : {
+			CDEMO-CUST-ID : zoned(integerSize : 9, fractionalSize : 0),
+			CDEMO-CUST-FNAME : alphanumeric(length : 25),
+			CDEMO-CUST-MNAME : alphanumeric(length : 25),
+			CDEMO-CUST-LNAME : alphanumeric(length : 25)
+		},
+		CDEMO-ACCOUNT-INFO : {
+			CDEMO-ACCT-ID : zoned(integerSize : 11, fractionalSize : 0),
+			CDEMO-ACCT-STATUS : alphanumeric(length : 1)
+		},
+		CDEMO-CARD-INFO : {
+			CDEMO-CARD-NUM : zoned(integerSize : 16, fractionalSize : 0)
+		},
+		CDEMO-MORE-INFO : {
+			CDEMO-LAST-MAP : alphanumeric(length : 7),
+			CDEMO-LAST-MAPSET : alphanumeric(length : 7)
+		}
+	},
+	# 
+	#  Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:57 CDT
+	# 
+	# ****************************************************************
+	#  CardDemo - Admin Menu Options
+	# ****************************************************************
+	#  Copyright Amazon.com, Inc. or its affiliates.
+	#  All Rights Reserved.
+	# 
+	#  Licensed under the Apache License, Version 2.0 (the "License").
+	#  You may not use this file except in compliance with the License.
+	#  You may obtain a copy of the License at
+	# 
+	#     http://www.apache.org/licenses/LICENSE-2.0
+	# 
+	#  Unless required by applicable law or agreed to in writing,
+	#  software distributed under the License is distributed on an
+	#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+	#  either express or implied. See the License for the specific
+	#  language governing permissions and limitations under the License
+	# ****************************************************************
+	CARDDEMO-MAIN-MENU-OPTIONS : {
+		CDEMO-MENU-OPT-COUNT : zoned(integerSize : 2, fractionalSize : 0) default value 11,
+		union {
+			CDEMO-MENU-OPTIONS-DATA : {
+				zoned(integerSize : 2, fractionalSize : 0) default value 1,
+				alphanumeric(length : 35) default value "Account View                       ",
+				alphanumeric(length : 8) default value "COACTVWC",
+				alphanumeric(length : 1) default value "U",
+				zoned(integerSize : 2, fractionalSize : 0) default value 2,
+				alphanumeric(length : 35) default value "Account Update                     ",
+				alphanumeric(length : 8) default value "COACTUPC",
+				alphanumeric(length : 1) default value "U",
+				zoned(integerSize : 2, fractionalSize : 0) default value 3,
+				alphanumeric(length : 35) default value "Credit Card List                   ",
+				alphanumeric(length : 8) default value "COCRDLIC",
+				alphanumeric(length : 1) default value "U",
+				zoned(integerSize : 2, fractionalSize : 0) default value 4,
+				alphanumeric(length : 35) default value "Credit Card View                   ",
+				alphanumeric(length : 8) default value "COCRDSLC",
+				alphanumeric(length : 1) default value "U",
+				zoned(integerSize : 2, fractionalSize : 0) default value 5,
+				alphanumeric(length : 35) default value "Credit Card Update                 ",
+				alphanumeric(length : 8) default value "COCRDUPC",
+				alphanumeric(length : 1) default value "U",
+				zoned(integerSize : 2, fractionalSize : 0) default value 6,
+				alphanumeric(length : 35) default value "Transaction List                   ",
+				alphanumeric(length : 8) default value "COTRN00C",
+				alphanumeric(length : 1) default value "U",
+				zoned(integerSize : 2, fractionalSize : 0) default value 7,
+				alphanumeric(length : 35) default value "Transaction View                   ",
+				alphanumeric(length : 8) default value "COTRN01C",
+				alphanumeric(length : 1) default value "U",
+				zoned(integerSize : 2, fractionalSize : 0) default value 8,
+				alphanumeric(length : 35) default value "Transaction Add                    ",
+				alphanumeric(length : 8) default value "COTRN02C",
+				alphanumeric(length : 1) default value "U",
+				zoned(integerSize : 2, fractionalSize : 0) default value 9,
+				alphanumeric(length : 35) default value "Transaction Reports                ",
+				alphanumeric(length : 8) default value "CORPT00C",
+				alphanumeric(length : 1) default value "U",
+				zoned(integerSize : 2, fractionalSize : 0) default value 10,
+				alphanumeric(length : 35) default value "Bill Payment                       ",
+				alphanumeric(length : 8) default value "COBIL00C",
+				alphanumeric(length : 1) default value "U",
+				zoned(integerSize : 2, fractionalSize : 0) default value 11,
+				alphanumeric(length : 35) default value "Pending Authorization View         ",
+				alphanumeric(length : 8) default value "COPAUS0C",
+				alphanumeric(length : 1) default value "U"
+			},
+			CDEMO-MENU-OPTIONS : {
+				CDEMO-MENU-OPT : array[12] of {
+					CDEMO-MENU-OPT-NUM : zoned(integerSize : 2, fractionalSize : 0),
+					CDEMO-MENU-OPT-NAME : alphanumeric(length : 35),
+					CDEMO-MENU-OPT-PGMNAME : alphanumeric(length : 8),
+					CDEMO-MENU-OPT-USRTYPE : alphanumeric(length : 1)
+				}
+			}
+		}
+	},
+	GROUP1 : {
+		union {
+			# 
+			#  Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT
+			# 
+			# ****************************************************************
+			#  Copyright Amazon.com, Inc. or its affiliates.
+			#  All Rights Reserved.
+			# 
+			#  Licensed under the Apache License, Version 2.0 (the "License").
+			#  You may not use this file except in compliance with the License.
+			#  You may obtain a copy of the License at
+			# 
+			#     http://www.apache.org/licenses/LICENSE-2.0
+			# 
+			#  Unless required by applicable law or agreed to in writing,
+			#  software distributed under the License is distributed on an
+			#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+			#  either express or implied. See the License for the specific
+			#  language governing permissions and limitations under the License
+			# ****************************************************************
+			COMEN1AI : {
+				alphanumeric(length : 12),
+				TRNNAMEL : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+				union {
+					TRNNAMEF : alphanumeric(length : 1),
+					{
+						TRNNAMEA : alphanumeric(length : 1)
+					}
+				},
+				alphanumeric(length : 4),
+				TRNNAMEI : alphanumeric(length : 4),
+				TITLE01L : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+				union {
+					TITLE01F : alphanumeric(length : 1),
+					{
+						TITLE01A : alphanumeric(length : 1)
+					}
+				},
+				alphanumeric(length : 4),
+				TITLE01I : alphanumeric(length : 40),
+				CURDATEL : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+				union {
+					CURDATEF : alphanumeric(length : 1),
+					{
+						CURDATEA : alphanumeric(length : 1)
+					}
+				},
+				alphanumeric(length : 4),
+				CURDATEI : alphanumeric(length : 8),
+				PGMNAMEL : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+				union {
+					PGMNAMEF : alphanumeric(length : 1),
+					{
+						PGMNAMEA : alphanumeric(length : 1)
+					}
+				},
+				alphanumeric(length : 4),
+				PGMNAMEI : alphanumeric(length : 8),
+				TITLE02L : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+				union {
+					TITLE02F : alphanumeric(length : 1),
+					{
+						TITLE02A : alphanumeric(length : 1)
+					}
+				},
+				alphanumeric(length : 4),
+				TITLE02I : alphanumeric(length : 40),
+				CURTIMEL : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+				union {
+					CURTIMEF : alphanumeric(length : 1),
+					{
+						CURTIMEA : alphanumeric(length : 1)
+					}
+				},
+				alphanumeric(length : 4),
+				CURTIMEI : alphanumeric(length : 8),
+				OPTN001L : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+				union {
+					OPTN001F : alphanumeric(length : 1),
+					{
+						OPTN001A : alphanumeric(length : 1)
+					}
+				},
+				alphanumeric(length : 4),
+				OPTN001I : alphanumeric(length : 40),
+				OPTN002L : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+				union {
+					OPTN002F : alphanumeric(length : 1),
+					{
+						OPTN002A : alphanumeric(length : 1)
+					}
+				},
+				alphanumeric(length : 4),
+				OPTN002I : alphanumeric(length : 40),
+				OPTN003L : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+				union {
+					OPTN003F : alphanumeric(length : 1),
+					{
+						OPTN003A : alphanumeric(length : 1)
+					}
+				},
+				alphanumeric(length : 4),
+				OPTN003I : alphanumeric(length : 40),
+				OPTN004L : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+				union {
+					OPTN004F : alphanumeric(length : 1),
+					{
+						OPTN004A : alphanumeric(length : 1)
+					}
+				},
+				alphanumeric(length : 4),
+				OPTN004I : alphanumeric(length : 40),
+				OPTN005L : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+				union {
+					OPTN005F : alphanumeric(length : 1),
+					{
+						OPTN005A : alphanumeric(length : 1)
+					}
+				},
+				alphanumeric(length : 4),
+				OPTN005I : alphanumeric(length : 40),
+				OPTN006L : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+				union {
+					OPTN006F : alphanumeric(length : 1),
+					{
+						OPTN006A : alphanumeric(length : 1)
+					}
+				},
+				alphanumeric(length : 4),
+				OPTN006I : alphanumeric(length : 40),
+				OPTN007L : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+				union {
+					OPTN007F : alphanumeric(length : 1),
+					{
+						OPTN007A : alphanumeric(length : 1)
+					}
+				},
+				alphanumeric(length : 4),
+				OPTN007I : alphanumeric(length : 40),
+				OPTN008L : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+				union {
+					OPTN008F : alphanumeric(length : 1),
+					{
+						OPTN008A : alphanumeric(length : 1)
+					}
+				},
+				alphanumeric(length : 4),
+				OPTN008I : alphanumeric(length : 40),
+				OPTN009L : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+				union {
+					OPTN009F : alphanumeric(length : 1),
+					{
+						OPTN009A : alphanumeric(length : 1)
+					}
+				},
+				alphanumeric(length : 4),
+				OPTN009I : alphanumeric(length : 40),
+				OPTN010L : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+				union {
+					OPTN010F : alphanumeric(length : 1),
+					{
+						OPTN010A : alphanumeric(length : 1)
+					}
+				},
+				alphanumeric(length : 4),
+				OPTN010I : alphanumeric(length : 40),
+				OPTN011L : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+				union {
+					OPTN011F : alphanumeric(length : 1),
+					{
+						OPTN011A : alphanumeric(length : 1)
+					}
+				},
+				alphanumeric(length : 4),
+				OPTN011I : alphanumeric(length : 40),
+				OPTN012L : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+				union {
+					OPTN012F : alphanumeric(length : 1),
+					{
+						OPTN012A : alphanumeric(length : 1)
+					}
+				},
+				alphanumeric(length : 4),
+				OPTN012I : alphanumeric(length : 40),
+				OPTIONL : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+				union {
+					OPTIONF : alphanumeric(length : 1),
+					{
+						OPTIONA : alphanumeric(length : 1)
+					}
+				},
+				alphanumeric(length : 4),
+				OPTIONI : alphanumeric(length : 2),
+				ERRMSGL : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+				union {
+					ERRMSGF : alphanumeric(length : 1),
+					{
+						ERRMSGA : alphanumeric(length : 1)
+					}
+				},
+				alphanumeric(length : 4),
+				ERRMSGI : alphanumeric(length : 78)
+			},
+			COMEN1AO : {
+				alphanumeric(length : 12),
+				alphanumeric(length : 3),
+				TRNNAMEC : alphanumeric(length : 1),
+				TRNNAMEP : alphanumeric(length : 1),
+				TRNNAMEH : alphanumeric(length : 1),
+				TRNNAMEV : alphanumeric(length : 1),
+				TRNNAMEO : alphanumeric(length : 4),
+				alphanumeric(length : 3),
+				TITLE01C : alphanumeric(length : 1),
+				TITLE01P : alphanumeric(length : 1),
+				TITLE01H : alphanumeric(length : 1),
+				TITLE01V : alphanumeric(length : 1),
+				TITLE01O : alphanumeric(length : 40),
+				alphanumeric(length : 3),
+				CURDATEC : alphanumeric(length : 1),
+				CURDATEP : alphanumeric(length : 1),
+				CURDATEH : alphanumeric(length : 1),
+				CURDATEV : alphanumeric(length : 1),
+				CURDATEO : alphanumeric(length : 8),
+				alphanumeric(length : 3),
+				PGMNAMEC : alphanumeric(length : 1),
+				PGMNAMEP : alphanumeric(length : 1),
+				PGMNAMEH : alphanumeric(length : 1),
+				PGMNAMEV : alphanumeric(length : 1),
+				PGMNAMEO : alphanumeric(length : 8),
+				alphanumeric(length : 3),
+				TITLE02C : alphanumeric(length : 1),
+				TITLE02P : alphanumeric(length : 1),
+				TITLE02H : alphanumeric(length : 1),
+				TITLE02V : alphanumeric(length : 1),
+				TITLE02O : alphanumeric(length : 40),
+				alphanumeric(length : 3),
+				CURTIMEC : alphanumeric(length : 1),
+				CURTIMEP : alphanumeric(length : 1),
+				CURTIMEH : alphanumeric(length : 1),
+				CURTIMEV : alphanumeric(length : 1),
+				CURTIMEO : alphanumeric(length : 8),
+				alphanumeric(length : 3),
+				OPTN001C : alphanumeric(length : 1),
+				OPTN001P : alphanumeric(length : 1),
+				OPTN001H : alphanumeric(length : 1),
+				OPTN001V : alphanumeric(length : 1),
+				OPTN001O : alphanumeric(length : 40),
+				alphanumeric(length : 3),
+				OPTN002C : alphanumeric(length : 1),
+				OPTN002P : alphanumeric(length : 1),
+				OPTN002H : alphanumeric(length : 1),
+				OPTN002V : alphanumeric(length : 1),
+				OPTN002O : alphanumeric(length : 40),
+				alphanumeric(length : 3),
+				OPTN003C : alphanumeric(length : 1),
+				OPTN003P : alphanumeric(length : 1),
+				OPTN003H : alphanumeric(length : 1),
+				OPTN003V : alphanumeric(length : 1),
+				OPTN003O : alphanumeric(length : 40),
+				alphanumeric(length : 3),
+				OPTN004C : alphanumeric(length : 1),
+				OPTN004P : alphanumeric(length : 1),
+				OPTN004H : alphanumeric(length : 1),
+				OPTN004V : alphanumeric(length : 1),
+				OPTN004O : alphanumeric(length : 40),
+				alphanumeric(length : 3),
+				OPTN005C : alphanumeric(length : 1),
+				OPTN005P : alphanumeric(length : 1),
+				OPTN005H : alphanumeric(length : 1),
+				OPTN005V : alphanumeric(length : 1),
+				OPTN005O : alphanumeric(length : 40),
+				alphanumeric(length : 3),
+				OPTN006C : alphanumeric(length : 1),
+				OPTN006P : alphanumeric(length : 1),
+				OPTN006H : alphanumeric(length : 1),
+				OPTN006V : alphanumeric(length : 1),
+				OPTN006O : alphanumeric(length : 40),
+				alphanumeric(length : 3),
+				OPTN007C : alphanumeric(length : 1),
+				OPTN007P : alphanumeric(length : 1),
+				OPTN007H : alphanumeric(length : 1),
+				OPTN007V : alphanumeric(length : 1),
+				OPTN007O : alphanumeric(length : 40),
+				alphanumeric(length : 3),
+				OPTN008C : alphanumeric(length : 1),
+				OPTN008P : alphanumeric(length : 1),
+				OPTN008H : alphanumeric(length : 1),
+				OPTN008V : alphanumeric(length : 1),
+				OPTN008O : alphanumeric(length : 40),
+				alphanumeric(length : 3),
+				OPTN009C : alphanumeric(length : 1),
+				OPTN009P : alphanumeric(length : 1),
+				OPTN009H : alphanumeric(length : 1),
+				OPTN009V : alphanumeric(length : 1),
+				OPTN009O : alphanumeric(length : 40),
+				alphanumeric(length : 3),
+				OPTN010C : alphanumeric(length : 1),
+				OPTN010P : alphanumeric(length : 1),
+				OPTN010H : alphanumeric(length : 1),
+				OPTN010V : alphanumeric(length : 1),
+				OPTN010O : alphanumeric(length : 40),
+				alphanumeric(length : 3),
+				OPTN011C : alphanumeric(length : 1),
+				OPTN011P : alphanumeric(length : 1),
+				OPTN011H : alphanumeric(length : 1),
+				OPTN011V : alphanumeric(length : 1),
+				OPTN011O : alphanumeric(length : 40),
+				alphanumeric(length : 3),
+				OPTN012C : alphanumeric(length : 1),
+				OPTN012P : alphanumeric(length : 1),
+				OPTN012H : alphanumeric(length : 1),
+				OPTN012V : alphanumeric(length : 1),
+				OPTN012O : alphanumeric(length : 40),
+				alphanumeric(length : 3),
+				OPTIONC : alphanumeric(length : 1),
+				OPTIONP : alphanumeric(length : 1),
+				OPTIONH : alphanumeric(length : 1),
+				OPTIONV : alphanumeric(length : 1),
+				OPTIONO : alphanumeric(length : 2),
+				alphanumeric(length : 3),
+				ERRMSGC : alphanumeric(length : 1),
+				ERRMSGP : alphanumeric(length : 1),
+				ERRMSGH : alphanumeric(length : 1),
+				ERRMSGV : alphanumeric(length : 1),
+				ERRMSGO : alphanumeric(length : 78)
+			}
+		}
+	},
+	# ****************************************************************
+	#  Copyright Amazon.com, Inc. or its affiliates.
+	#  All Rights Reserved.
+	# 
+	#  Licensed under the Apache License, Version 2.0 (the "License").
+	#  You may not use this file except in compliance with the License.
+	#  You may obtain a copy of the License at
+	# 
+	#     http://www.apache.org/licenses/LICENSE-2.0
+	# 
+	#  Unless required by applicable law or agreed to in writing,
+	#  software distributed under the License is distributed on an
+	#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+	#  either express or implied. See the License for the specific
+	#  language governing permissions and limitations under the License
+	# ****************************************************************
+	CCDA-SCREEN-TITLE : {
+		CCDA-TITLE01 : alphanumeric(length : 40) default value "      AWS Mainframe Modernization       ",
+		CCDA-TITLE02 : alphanumeric(length : 40) default value "              CardDemo                  ",
+		CCDA-THANK-YOU : alphanumeric(length : 40) default value "Thank you for using CCDA application... "
+	},
+	# 
+	#  Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT
+	# 
+	# ****************************************************************
+	#  Copyright Amazon.com, Inc. or its affiliates.
+	#  All Rights Reserved.
+	# 
+	#  Licensed under the Apache License, Version 2.0 (the "License").
+	#  You may not use this file except in compliance with the License.
+	#  You may obtain a copy of the License at
+	# 
+	#     http://www.apache.org/licenses/LICENSE-2.0
+	# 
+	#  Unless required by applicable law or agreed to in writing,
+	#  software distributed under the License is distributed on an
+	#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+	#  either express or implied. See the License for the specific
+	#  language governing permissions and limitations under the License
+	# ****************************************************************
+	WS-DATE-TIME : {
+		WS-CURDATE-DATA : {
+			union {
+				WS-CURDATE : {
+					WS-CURDATE-YEAR : zoned(integerSize : 4, fractionalSize : 0),
+					WS-CURDATE-MONTH : zoned(integerSize : 2, fractionalSize : 0),
+					WS-CURDATE-DAY : zoned(integerSize : 2, fractionalSize : 0)
+				},
+				WS-CURDATE-N : zoned(integerSize : 8, fractionalSize : 0)
+			},
+			union {
+				WS-CURTIME : {
+					WS-CURTIME-HOURS : zoned(integerSize : 2, fractionalSize : 0),
+					WS-CURTIME-MINUTE : zoned(integerSize : 2, fractionalSize : 0),
+					WS-CURTIME-SECOND : zoned(integerSize : 2, fractionalSize : 0),
+					WS-CURTIME-MILSEC : zoned(integerSize : 2, fractionalSize : 0)
+				},
+				WS-CURTIME-N : zoned(integerSize : 8, fractionalSize : 0)
+			}
+		},
+		WS-CURDATE-MM-DD-YY : {
+			WS-CURDATE-MM : zoned(integerSize : 2, fractionalSize : 0),
+			alphanumeric(length : 1) default value "/",
+			WS-CURDATE-DD : zoned(integerSize : 2, fractionalSize : 0),
+			alphanumeric(length : 1) default value "/",
+			WS-CURDATE-YY : zoned(integerSize : 2, fractionalSize : 0)
+		},
+		WS-CURTIME-HH-MM-SS : {
+			WS-CURTIME-HH : zoned(integerSize : 2, fractionalSize : 0),
+			alphanumeric(length : 1) default value ":",
+			WS-CURTIME-MM : zoned(integerSize : 2, fractionalSize : 0),
+			alphanumeric(length : 1) default value ":",
+			WS-CURTIME-SS : zoned(integerSize : 2, fractionalSize : 0)
+		},
+		WS-TIMESTAMP : {
+			WS-TIMESTAMP-DT-YYYY : zoned(integerSize : 4, fractionalSize : 0),
+			alphanumeric(length : 1) default value "-",
+			WS-TIMESTAMP-DT-MM : zoned(integerSize : 2, fractionalSize : 0),
+			alphanumeric(length : 1) default value "-",
+			WS-TIMESTAMP-DT-DD : zoned(integerSize : 2, fractionalSize : 0),
+			alphanumeric(length : 1) default value " ",
+			WS-TIMESTAMP-TM-HH : zoned(integerSize : 2, fractionalSize : 0),
+			alphanumeric(length : 1) default value ":",
+			WS-TIMESTAMP-TM-MM : zoned(integerSize : 2, fractionalSize : 0),
+			alphanumeric(length : 1) default value ":",
+			WS-TIMESTAMP-TM-SS : zoned(integerSize : 2, fractionalSize : 0),
+			alphanumeric(length : 1) default value ".",
+			WS-TIMESTAMP-TM-MS6 : zoned(integerSize : 6, fractionalSize : 0)
+		}
+	},
+	# 
+	#  Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT
+	# 
+	# ****************************************************************
+	#  Copyright Amazon.com, Inc. or its affiliates.
+	#  All Rights Reserved.
+	# 
+	#  Licensed under the Apache License, Version 2.0 (the "License").
+	#  You may not use this file except in compliance with the License.
+	#  You may obtain a copy of the License at
+	# 
+	#     http://www.apache.org/licenses/LICENSE-2.0
+	# 
+	#  Unless required by applicable law or agreed to in writing,
+	#  software distributed under the License is distributed on an
+	#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+	#  either express or implied. See the License for the specific
+	#  language governing permissions and limitations under the License
+	# ****************************************************************
+	CCDA-COMMON-MESSAGES : {
+		CCDA-MSG-THANK-YOU : alphanumeric(length : 50) default value "Thank you for using CardDemo application...      ",
+		CCDA-MSG-INVALID-KEY : alphanumeric(length : 50) default value "Invalid key pressed. Please see below...         "
+	},
+	# 
+	#  Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT
+	# 
+	# ****************************************************************
+	#  Copyright Amazon.com, Inc. or its affiliates.
+	#  All Rights Reserved.
+	# 
+	#  Licensed under the Apache License, Version 2.0 (the "License").
+	#  You may not use this file except in compliance with the License.
+	#  You may obtain a copy of the License at
+	# 
+	#     http://www.apache.org/licenses/LICENSE-2.0
+	# 
+	#  Unless required by applicable law or agreed to in writing,
+	#  software distributed under the License is distributed on an
+	#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+	#  either express or implied. See the License for the specific
+	#  language governing permissions and limitations under the License
+	# ****************************************************************
+	SEC-USER-DATA : {
+		SEC-USR-ID : alphanumeric(length : 8),
+		SEC-USR-FNAME : alphanumeric(length : 20),
+		SEC-USR-LNAME : alphanumeric(length : 20),
+		SEC-USR-PWD : alphanumeric(length : 8),
+		SEC-USR-TYPE : alphanumeric(length : 1),
+		SEC-USR-FILLER : alphanumeric(length : 23)
+	},
+	# 
+	#  Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:59 CDT
+	# 
+	DFHAID : {
+		DFHNULL : alphanumeric(length : 1) default value low values,
+		DFHENTER : alphanumeric(length : 1) default value hexstr("7D"),
+		DFHCLEAR : alphanumeric(length : 1) default value hexstr("6D"),
+		DFHCLRP : alphanumeric(length : 1) default value hexstr("6A"),
+		DFHPEN : alphanumeric(length : 1) default value hexstr("7E"),
+		DFHOPID : alphanumeric(length : 1) default value hexstr("E6"),
+		DFHMSRE : alphanumeric(length : 1) default value hexstr("E7"),
+		DFHSTRF : alphanumeric(length : 1) default value hexstr("88"),
+		DFHTRIG : alphanumeric(length : 1) default value hexstr("7F"),
+		DFHPA1 : alphanumeric(length : 1) default value hexstr("6C"),
+		DFHPA2 : alphanumeric(length : 1) default value hexstr("6E"),
+		DFHPA3 : alphanumeric(length : 1) default value hexstr("6B"),
+		DFHPF1 : alphanumeric(length : 1) default value hexstr("F1"),
+		DFHPF2 : alphanumeric(length : 1) default value hexstr("F2"),
+		DFHPF3 : alphanumeric(length : 1) default value hexstr("F3"),
+		DFHPF4 : alphanumeric(length : 1) default value hexstr("F4"),
+		DFHPF5 : alphanumeric(length : 1) default value hexstr("F5"),
+		DFHPF6 : alphanumeric(length : 1) default value hexstr("F6"),
+		DFHPF7 : alphanumeric(length : 1) default value hexstr("F7"),
+		DFHPF8 : alphanumeric(length : 1) default value hexstr("F8"),
+		DFHPF9 : alphanumeric(length : 1) default value hexstr("F9"),
+		DFHPF10 : alphanumeric(length : 1) default value hexstr("7A"),
+		DFHPF11 : alphanumeric(length : 1) default value hexstr("7B"),
+		DFHPF12 : alphanumeric(length : 1) default value hexstr("7C"),
+		DFHPF13 : alphanumeric(length : 1) default value hexstr("C1"),
+		DFHPF14 : alphanumeric(length : 1) default value hexstr("C2"),
+		DFHPF15 : alphanumeric(length : 1) default value hexstr("C3"),
+		DFHPF16 : alphanumeric(length : 1) default value hexstr("C4"),
+		DFHPF17 : alphanumeric(length : 1) default value hexstr("C5"),
+		DFHPF18 : alphanumeric(length : 1) default value hexstr("C6"),
+		DFHPF19 : alphanumeric(length : 1) default value hexstr("C7"),
+		DFHPF20 : alphanumeric(length : 1) default value hexstr("C8"),
+		DFHPF21 : alphanumeric(length : 1) default value hexstr("C9"),
+		DFHPF22 : alphanumeric(length : 1) default value hexstr("4A"),
+		DFHPF23 : alphanumeric(length : 1) default value hexstr("4B"),
+		DFHPF24 : alphanumeric(length : 1) default value hexstr("4C")
+	},
+	#  Part of source :
+	#  http://www.cedix.de/Literature/Textbooks/Cobol/CicsCobPrimer.pdf
+	DFHBMSCA : {
+		#  Printer end-of-message
+		DFHBMPEM : alphanumeric(length : 1) default value hexstr("40"),
+		#  Printer new-line
+		DFHBMPNL : alphanumeric(length : 1) default value hexstr("40"),
+		#  Printer form feed
+		DFHBMPFF : alphanumeric(length : 1),
+		#  Printer carriage return
+		DFHBMPCR : alphanumeric(length : 1),
+		#  Autoskip
+		DFHBMASK : alphanumeric(length : 1) default value hexstr("F0"),
+		#  Unprotected
+		DFHBMUNP : alphanumeric(length : 1) default value hexstr("40"),
+		#  Unprotected and numeric
+		DFHBMUNN : alphanumeric(length : 1) default value hexstr("50"),
+		#  Protected
+		DFHBMPRO : alphanumeric(length : 1) default value hexstr("60"),
+		#  Bright
+		DFHBMBRY : alphanumeric(length : 1) default value hexstr("C9"),
+		#  Dark
+		DFHBMDAR : alphanumeric(length : 1) default value hexstr("4C"),
+		#  MDT set
+		DFHBMFSE : alphanumeric(length : 1) default value hexstr("C1"),
+		#  Protected and MDT set
+		DFHBMPRF : alphanumeric(length : 1) default value hexstr("61"),
+		#  Autoskip and MDT set
+		DFHBMASF : alphanumeric(length : 1) default value hexstr("F1"),
+		#  Autoskip and bright
+		DFHBMASB : alphanumeric(length : 1) default value hexstr("F8"),
+		#  shift-out.
+		DFHBMPSO : alphanumeric(length : 1) default value hexstr("0E"),
+		#  shift-in.
+		DFHBMPSI : alphanumeric(length : 1) default value hexstr("0F"),
+		#  Field erased
+		DFHBMEOF : alphanumeric(length : 1),
+		#  Field containing cursor flagged
+		DFHBMCUR : alphanumeric(length : 1),
+		#  Erased field containing cursor (COBOL
+		DFHBMEC : alphanumeric(length : 1),
+		#  Flags (COBOL only)
+		DFHBMFLG : alphanumeric(length : 1),
+		#  Field detected
+		DFHBMDET : alphanumeric(length : 1),
+		#  Set attribute (SA) order
+		DFHSA : alphanumeric(length : 1),
+		#  Error code
+		DFHERROR : alphanumeric(length : 1),
+		#  Color
+		DFHCOLOR : alphanumeric(length : 1),
+		#  Programmed symbols
+		DFHPS : alphanumeric(length : 1),
+		#  Highlight
+		DFHHLT : alphanumeric(length : 1),
+		#  Base 3270 field attribute
+		DFH3270 : alphanumeric(length : 1),
+		#  Validation
+		DFHVAL : alphanumeric(length : 1),
+		#  Field outlining attribute code
+		DFHOUTLN : alphanumeric(length : 1),
+		#  Background transparency attribute code
+		DFHBKTRN : alphanumeric(length : 1),
+		#  Reset all to defaults
+		DFHALL : alphanumeric(length : 1),
+		#  Default
+		DFHDFT : alphanumeric(length : 1),
+		#  Default color
+		DFHDFCOL : alphanumeric(length : 1) default value low values,
+		#  Blue
+		DFHBLUE : alphanumeric(length : 1) default value hexstr("F1"),
+		#  Red
+		DFHRED : alphanumeric(length : 1) default value hexstr("F2"),
+		#  Pink
+		DFHPINK : alphanumeric(length : 1) default value hexstr("F3"),
+		#  Green
+		DFHGREEN : alphanumeric(length : 1) default value hexstr("F4"),
+		#  Turquoise
+		DFHTURQ : alphanumeric(length : 1) default value hexstr("F5"),
+		#  Yellow
+		DFHYELLO : alphanumeric(length : 1) default value hexstr("F6"),
+		#  Neutral
+		DFHNEUTR : alphanumeric(length : 1) default value hexstr("F7"),
+		#  Base programmed symbols
+		DFHBASE : alphanumeric(length : 1),
+		#  Normal
+		DFHDFHI : alphanumeric(length : 1) default value low values,
+		#  Blink
+		DFHBLINK : alphanumeric(length : 1) default value hexstr("F1"),
+		#  Reverse video
+		DFHREVRS : alphanumeric(length : 1) default value hexstr("F2"),
+		#  Underscore
+		DFHUNDLN : alphanumeric(length : 1) default value hexstr("F3"),
+		#  Mandatory fill
+		DFHMFIL : alphanumeric(length : 1),
+		#  Mandatory enter
+		DFHMENT : alphanumeric(length : 1),
+		#  Mandatory fill and mandatory enter
+		DFHMFE : alphanumeric(length : 1),
+		#  Trigger
+		DFHMT : alphanumeric(length : 1),
+		#  Mandatory fill and trigger
+		DFHMFT : alphanumeric(length : 1),
+		#  Mandatory enter and trigger
+		DFHMET : alphanumeric(length : 1),
+		#  Mandatory fill and mandatory enter and
+		DFHMFET : alphanumeric(length : 1),
+		#  Unprotected, nondisplay, n
+		DFHUNNOD : alphanumeric(length : 1) default value hexstr("4D"),
+		#  Unprotected, intensify, li
+		DFHUNIMD : alphanumeric(length : 1) default value hexstr("C9"),
+		#  Unprotected, numeric, MDT
+		DFHUNNUM : alphanumeric(length : 1) default value hexstr("D1"),
+		#  Unprotected, numeric, inte
+		DFHUNNUB : alphanumeric(length : 1) default value hexstr("D8"),
+		#  Unprotected, numeric, inte
+		DFHUNINT : alphanumeric(length : 1) default value hexstr("D9"),
+		#  Unprotected, numeric, nond
+		DFHUNNON : alphanumeric(length : 1) default value hexstr("5D"),
+		#  Protected, intensify, ligh
+		DFHPROTI : alphanumeric(length : 1) default value hexstr("E8"),
+		#  Protected, nondisplay, non
+		DFHPROTN : alphanumeric(length : 1) default value hexstr("6C"),
+		#  Default outline
+		DFHDFFR : alphanumeric(length : 1),
+		#  Underline
+		DFHUNDER : alphanumeric(length : 1),
+		#  Right vertical line
+		DFHRIGHT : alphanumeric(length : 1),
+		#  Overline
+		DFHOVER : alphanumeric(length : 1),
+		#  Left vertical line
+		DFHLEFT : alphanumeric(length : 1),
+		#  Underline and right vertical and overl
+		DFHBOX : alphanumeric(length : 1),
+		#  SOSI=yes
+		DFHSOSI : alphanumeric(length : 1),
+		#  Background transparency
+		DFHTRANS : alphanumeric(length : 1),
+		#  No background transparency
+		DFHOPAQ : alphanumeric(length : 1)
+	}
+}
+
+linkage {
+	DFHEIBLK : {
+		EIBTIME : signed packed(integerSize : 7, fractionalSize : 0, isLeading : false, isSeparate : false),
+		EIBDATE : signed packed(integerSize : 7, fractionalSize : 0, isLeading : false, isSeparate : false),
+		EIBTRNID : alphanumeric(length : 4),
+		EIBTASKN : signed packed(integerSize : 7, fractionalSize : 0, isLeading : false, isSeparate : false),
+		EIBTRMID : alphanumeric(length : 4),
+		DFHEIGDI : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		EIBCPOSN : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		EIBCALEN : signed binary(integerSize : 4, fractionalSize : 0, truncType : "BIN", isLeading : false, isSeparate : false),
+		EIBAID : alphanumeric(length : 1),
+		EIBFN : alphanumeric(length : 2),
+		EIBRCODE : alphanumeric(length : 6),
+		EIBDS : alphanumeric(length : 8),
+		EIBREQID : alphanumeric(length : 8),
+		EIBRSRCE : alphanumeric(length : 8),
+		EIBSYNC : alphanumeric(length : 1),
+		EIBFREE : alphanumeric(length : 1),
+		EIBRECV : alphanumeric(length : 1),
+		EIBFIL : alphanumeric(length : 1),
+		EIBATT : alphanumeric(length : 1),
+		EIBEOC : alphanumeric(length : 1),
+		EIBFMH : alphanumeric(length : 1),
+		EIBCOMPL : alphanumeric(length : 1),
+		EIBSIG : alphanumeric(length : 1),
+		EIBCONF : alphanumeric(length : 1),
+		EIBERR : alphanumeric(length : 1),
+		EIBERRCD : alphanumeric(length : 4),
+		EIBSYNRB : alphanumeric(length : 1),
+		EIBNODAT : alphanumeric(length : 1),
+		EIBRESP : signed binary(integerSize : 8, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		EIBRESP2 : signed binary(integerSize : 8, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		EIBRLDBK : alphanumeric(length : 1)
+	},
+	DFHCOMMAREA : {
+		LK-COMMAREA : array[1 .. 32767] size in EIBCALEN of alphanumeric(length : 1)
+	}
+}

@@ -1,0 +1,109 @@
+//TRANEXTR JOB 'EXTRACT TRAN TYPE', CLASS=A,MSGCLASS=0,NOTIFY=&SYSUID
+<COMMENT>//******************************************************************</COMMENT>
+<COMMENT>//* Copyright Amazon.com, Inc. or its affiliates.</COMMENT>
+<COMMENT>//* All Rights Reserved.</COMMENT>
+<COMMENT>//*</COMMENT>
+<COMMENT>//* Licensed under the Apache License, Version 2.0 (the "License").</COMMENT>
+<COMMENT>//* You may not use this file except in compliance with the License.</COMMENT>
+<COMMENT>//* You may obtain a copy of the License at</COMMENT>
+<COMMENT>//*</COMMENT>
+<COMMENT>//*    http://www.apache.org/licenses/LICENSE-2.0</COMMENT>
+<COMMENT>//*</COMMENT>
+<COMMENT>//* Unless required by applicable law or agreed to in writing,</COMMENT>
+<COMMENT>//* software distributed under the License is distributed on an</COMMENT>
+<COMMENT>//* "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,</COMMENT>
+<COMMENT>//* either express or implied. See the License for the specific</COMMENT>
+<COMMENT>//* language governing permissions and limitations under the License</COMMENT>
+<COMMENT>//******************************************************************</COMMENT>
+<COMMENT>//* This JCL will extract reference data for  use in Transaction</COMMENT>
+<COMMENT>//* Report generation. It runs once a day. So changes will reflect</COMMENT>
+<COMMENT>//* in report only after the daily batch is run.</COMMENT>
+<COMMENT>//******************************************************************</COMMENT>
+<COMMENT>//*  Set Parms for this compile:</COMMENT>
+<COMMENT>//*********************************************************************</COMMENT>
+//   SET HLQ=AWS.M2.CARDDEMO
+<COMMENT>//*********************************************************************</COMMENT>
+<COMMENT>//****  Db2 Unload using DSNTIAUL utility                        ******</COMMENT>
+<COMMENT>//*********************************************************************</COMMENT>
+<COMMENT>//***   STEP 10 : BACKUP THE PREVIOUS VERSION OF TRANTYPE FILE TO GDG</COMMENT>
+<COMMENT>//*********************************************************************</COMMENT>
+//STEP10   EXEC PGM=IEBGENER
+//SYSPRINT DD   SYSOUT=*
+//SYSIN    DD   DUMMY
+//SYSUT1   DD   DISP=SHR,DSN=&HLQ..TRANTYPE.PS
+//SYSUT2   DD   DSN=&HLQ..TRANTYPE.BKUP(+1),       DISP=(NEW,CATLG),       DCB=(LRECL=60,RECFM=FB,BLKSIZE=600),       SPACE=(TRK,(1,1),RLSE)
+<COMMENT>//*********************************************************************</COMMENT>
+<COMMENT>//***   STEP 20 : BACKUP THE PREVIOUS VERSION OF TRANCATG FILE TO GDG</COMMENT>
+<COMMENT>//*********************************************************************</COMMENT>
+//STEP20   EXEC PGM=IEBGENER,COND=(0,NE)
+//SYSPRINT DD   SYSOUT=*
+//SYSIN    DD   DUMMY
+//SYSUT1   DD   DISP=SHR,DSN=&HLQ..TRANCATG.PS
+//SYSUT2   DD   DSN=&HLQ..TRANCATG.PS.BKUP(+1),       DISP=(NEW,CATLG),       DCB=(LRECL=60,RECFM=FB,BLKSIZE=600),       SPACE=(TRK,(1,1),RLSE)
+<COMMENT>//*********************************************************************</COMMENT>
+<COMMENT>//****  STEP 30 : DELETE FILES FROM PREVIOUS RUN                 ******</COMMENT>
+<COMMENT>//*********************************************************************</COMMENT>
+//STEP30   EXEC PGM=IEFBR14,COND=(0,NE)
+//DD01     DD DISP=(MOD,DELETE,DELETE),            UNIT=SYSDA,            SPACE=(TRK,(1,1)),            DSN=&HLQ..TRANTYPE.PS
+//DD02     DD DISP=(MOD,DELETE,DELETE),            UNIT=SYSDA,            SPACE=(TRK,(1,1)),            DSN=&HLQ..TRANCATG.PS
+<COMMENT>//*********************************************************************</COMMENT>
+<COMMENT>//****  STEP 40 : EXTRACT DATA FROM TRANSACTION TYPE TABLE       ******</COMMENT>
+<COMMENT>//*********************************************************************</COMMENT>
+//STEP40   EXEC PGM=IKJEFT01,COND=(0,NE)
+//STEPLIB  DD  DISP=SHR,DSN=OEM.DB2.DAZ1.RUNLIB.LOAD
+//         DD  DISP=SHR,DSN=OEMA.DB2.VERSIONA.SDSNLOAD
+//SYSTSPRT DD  SYSOUT=*
+//SYSPRINT DD  SYSOUT=*
+//SYSUDUMP DD  SYSOUT=*
+//SYSPUNCH DD  DUMMY
+//SYSREC00 DD  DISP=(NEW,CATLG,DELETE),             DSN=&HLQ..TRANTYPE.PS,             SPACE=(TRK,(1,1),RLSE)
+//SYSIN    DD *
+<EXTRA>
+ SELECT CAST(CONCAT(CONCAT(<END_JCL_LINE>
+   TR_TYPE<END_JCL_LINE>
+  ,CAST(TR_DESCRIPTION AS CHAR(50))<END_JCL_LINE>
+   )<END_JCL_LINE>
+  ,REPEAT('0',8)<END_JCL_LINE>
+ ) AS CHAR(60))<END_JCL_LINE>
+  FROM<END_JCL_LINE>
+  CARDDEMO.TRANSACTION_TYPE<END_JCL_LINE>
+  ORDER BY TR_TYPE;<END_JCL_LINE>
+</EXTRA>
+//SYSTSIN DD *
+<EXTRA>
+  DSN SYSTEM(DAZ1)<END_JCL_LINE>
+  RUN PROGRAM(DSNTIAUL) -<END_JCL_LINE>
+  PLAN(DSNTIAUL) -<END_JCL_LINE>
+  PARMS('SQL')<END_JCL_LINE>
+</EXTRA>
+<COMMENT>//*********************************************************************</COMMENT>
+<COMMENT>//****  STEP 50 : EXTRACT DATA FROM TRANSACTION TYPE TABLE       ******</COMMENT>
+<COMMENT>//*********************************************************************</COMMENT>
+//STEP50   EXEC PGM=IKJEFT01,COND=(4,LT)
+//STEPLIB  DD  DISP=SHR,DSN=OEM.DB2.DAZ1.RUNLIB.LOAD
+//         DD  DISP=SHR,DSN=OEMA.DB2.VERSIONA.SDSNLOAD
+//SYSTSPRT DD  SYSOUT=*
+//SYSPRINT DD  SYSOUT=*
+//SYSUDUMP DD  SYSOUT=*
+//SYSPUNCH DD  DUMMY
+//SYSREC00 DD  DISP=(NEW,CATLG,DELETE),             DSN=&HLQ..TRANCATG.PS,             SPACE=(TRK,(1,1),RLSE)
+//SYSIN    DD *
+<EXTRA>
+  SELECT CAST(<END_JCL_LINE>
+        TRC_TYPE_CODE<END_JCL_LINE>
+     || TRC_TYPE_CATEGORY<END_JCL_LINE>
+     || CAST(TRC_CAT_DATA AS CHAR(50))<END_JCL_LINE>
+     || REPEAT('0',4)<END_JCL_LINE>
+                      AS CHAR(60))<END_JCL_LINE>
+  FROM  CARDDEMO.TRANSACTION_TYPE_CATEGORY<END_JCL_LINE>
+  ORDER BY<END_JCL_LINE>
+        TRC_TYPE_CODE<END_JCL_LINE>
+      , TRC_TYPE_CATEGORY;<END_JCL_LINE>
+</EXTRA>
+//SYSTSIN DD *
+<EXTRA>
+  DSN SYSTEM(DAZ1)<END_JCL_LINE>
+  RUN PROGRAM(DSNTIAUL) -<END_JCL_LINE>
+  PLAN(DSNTIAUL) -<END_JCL_LINE>
+  PARMS('SQL')<END_JCL_LINE>
+</EXTRA>

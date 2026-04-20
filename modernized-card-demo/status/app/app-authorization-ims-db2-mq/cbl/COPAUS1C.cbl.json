@@ -1,0 +1,55 @@
+{
+  "name": "COPAUS1C.cbl",
+  "relPath": "app/app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl",
+  "nbLines": 604,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.028",
+    "endDate": "2026-02-05 17:39:13.863",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl.ds",
+      "cobol/dsl/app/app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl.prepro",
+      "cobol/dsl/app/app-authorization-ims-db2-mq/cbl/COPAUS1C.cbl.stm"
+    ],
+    "tags": [
+      "HAS_CICS",
+      "HAS_DLI"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.626",
+    "endDate": "2026-02-05 17:40:29.590",
+    "status": "SUCCESS",
+    "outputs": [
+      "app-pom/app-entities/src/main/java/com/company/app/copaus1c/business/context/Copaus1cConfiguration.java",
+      "app-pom/app-entities/src/main/java/com/company/app/copaus1c/business/context/Copaus1cContext.java",
+      "app-pom/app-entities/src/main/java/com/company/app/copaus1c/business/model/AbendData.java",
+      "app-pom/app-entities/src/main/java/com/company/app/copaus1c/business/model/CarddemoCommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/copaus1c/business/model/CcdaCommonMessages.java",
+      "app-pom/app-entities/src/main/java/com/company/app/copaus1c/business/model/CcdaScreenTitle.java",
+      "app-pom/app-entities/src/main/java/com/company/app/copaus1c/business/model/Dfhaid.java",
+      "app-pom/app-entities/src/main/java/com/company/app/copaus1c/business/model/Dfhbmsca.java",
+      "app-pom/app-entities/src/main/java/com/company/app/copaus1c/business/model/Dfhcommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/copaus1c/business/model/Dfheiblk.java",
+      "app-pom/app-entities/src/main/java/com/company/app/copaus1c/business/model/DibMask.java",
+      "app-pom/app-entities/src/main/java/com/company/app/copaus1c/business/model/Group1.java",
+      "app-pom/app-entities/src/main/java/com/company/app/copaus1c/business/model/PendingAuthDetails.java",
+      "app-pom/app-entities/src/main/java/com/company/app/copaus1c/business/model/PendingAuthSummary.java",
+      "app-pom/app-entities/src/main/java/com/company/app/copaus1c/business/model/WsDateTime.java",
+      "app-pom/app-entities/src/main/java/com/company/app/copaus1c/business/model/WsFraudData.java",
+      "app-pom/app-entities/src/main/java/com/company/app/copaus1c/business/model/WsImsVariables.java",
+      "app-pom/app-entities/src/main/java/com/company/app/copaus1c/business/model/WsTables.java",
+      "app-pom/app-entities/src/main/java/com/company/app/copaus1c/business/model/WsVariables.java",
+      "app-pom/app-service/src/main/java/com/company/app/copaus1c/service/Copaus1cProcess.java",
+      "app-pom/app-service/src/main/java/com/company/app/copaus1c/service/impl/Copaus1cProcessImpl.java",
+      "app-pom/app-service/src/main/java/com/company/app/program/Copaus1c.java"
+    ],
+    "tags": []
+  }
+}

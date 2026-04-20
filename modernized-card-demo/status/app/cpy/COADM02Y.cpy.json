@@ -1,0 +1,23 @@
+{
+  "name": "COADM02Y.cpy",
+  "relPath": "app/cpy/COADM02Y.cpy",
+  "nbLines": 62,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": []
+  }
+}

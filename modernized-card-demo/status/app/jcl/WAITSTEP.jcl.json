@@ -1,0 +1,28 @@
+{
+  "name": "WAITSTEP.jcl",
+  "relPath": "app/jcl/WAITSTEP.jcl",
+  "nbLines": 27,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:31.801",
+    "endDate": "2026-02-05 17:39:31.820",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/jcl/WAITSTEP.jcl.groovy",
+      "jcl/prepro/app/jcl/WAITSTEP.jcl.prepro"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.461",
+    "status": "SUCCESS",
+    "outputs": [],
+    "tags": []
+  }
+}

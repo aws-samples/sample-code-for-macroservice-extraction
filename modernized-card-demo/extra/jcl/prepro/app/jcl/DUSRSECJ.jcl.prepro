@@ -1,0 +1,90 @@
+//DUSRSECJ JOB 'DEF USRSEC FILE',REGION=8M,CLASS=A,      MSGCLASS=H,NOTIFY=&SYSUID
+<COMMENT>//******************************************************************</COMMENT>
+<COMMENT>//* Copyright Amazon.com, Inc. or its affiliates.                   </COMMENT>
+<COMMENT>//* All Rights Reserved.                                            </COMMENT>
+<COMMENT>//*                                                                 </COMMENT>
+<COMMENT>//* Licensed under the Apache License, Version 2.0 (the "License"). </COMMENT>
+<COMMENT>//* You may not use this file except in compliance with the License.</COMMENT>
+<COMMENT>//* You may obtain a copy of the License at                         </COMMENT>
+<COMMENT>//*                                                                 </COMMENT>
+<COMMENT>//*    http://www.apache.org/licenses/LICENSE-2.0                   </COMMENT>
+<COMMENT>//*                                                                 </COMMENT>
+<COMMENT>//* Unless required by applicable law or agreed to in writing,      </COMMENT>
+<COMMENT>//* software distributed under the License is distributed on an     </COMMENT>
+<COMMENT>//* "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    </COMMENT>
+<COMMENT>//* either express or implied. See the License for the specific     </COMMENT>
+<COMMENT>//* language governing permissions and limitations under the License</COMMENT>
+<COMMENT>//******************************************************************</COMMENT>
+<COMMENT>//*-------------------------------------------------------------------*</COMMENT>
+<COMMENT>//* PRE DELETE STEP</COMMENT>
+<COMMENT>//*-------------------------------------------------------------------*</COMMENT>
+<COMMENT>//*</COMMENT>
+//PREDEL  EXEC PGM=IEFBR14
+<COMMENT>//*</COMMENT>
+//DD01     DD DSN=AWS.M2.CARDDEMO.USRSEC.PS,            DISP=(MOD,DELETE,DELETE)
+<COMMENT>//*</COMMENT>
+<COMMENT>//*-------------------------------------------------------------------*</COMMENT>
+<COMMENT>//* CREATE USER SECURITY FILE (PS) FROM IN-STREAM DATA</COMMENT>
+<COMMENT>//*-------------------------------------------------------------------*</COMMENT>
+<COMMENT>//*</COMMENT>
+//STEP01  EXEC PGM=IEBGENER
+<COMMENT>//*</COMMENT>
+//SYSUT1   DD *
+<EXTRA>
+ADMIN001MARGARET            GOLD                PASSWORDA<END_JCL_LINE>
+ADMIN002RUSSELL             RUSSELL             PASSWORDA<END_JCL_LINE>
+ADMIN003RAYMOND             WHITMORE            PASSWORDA<END_JCL_LINE>
+ADMIN004EMMANUEL            CASGRAIN            PASSWORDA<END_JCL_LINE>
+ADMIN005GRANVILLE           LACHAPELLE          PASSWORDA<END_JCL_LINE>
+USER0001LAWRENCE            THOMAS              PASSWORDU<END_JCL_LINE>
+USER0002AJITH               KUMAR               PASSWORDU<END_JCL_LINE>
+USER0003LAURITZ             ALME                PASSWORDU<END_JCL_LINE>
+USER0004AVERARDO            MAZZI               PASSWORDU<END_JCL_LINE>
+USER0005LEE                 TING                PASSWORDU<END_JCL_LINE>
+</EXTRA>
+//SYSUT2   DD DSN=AWS.M2.CARDDEMO.USRSEC.PS,            DISP=(NEW,CATLG,DELETE),            DCB=(LRECL=80,RECFM=FB,DSORG=PS,BLKSIZE=0),            UNIT=SYSAD,SPACE=(TRK,(10,5),RLSE)
+<COMMENT>//*</COMMENT>
+//SYSPRINT DD SYSOUT=*
+//SYSIN    DD DUMMY
+<COMMENT>//*</COMMENT>
+<COMMENT>//*-------------------------------------------------------------------*</COMMENT>
+<COMMENT>//* DEFINE VSAM FILE FOR USER SECURITY</COMMENT>
+<COMMENT>//*-------------------------------------------------------------------*</COMMENT>
+<COMMENT>//*</COMMENT>
+//STEP02  EXEC PGM=IDCAMS
+<COMMENT>//*</COMMENT>
+//SYSPRINT DD  SYSOUT=*
+//SYSIN    DD  *
+<EXTRA>
+ DELETE                  AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS<END_JCL_LINE>
+ SET       MAXCC = 0<END_JCL_LINE>
+ DEFINE    CLUSTER (NAME(AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS)    -<END_JCL_LINE>
+                    KEYS(8,0)                                 -<END_JCL_LINE>
+                    RECORDSIZE(80,80)                         -<END_JCL_LINE>
+                    REUSE                                     -<END_JCL_LINE>
+                    INDEXED                                   -<END_JCL_LINE>
+                    TRACKS(45,15)                             -<END_JCL_LINE>
+                    FREESPACE(10,15)                          -<END_JCL_LINE>
+                    CISZ(8192))                               -<END_JCL_LINE>
+           DATA    (NAME(AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS.DAT)) -<END_JCL_LINE>
+           INDEX   (NAME(AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS.IDX))<END_JCL_LINE>
+</EXTRA>
+<COMMENT>//*</COMMENT>
+<COMMENT>//*-------------------------------------------------------------------*</COMMENT>
+<COMMENT>//* COPY USER SECURITY DATA FROM PS TO VSAM FILE</COMMENT>
+<COMMENT>//*-------------------------------------------------------------------*</COMMENT>
+<COMMENT>//*</COMMENT>
+//STEP03  EXEC PGM=IDCAMS
+<COMMENT>//*</COMMENT>
+//IN       DD  DSN=AWS.M2.CARDDEMO.USRSEC.PS,DISP=SHR
+//OUT      DD  DSN=AWS.M2.CARDDEMO.USRSEC.VSAM.KSDS,DISP=SHR
+//SYSOUT   DD  SYSOUT=*
+//SYSPRINT DD  SYSOUT=*
+//SYSIN    DD  *
+<EXTRA>
+  REPRO INFILE(IN) OUTFILE(OUT)<END_JCL_LINE>
+</EXTRA>
+//<BLANK>
+<COMMENT>//*</COMMENT>
+<COMMENT>//* Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:23:06 CDT</COMMENT>
+<COMMENT>//*</COMMENT>

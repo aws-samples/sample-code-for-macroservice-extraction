@@ -1,0 +1,18 @@
+{
+  "name": "READXREF.jcl",
+  "relPath": "app/jcl/READXREF.jcl",
+  "nbLines": 31,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:31.029",
+    "endDate": "2026-02-05 17:39:31.150",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/jcl/READXREF.jcl.groovy",
+      "jcl/prepro/app/jcl/READXREF.jcl.prepro"
+    ],
+    "tags": []
+  }
+}

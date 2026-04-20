@@ -1,0 +1,22 @@
+{
+  "name": "COACTUPC.cbl",
+  "relPath": "app/cbl/COACTUPC.cbl",
+  "nbLines": 4236,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:02.863",
+    "endDate": "2026-02-05 17:39:44.124",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/cbl/COACTUPC.cbl.ds",
+      "cobol/dsl/app/cbl/COACTUPC.cbl.prepro",
+      "cobol/dsl/app/cbl/COACTUPC.cbl.stm"
+    ],
+    "tags": [
+      "HAS_CICS",
+      "HAS_STATEMACHINES"
+    ]
+  }
+}

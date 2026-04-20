@@ -1,0 +1,338 @@
+options {
+	initDefaultByte : 0,
+	legacySystem : ZOS,
+	outDD : STDOUT,
+	dateFormatMode : ISO
+}
+
+# 
+file STMT-FILE STMTFILE
+	structure {
+		organization : recordSequential
+	}
+	{
+		FD-STMTFILE-REC : alphanumeric(length : 80)
+	}
+
+file HTML-FILE HTMLFILE
+	structure {
+		organization : recordSequential
+	}
+	{
+		FD-HTMLFILE-REC : alphanumeric(length : 100)
+	}
+
+working storage {
+	# ****************************************************************
+	#  CardDemo - Transaction altered Layout for use in reporting
+	# ****************************************************************
+	#  Copyright Amazon.com, Inc. or its affiliates.
+	#  All Rights Reserved.
+	# 
+	#  Licensed under the Apache License, Version 2.0 (the "License").
+	#  You may not use this file except in compliance with the License.
+	#  You may obtain a copy of the License at
+	# 
+	#     http://www.apache.org/licenses/LICENSE-2.0
+	# 
+	#  Unless required by applicable law or agreed to in writing,
+	#  software distributed under the License is distributed on an
+	#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+	#  either express or implied. See the License for the specific
+	#  language governing permissions and limitations under the License
+	# ****************************************************************
+	# 
+	TRNX-RECORD : {
+		TRNX-KEY : {
+			TRNX-CARD-NUM : alphanumeric(length : 16),
+			TRNX-ID : alphanumeric(length : 16)
+		},
+		TRNX-REST : {
+			TRNX-TYPE-CD : alphanumeric(length : 2),
+			TRNX-CAT-CD : zoned(integerSize : 4, fractionalSize : 0),
+			TRNX-SOURCE : alphanumeric(length : 10),
+			TRNX-DESC : alphanumeric(length : 100),
+			TRNX-AMT : signed zoned(integerSize : 9, fractionalSize : 2, isLeading : false, isSeparate : false),
+			TRNX-MERCHANT-ID : zoned(integerSize : 9, fractionalSize : 0),
+			TRNX-MERCHANT-NAME : alphanumeric(length : 50),
+			TRNX-MERCHANT-CITY : alphanumeric(length : 50),
+			TRNX-MERCHANT-ZIP : alphanumeric(length : 10),
+			TRNX-ORIG-TS : alphanumeric(length : 26),
+			TRNX-PROC-TS : alphanumeric(length : 26),
+			alphanumeric(length : 20)
+		}
+	},
+	# ****************************************************************
+	#     Data-structure for card xref (RECLN 50)
+	# ****************************************************************
+	CARD-XREF-RECORD : {
+		XREF-CARD-NUM : alphanumeric(length : 16),
+		XREF-CUST-ID : zoned(integerSize : 9, fractionalSize : 0),
+		XREF-ACCT-ID : zoned(integerSize : 11, fractionalSize : 0),
+		alphanumeric(length : 14)
+	},
+	# 
+	#  Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:16:00 CDT
+	# 
+	# ****************************************************************
+	#     Data-structure for Customer entity (RECLN 500)
+	# ****************************************************************
+	CUSTOMER-RECORD : {
+		CUST-ID : zoned(integerSize : 9, fractionalSize : 0),
+		CUST-FIRST-NAME : alphanumeric(length : 25),
+		CUST-MIDDLE-NAME : alphanumeric(length : 25),
+		CUST-LAST-NAME : alphanumeric(length : 25),
+		CUST-ADDR-LINE-1 : alphanumeric(length : 50),
+		CUST-ADDR-LINE-2 : alphanumeric(length : 50),
+		CUST-ADDR-LINE-3 : alphanumeric(length : 50),
+		CUST-ADDR-STATE-CD : alphanumeric(length : 2),
+		CUST-ADDR-COUNTRY-CD : alphanumeric(length : 3),
+		CUST-ADDR-ZIP : alphanumeric(length : 10),
+		CUST-PHONE-NUM-1 : alphanumeric(length : 15),
+		CUST-PHONE-NUM-2 : alphanumeric(length : 15),
+		CUST-SSN : zoned(integerSize : 9, fractionalSize : 0),
+		CUST-GOVT-ISSUED-ID : alphanumeric(length : 20),
+		CUST-DOB-YYYYMMDD : alphanumeric(length : 10),
+		CUST-EFT-ACCOUNT-ID : alphanumeric(length : 10),
+		CUST-PRI-CARD-HOLDER-IND : alphanumeric(length : 1),
+		CUST-FICO-CREDIT-SCORE : zoned(integerSize : 3, fractionalSize : 0),
+		alphanumeric(length : 168)
+	},
+	# 
+	#  Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:59 CDT
+	# 
+	# ****************************************************************
+	#     Data-structure for  account entity (RECLN 300)
+	# ****************************************************************
+	ACCOUNT-RECORD : {
+		ACCT-ID : zoned(integerSize : 11, fractionalSize : 0),
+		ACCT-ACTIVE-STATUS : alphanumeric(length : 1),
+		ACCT-CURR-BAL : signed zoned(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+		ACCT-CREDIT-LIMIT : signed zoned(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+		ACCT-CASH-CREDIT-LIMIT : signed zoned(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+		ACCT-OPEN-DATE : alphanumeric(length : 10),
+		ACCT-EXPIRAION-DATE : alphanumeric(length : 10),
+		ACCT-REISSUE-DATE : alphanumeric(length : 10),
+		ACCT-CURR-CYC-CREDIT : signed zoned(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+		ACCT-CURR-CYC-DEBIT : signed zoned(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+		ACCT-ADDR-ZIP : alphanumeric(length : 10),
+		ACCT-GROUP-ID : alphanumeric(length : 10),
+		alphanumeric(length : 178)
+	},
+	# 
+	#  Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:59 CDT
+	# 
+	COMP-VARIABLES : {
+		CR-CNT : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false) default value 0,
+		TR-CNT : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false) default value 0,
+		CR-JMP : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false) default value 0,
+		TR-JMP : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false) default value 0
+	},
+	COMP3-VARIABLES : {
+		WS-TOTAL-AMT : signed packed(integerSize : 9, fractionalSize : 2, isLeading : false, isSeparate : false) default value 0
+	},
+	MISC-VARIABLES : {
+		WS-FL-DD : alphanumeric(length : 8) default value "TRNXFILE",
+		WS-TRN-AMT : signed zoned(integerSize : 9, fractionalSize : 2, isLeading : false, isSeparate : false) default value 0,
+		WS-SAVE-CARD : alphanumeric(length : 16) default value " ",
+		END-OF-FILE : alphanumeric(length : 1) default value "N"
+	},
+	WS-M03B-AREA : {
+		WS-M03B-DD : alphanumeric(length : 8),
+		WS-M03B-OPER : alphanumeric(length : 1) {
+			M03B-OPEN : true if in { "O" },
+			M03B-CLOSE : true if in { "C" },
+			M03B-READ : true if in { "R" },
+			M03B-READ-K : true if in { "K" },
+			M03B-WRITE : true if in { "W" },
+			M03B-REWRITE : true if in { "Z" }
+		},
+		WS-M03B-RC : alphanumeric(length : 2),
+		WS-M03B-KEY : alphanumeric(length : 25),
+		WS-M03B-KEY-LN : signed zoned(integerSize : 4, fractionalSize : 0, isLeading : false, isSeparate : false),
+		WS-M03B-FLDT : alphanumeric(length : 1000)
+	},
+	STATEMENT-LINES : {
+		ST-LINE0 : {
+			alphanumeric(length : 31) default value "*******************************",
+			alphanumeric(length : 18) default value "START OF STATEMENT",
+			alphanumeric(length : 31) default value "*******************************"
+		},
+		ST-LINE1 : {
+			ST-NAME : alphanumeric(length : 75),
+			alphanumeric(length : 5) default value " "
+		},
+		ST-LINE2 : {
+			ST-ADD1 : alphanumeric(length : 50),
+			alphanumeric(length : 30) default value " "
+		},
+		ST-LINE3 : {
+			ST-ADD2 : alphanumeric(length : 50),
+			alphanumeric(length : 30) default value " "
+		},
+		ST-LINE4 : {
+			ST-ADD3 : alphanumeric(length : 80)
+		},
+		ST-LINE5 : {
+			alphanumeric(length : 80) default value "--------------------------------------------------------------------------------"
+		},
+		ST-LINE6 : {
+			alphanumeric(length : 33) default value " ",
+			alphanumeric(length : 14) default value "Basic Details",
+			alphanumeric(length : 33) default value " "
+		},
+		ST-LINE7 : {
+			alphanumeric(length : 20) default value "Account ID         :",
+			ST-ACCT-ID : alphanumeric(length : 20),
+			alphanumeric(length : 40) default value " "
+		},
+		ST-LINE8 : {
+			alphanumeric(length : 20) default value "Current Balance    :",
+			ST-CURR-BAL : numericEdited(picture : "9(9).99-"),
+			alphanumeric(length : 7) default value " ",
+			alphanumeric(length : 40) default value " "
+		},
+		ST-LINE9 : {
+			alphanumeric(length : 20) default value "FICO Score         :",
+			ST-FICO-SCORE : alphanumeric(length : 20),
+			alphanumeric(length : 40) default value " "
+		},
+		ST-LINE10 : {
+			alphanumeric(length : 80) default value "--------------------------------------------------------------------------------"
+		},
+		ST-LINE11 : {
+			alphanumeric(length : 30) default value " ",
+			alphanumeric(length : 20) default value "TRANSACTION SUMMARY ",
+			alphanumeric(length : 30) default value " "
+		},
+		ST-LINE12 : {
+			alphanumeric(length : 80) default value "--------------------------------------------------------------------------------"
+		},
+		ST-LINE13 : {
+			alphanumeric(length : 16) default value "Tran ID         ",
+			alphanumeric(length : 51) default value "Tran Details    ",
+			alphanumeric(length : 13) default value "  Tran Amount"
+		},
+		ST-LINE14 : {
+			ST-TRANID : alphanumeric(length : 16),
+			alphanumeric(length : 1) default value " ",
+			ST-TRANDT : alphanumeric(length : 49),
+			alphanumeric(length : 1) default value "$",
+			ST-TRANAMT : numericEdited(picture : "Z(9).99-")
+		},
+		ST-LINE14A : {
+			alphanumeric(length : 10) default value "Total EXP:",
+			alphanumeric(length : 56) default value " ",
+			alphanumeric(length : 1) default value "$",
+			ST-TOTAL-TRAMT : numericEdited(picture : "Z(9).99-")
+		},
+		ST-LINE15 : {
+			alphanumeric(length : 32) default value "********************************",
+			alphanumeric(length : 16) default value "END OF STATEMENT",
+			alphanumeric(length : 32) default value "********************************"
+		}
+	},
+	HTML-LINES : {
+		HTML-FIXED-LN : alphanumeric(length : 100) {
+			HTML-L01 : true if in { "<!DOCTYPE html>" },
+			HTML-L02 : true if in { "<html lang=\"en\">" },
+			HTML-L03 : true if in { "<head>" },
+			HTML-L04 : true if in { "<meta charset=\"utf-8\">" },
+			HTML-L05 : true if in { "<title>HTML Table Layout</title>" },
+			HTML-L06 : true if in { "</head>" },
+			HTML-L07 : true if in { "<body style=\"margin:0px;\">" },
+			HTML-L08 : true if in { "<table  align=\"center\" frame=\"box\" style=\"width:70%; font:12px Segoe UI,sans-serif;\">" },
+			HTML-LTRS : true if in { "<tr>" },
+			HTML-LTRE : true if in { "</tr>" },
+			HTML-LTDS : true if in { "<td>" },
+			HTML-LTDE : true if in { "</td>" },
+			HTML-L10 : true if in { "<td colspan=\"3\" style=\"padding:0px 5px;background-color:#1d1d96b3;\">" },
+			HTML-L15 : true if in { "<td colspan=\"3\" style=\"padding:0px 5px;background-color:#FFAF33;\">" },
+			HTML-L16 : true if in { "<p style=\"font-size:16px\">Bank of XYZ</p>" },
+			HTML-L17 : true if in { "<p>410 Terry Ave N</p>" },
+			HTML-L18 : true if in { "<p>Seattle WA 99999</p>" },
+			HTML-L22-35 : true if in { "<td colspan=\"3\" style=\"padding:0px 5px;background-color:#f2f2f2;\">" },
+			HTML-L30-42 : true if in { "<td colspan=\"3\" style=\"padding:0px 5px;background-color:#33FFD1; text-align:center;\">" },
+			HTML-L31 : true if in { "<p style=\"font-size:16px\">Basic Details</p>" },
+			HTML-L43 : true if in { "<p style=\"font-size:16px\">Transaction Summary</p>" },
+			HTML-L47 : true if in { "<td style=\"width:25%; padding:0px 5px; background-color:#33FF5E; text-align:left;\">" },
+			HTML-L48 : true if in { "<p style=\"font-size:16px\">Tran ID</p>" },
+			HTML-L50 : true if in { "<td style=\"width:55%; padding:0px 5px; background-color:#33FF5E; text-align:left;\">" },
+			HTML-L51 : true if in { "<p style=\"font-size:16px\">Tran Details</p>" },
+			HTML-L53 : true if in { "<td style=\"width:20%; padding:0px 5px; background-color:#33FF5E; text-align:right;\">" },
+			HTML-L54 : true if in { "<p style=\"font-size:16px\">Amount</p>" },
+			HTML-L58 : true if in { "<td style=\"width:25%; padding:0px 5px; background-color:#f2f2f2; text-align:left;\">" },
+			HTML-L61 : true if in { "<td style=\"width:55%; padding:0px 5px; background-color:#f2f2f2; text-align:left;\">" },
+			HTML-L64 : true if in { "<td style=\"width:20%; padding:0px 5px; background-color:#f2f2f2; text-align:right;\">" },
+			HTML-L75 : true if in { "<h3>End of Statement</h3>" },
+			HTML-L78 : true if in { "</table>" },
+			HTML-L79 : true if in { "</body>" },
+			HTML-L80 : true if in { "</html>" }
+		},
+		HTML-L11 : {
+			alphanumeric(length : 34) default value "<h3>Statement for Account Number: ",
+			L11-ACCT : alphanumeric(length : 20),
+			alphanumeric(length : 5) default value "</h3>"
+		},
+		HTML-L23 : {
+			alphanumeric(length : 26) default value "<p style=\"font-size:16px\">",
+			L23-NAME : alphanumeric(length : 50)
+		},
+		HTML-ADDR-LN : alphanumeric(length : 100),
+		HTML-BSIC-LN : alphanumeric(length : 100),
+		HTML-TRAN-LN : alphanumeric(length : 100)
+	},
+	WS-TRNX-TABLE : {
+		WS-CARD-TBL : array[51] of {
+			WS-CARD-NUM : alphanumeric(length : 16),
+			WS-TRAN-TBL : array[10] of {
+				WS-TRAN-NUM : alphanumeric(length : 16),
+				WS-TRAN-REST : alphanumeric(length : 318)
+			}
+		}
+	},
+	WS-TRN-TBL-CNTR : {
+		WS-TRN-TBL-CTR : array[51] of {
+			WS-TRCT : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false)
+		}
+	},
+	PSAPTR : pointer(),
+	GROUP1 : {
+		union {
+			BUMP-TIOT : signed binary(integerSize : 8, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false) default value 0,
+			TIOT-INDEX : pointer()
+		}
+	},
+	8100-FILE-OPEN-TARGET : int(batype)
+}
+
+linkage {
+	ALIGN-PSA : binary(integerSize : 16, fractionalSize : 0, truncType : "STD"),
+	PSA-BLOCK : {
+		alphanumeric(length : 536),
+		TCB-POINT : pointer()
+	},
+	TCB-BLOCK : {
+		alphanumeric(length : 12),
+		TIOT-POINT : pointer()
+	},
+	TIOT-BLOCK : {
+		TIOTNJOB : alphanumeric(length : 8),
+		TIOTJSTP : alphanumeric(length : 8),
+		TIOTPSTP : alphanumeric(length : 8)
+	},
+	TIOT-ENTRY : {
+		TIOT-SEG : {
+			TIO-LEN : alphanumeric(length : 1),
+			alphanumeric(length : 3),
+			TIOCDDNM : alphanumeric(length : 8),
+			alphanumeric(length : 5),
+			UCB-ADDR : alphanumeric(length : 3) {
+				NULL-UCB : true if in { low values }
+			}
+		},
+		alphanumeric(length : 4) {
+			END-OF-TIOT : true if in { low values }
+		}
+	}
+}

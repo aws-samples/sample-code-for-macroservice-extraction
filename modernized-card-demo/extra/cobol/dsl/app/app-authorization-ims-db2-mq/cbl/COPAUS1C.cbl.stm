@@ -1,0 +1,327 @@
+Module Copaus1c (entry: mainPara)
+Source: ""
+ProgramId: "COPAUS1C"
+
+
+Process mainPara()
+  comment("PROGRAM-ID.COPAUS1C.", true)
+  comment(" AUTHOR.     AWS.", true)
+  comment("", true)
+  DataUtils::bind(DFHEIBLK, ArgUtils::get(0))
+  DataUtils::bind(DFHCOMMAREA, ArgUtils::get(1))
+  comment("*****************************************************************", false)
+  comment(" Program     : COPAUS1C.CBL", false)
+  comment(" Application : CardDemo - Authorization Module", false)
+  comment(" Type        : CICS COBOL IMS BMS Program", false)
+  comment(" Function    : Detail View of Authorization Message", false)
+  comment("*****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("*****************************************************************", false)
+  comment(" No background transparency", false)
+  ERR-FLG-OFF = true
+  SEND-ERASE-YES = true
+  DataUtils::setToBlank(WS-MESSAGE)
+  DataUtils::setToBlank(ERRMSGO)
+  if ((EIBCALEN == 0)) {
+    DataUtils::initialize(CARDDEMO-COMMAREA)
+    DataUtils::setValue(WS-PGM-AUTH-SMRY, CDEMO-TO-PROGRAM)
+    callProcess returnToPrevScreen()
+  } else {
+    CARDDEMO-COMMAREA = DFHCOMMAREA[0:EIBCALEN]
+    DataUtils::setToBlank(CDEMO-CPVD-FRAUD-DATA)
+    if (!(CDEMO-PGM-REENTER)) {
+      CDEMO-PGM-REENTER = true
+      callProcess processEnterKey()
+      callProcess sendAuthviewScreen()
+    } else {
+      callProcess receiveAuthviewScreen()
+      multif ((EIBAID == DFHENTER)) {
+        callProcess processEnterKey()
+        callProcess sendAuthviewScreen()
+      } else if ((EIBAID == DFHPF3)) {
+        DataUtils::setValue(WS-PGM-AUTH-SMRY, CDEMO-TO-PROGRAM)
+        callProcess returnToPrevScreen()
+      } else if ((EIBAID == DFHPF5)) {
+        callProcess markAuthFraud()
+        callProcess sendAuthviewScreen()
+      } else if ((EIBAID == DFHPF8)) {
+        callProcess processPf8Key()
+        callProcess sendAuthviewScreen()
+      } else {
+        callProcess processEnterKey()
+        WS-MESSAGE = CCDA-MSG-INVALID-KEY
+        callProcess sendAuthviewScreen()
+      }
+    }
+  }
+  @ReturnBuilder.newInstance().withTransID(WS-CICS-TRANID).withCommarea(CARDDEMO-COMMAREA).execute().handleException()
+
+Process processEnterKey()
+  COPAU1AO = #LOW_VALUE
+  if ((DataUtils::isNumeric(CDEMO-ACCT-ID) && (!(DataUtils::isBlank(CDEMO-CPVD-PAU-SELECTED)) && !(DataUtils::isLowValue(CDEMO-CPVD-PAU-SELECTED))))) {
+    WS-ACCT-ID = CDEMO-ACCT-ID
+    DataUtils::setValue(CDEMO-CPVD-PAU-SELECTED, WS-AUTH-KEY)
+    callProcess readAuthRecord()
+    if (IMS-PSB-SCHD) {
+      IMS-PSB-NOT-SCHD = true
+      callProcess takeSyncpoint()
+    }
+  } else {
+    ERR-FLG-ON = true
+  }
+  callProcess populateAuthDetails()
+
+Process markAuthFraud()
+  WS-ACCT-ID = CDEMO-ACCT-ID
+  DataUtils::setValue(CDEMO-CPVD-PAU-SELECTED, WS-AUTH-KEY)
+  callProcess readAuthRecord()
+  if (PA-FRAUD-CONFIRMED) {
+    PA-FRAUD-REMOVED = true
+    WS-REMOVE-FRAUD = true
+  } else {
+    PA-FRAUD-CONFIRMED = true
+    WS-REPORT-FRAUD = true
+  }
+  WS-FRAUD-AUTH-RECORD = PENDING-AUTH-DETAILS
+  WS-FRD-ACCT-ID = CDEMO-ACCT-ID
+  WS-FRD-CUST-ID = CDEMO-CUST-ID
+  @LinkBuilder.newInstance().withProgram(WS-PGM-AUTH-FRAUD).withCommarea(WS-FRAUD-DATA).execute()
+  if ((EIBRESP == Jics::responseCode("NORMAL"))) {
+    if (WS-FRD-UPDT-SUCCESS) {
+      callProcess updateAuthDetails()
+    } else {
+      WS-MESSAGE = WS-FRD-ACT-MSG
+      callProcess rollBack()
+    }
+  } else {
+    callProcess rollBack()
+  }
+  CDEMO-CPVD-PAU-SELECTED = PA-AUTHORIZATION-KEY
+  callProcess populateAuthDetails()
+
+Process processPf8Key()
+  WS-ACCT-ID = CDEMO-ACCT-ID
+  DataUtils::setValue(CDEMO-CPVD-PAU-SELECTED, WS-AUTH-KEY)
+  callProcess readAuthRecord()
+  callProcess readNextAuthRecord()
+  if (IMS-PSB-SCHD) {
+    IMS-PSB-NOT-SCHD = true
+    callProcess takeSyncpoint()
+  }
+  if (AUTHS-EOF) {
+    SEND-ERASE-NO = true
+    WS-MESSAGE = "Already at the last Authorization..."
+  } else {
+    CDEMO-CPVD-PAU-SELECTED = PA-AUTHORIZATION-KEY
+    callProcess populateAuthDetails()
+  }
+
+Process populateAuthDetails()
+  if (ERR-FLG-OFF) {
+    DataUtils::setValue(PA-CARD-NUM, CARDNUMO)
+    WS-CURDATE-YY = PENDING-AUTH-DETAILS.PA-AUTH-ORIG-DATE[0:2]
+    WS-CURDATE-MM = PENDING-AUTH-DETAILS.PA-AUTH-ORIG-DATE[2:2]
+    WS-CURDATE-DD = PENDING-AUTH-DETAILS.PA-AUTH-ORIG-DATE[4:2]
+    WS-AUTH-DATE = WS-CURDATE-MM-DD-YY
+    AUTHDTO = WS-AUTH-DATE
+    WS-VARIABLES.WS-AUTH-TIME[0:2] = PENDING-AUTH-DETAILS.PA-AUTH-ORIG-TIME[0:2]
+    WS-VARIABLES.WS-AUTH-TIME[3:2] = PENDING-AUTH-DETAILS.PA-AUTH-ORIG-TIME[2:2]
+    WS-VARIABLES.WS-AUTH-TIME[6:2] = PENDING-AUTH-DETAILS.PA-AUTH-ORIG-TIME[4:2]
+    AUTHTMO = WS-AUTH-TIME
+    WS-AUTH-AMT = PA-APPROVED-AMT
+    AUTHAMTO = WS-AUTH-AMT
+    if ((PA-AUTH-RESP-CODE == "00")) {
+      AUTHRSPO = "A"
+      DataUtils::setValue(DFHGREEN, AUTHRSPC)
+    } else {
+      AUTHRSPO = "D"
+      DataUtils::setValue(DFHRED, AUTHRSPC)
+    }
+    WS-DECL-RSN-IDX-LOWER = 1
+    WS-DECL-RSN-IDX-HIGHER = 10
+    WS-DECL-RSN-IDX-FOUND = false
+    if ((WS-DECL-RSN-IDX-HIGHER != 0)) {
+      do {
+        WS-DECL-RSN-IDX = ((WS-DECL-RSN-IDX-LOWER + WS-DECL-RSN-IDX-HIGHER) / 2)
+        WS-DECL-RSN-IDX-FOUND = (WS-TABLES.WS-DECLINE-REASON-TAB[DataUtils::minusOne(WS-DECL-RSN-IDX)].DECL-CODE == PA-AUTH-RESP-REASON)
+        if (WS-DECL-RSN-IDX-FOUND) {
+          AUTHRSNO = PA-AUTH-RESP-REASON
+          GROUP1.COPAU1AO.AUTHRSNO[4:1] = "-"
+          GROUP1.COPAU1AO.AUTHRSNO[5:] = WS-TABLES.WS-DECLINE-REASON-TAB[DataUtils::minusOne(WS-DECL-RSN-IDX)].DECL-DESC
+        } else {
+          if ((WS-TABLES.WS-DECLINE-REASON-TAB[DataUtils::minusOne(WS-DECL-RSN-IDX)].DECL-CODE < PA-AUTH-RESP-REASON)) {
+            WS-DECL-RSN-IDX-LOWER = DataUtils::plusOne(WS-DECL-RSN-IDX)
+          } else {
+            WS-DECL-RSN-IDX-HIGHER = DataUtils::minusOne(WS-DECL-RSN-IDX)
+          }
+        }
+      } while ((!(WS-DECL-RSN-IDX-FOUND) && (WS-DECL-RSN-IDX-LOWER <= WS-DECL-RSN-IDX-HIGHER)))
+    }
+    if (!(WS-DECL-RSN-IDX-FOUND)) {
+      AUTHRSNO = "9999"
+      GROUP1.COPAU1AO.AUTHRSNO[4:1] = "-"
+      GROUP1.COPAU1AO.AUTHRSNO[5:] = "ERROR"
+    }
+    AUTHCDO = PA-PROCESSING-CODE
+    POSEMDO = PA-POS-ENTRY-MODE
+    AUTHSRCO = PA-MESSAGE-SOURCE
+    DataUtils::setValue(PA-MERCHANT-CATAGORY-CODE, MCCCDO)
+    GROUP1.COPAU1AO.CRDEXPO[0:2] = PENDING-AUTH-DETAILS.PA-CARD-EXPIRY-DATE[0:2]
+    GROUP1.COPAU1AO.CRDEXPO[2:1] = "/"
+    GROUP1.COPAU1AO.CRDEXPO[3:2] = PENDING-AUTH-DETAILS.PA-CARD-EXPIRY-DATE[2:2]
+    AUTHTYPO = PA-AUTH-TYPE
+    DataUtils::setValue(PA-TRANSACTION-ID, TRNIDO)
+    DataUtils::setValue(PA-MATCH-STATUS, AUTHMTCO)
+    if ((PA-FRAUD-CONFIRMED || PA-FRAUD-REMOVED)) {
+      GROUP1.COPAU1AO.AUTHFRDO[0:1] = PA-AUTH-FRAUD
+      GROUP1.COPAU1AO.AUTHFRDO[1:1] = "-"
+      GROUP1.COPAU1AO.AUTHFRDO[2:] = PA-FRAUD-RPT-DATE
+    } else {
+      AUTHFRDO = "-"
+    }
+    MERNAMEO = PA-MERCHANT-NAME
+    DataUtils::setValue(PA-MERCHANT-ID, MERIDO)
+    MERCITYO = PA-MERCHANT-CITY
+    DataUtils::setValue(PA-MERCHANT-STATE, MERSTO)
+    MERZIPO = PA-MERCHANT-ZIP
+  }
+
+Process returnToPrevScreen()
+  DataUtils::setValue(WS-CICS-TRANID, CDEMO-FROM-TRANID)
+  DataUtils::setValue(WS-PGM-AUTH-DTL, CDEMO-FROM-PROGRAM)
+  DataUtils::setToZeroes(CDEMO-PGM-CONTEXT)
+  CDEMO-PGM-ENTER = true
+  @XCTLBuilder.newInstance().withProgram(CDEMO-TO-PROGRAM).withNonParentCommarea(CARDDEMO-COMMAREA).execute().handleException()
+
+Process sendAuthviewScreen()
+  callProcess populateHeaderInfo()
+  ERRMSGO = WS-MESSAGE
+  CARDNUML = -1
+  if (SEND-ERASE-YES) {
+    @SendMapBuilder.newInstance().withMap("COPAU1A").withMapset("COPAU01").withData(COPAU1AO).withErase().withCursor().execute().handleException()
+  } else {
+    @SendMapBuilder.newInstance().withMap("COPAU1A").withMapset("COPAU01").withData(COPAU1AO).withCursor().execute().handleException()
+  }
+
+Process receiveAuthviewScreen()
+  @ReceiveMapBuilder.newInstance().withMap("COPAU1A").withMapset("COPAU01").into(COPAU1AI).execute()
+
+Process populateHeaderInfo()
+  WS-CURDATE-DATA = DateHelper::getFormattedDate("yyyyMMddHHmmssSSZZZ")
+  DataUtils::setValue(CCDA-TITLE01, TITLE01O)
+  DataUtils::setValue(CCDA-TITLE02, TITLE02O)
+  DataUtils::setValue(WS-CICS-TRANID, TRNNAMEO)
+  DataUtils::setValue(WS-PGM-AUTH-DTL, PGMNAMEO)
+  WS-CURDATE-MM = WS-CURDATE-MONTH
+  WS-CURDATE-DD = WS-CURDATE-DAY
+  WS-CURDATE-YY = WS-DATE-TIME.WS-CURDATE-DATA.WS-CURDATE.WS-CURDATE-YEAR[2:2]
+  CURDATEO = WS-CURDATE-MM-DD-YY
+  WS-CURTIME-HH = WS-CURTIME-HOURS
+  WS-CURTIME-MM = WS-CURTIME-MINUTE
+  WS-CURTIME-SS = WS-CURTIME-SECOND
+  CURTIMEO = WS-CURTIME-HH-MM-SS
+
+Process readAuthRecord()
+  callProcess schedulePsb()
+  PA-ACCT-ID = WS-ACCT-ID
+  PA-AUTHORIZATION-KEY = WS-AUTH-KEY
+  @CallBuilder.newInstance().byValue("1").byValue("GU  ").byReference(DIB-MASK).byReference(PENDING-AUTH-SUMMARY).byValue(DliUtils::value(PAUT-PCB-NUM)).byValue(@SSABuilder.newInstance().segmentName("PAUTSUM0").addWhereClause("ACCNTID", "=", PA-ACCT-ID).segmentArea(PENDING-AUTH-SUMMARY).build()).call("CBLTDLI")
+  DataUtils::setValue(DIBSTAT, IMS-RETURN-CODE)
+  multif (STATUS-OK) {
+    AUTHS-NOT-EOF = true
+  } else if ((SEGMENT-NOT-FOUND || END-OF-DB)) {
+    AUTHS-EOF = true
+  } else {
+    WS-ERR-FLG = "Y"
+    @StringConcatenationBuilder.newInstance(WS-MESSAGE).addDelimitedBySize(" System error while reading Auth Summary: Code:").addDelimitedBySize(IMS-RETURN-CODE).end()
+    callProcess sendAuthviewScreen()
+  }
+  if (AUTHS-NOT-EOF) {
+    @CallBuilder.newInstance().byValue("1").byValue("GNP ").byReference(DIB-MASK).byReference(PENDING-AUTH-DETAILS).byValue(DliUtils::value(PAUT-PCB-NUM)).byValue(@SSABuilder.newInstance().segmentName("PAUTDTL1").addWhereClause("PAUT9CTS", "=", PA-AUTHORIZATION-KEY).segmentArea(PENDING-AUTH-DETAILS).build()).call("CBLTDLI")
+    DataUtils::setValue(DIBSTAT, IMS-RETURN-CODE)
+    multif (STATUS-OK) {
+      AUTHS-NOT-EOF = true
+    } else if ((SEGMENT-NOT-FOUND || END-OF-DB)) {
+      AUTHS-EOF = true
+    } else {
+      WS-ERR-FLG = "Y"
+      @StringConcatenationBuilder.newInstance(WS-MESSAGE).addDelimitedBySize(" System error while reading Auth Details: Code:").addDelimitedBySize(IMS-RETURN-CODE).end()
+      callProcess sendAuthviewScreen()
+    }
+  }
+
+Process readNextAuthRecord()
+  @CallBuilder.newInstance().byValue("1").byValue("GNP ").byReference(DIB-MASK).byReference(PENDING-AUTH-DETAILS).byValue(DliUtils::value(PAUT-PCB-NUM)).byValue(@SSABuilder.newInstance().segmentName("PAUTDTL1").segmentArea(PENDING-AUTH-DETAILS).build()).call("CBLTDLI")
+  DataUtils::setValue(DIBSTAT, IMS-RETURN-CODE)
+  multif (STATUS-OK) {
+    AUTHS-NOT-EOF = true
+  } else if ((SEGMENT-NOT-FOUND || END-OF-DB)) {
+    AUTHS-EOF = true
+  } else {
+    WS-ERR-FLG = "Y"
+    @StringConcatenationBuilder.newInstance(WS-MESSAGE).addDelimitedBySize(" System error while reading next Auth: Code:").addDelimitedBySize(IMS-RETURN-CODE).end()
+    callProcess sendAuthviewScreen()
+  }
+
+Process updateAuthDetails()
+  PENDING-AUTH-DETAILS = WS-FRAUD-AUTH-RECORD
+  LoggerUtils::info("RPT DT: ", PA-FRAUD-RPT-DATE)
+  @CallBuilder.newInstance().byValue("1").byValue("REPL").byReference(DIB-MASK).byReference(PENDING-AUTH-DETAILS).byValue(DliUtils::value(PAUT-PCB-NUM)).byValue(@SSABuilder.newInstance().segmentName("PAUTDTL1").build()).call("CBLTDLI")
+  DataUtils::setValue(DIBSTAT, IMS-RETURN-CODE)
+  multif (STATUS-OK) {
+    callProcess takeSyncpoint()
+    if (PA-FRAUD-REMOVED) {
+      WS-MESSAGE = "AUTH FRAUD REMOVED..."
+    } else {
+      WS-MESSAGE = "AUTH MARKED FRAUD..."
+    }
+  } else {
+    callProcess rollBack()
+    WS-ERR-FLG = "Y"
+    @StringConcatenationBuilder.newInstance(WS-MESSAGE).addDelimitedBySize(" System error while FRAUD Tagging, ROLLBACK||").addDelimitedBySize(IMS-RETURN-CODE).end()
+    callProcess sendAuthviewScreen()
+  }
+
+Process takeSyncpoint()
+  comment("****************************************************************", true)
+  comment(" TAKE SYNCPOINT                                                *", true)
+  comment("****************************************************************", true)
+  @JicsSyncpointBuilder.newInstance().commit().execute().handleException()
+
+Process rollBack()
+  comment("****************************************************************", true)
+  comment(" ROLLBACK THE DB CHANGES                                       *", true)
+  comment("****************************************************************", true)
+  @JicsSyncpointBuilder.newInstance().rollback().execute().handleException()
+
+Process schedulePsb()
+  comment("****************************************************************", true)
+  comment(" SCHEDULE PSB                                                  *", true)
+  comment("****************************************************************", true)
+  @CallBuilder.newInstance().byValue("1").byValue("SCHD").byReference(DIB-MASK).byValue(PSB-NAME).call("CBLTDLI")
+  DataUtils::setValue(DIBSTAT, IMS-RETURN-CODE)
+  if (PSB-SCHEDULED-MORE-THAN-ONCE) {
+    @CallBuilder.newInstance().byValue("1").byValue("TERM").byReference(DIB-MASK).call("CBLTDLI")
+    @CallBuilder.newInstance().byValue("1").byValue("SCHD").byReference(DIB-MASK).byValue(PSB-NAME).call("CBLTDLI")
+    DataUtils::setValue(DIBSTAT, IMS-RETURN-CODE)
+  }
+  if (STATUS-OK) {
+    IMS-PSB-SCHD = true
+  } else {
+    WS-ERR-FLG = "Y"
+    @StringConcatenationBuilder.newInstance(WS-MESSAGE).addDelimitedBySize(" System error while scheduling PSB: Code:").addDelimitedBySize(IMS-RETURN-CODE).end()
+    callProcess sendAuthviewScreen()
+  }

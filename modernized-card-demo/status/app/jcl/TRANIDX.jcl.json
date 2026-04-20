@@ -1,0 +1,28 @@
+{
+  "name": "TRANIDX.jcl",
+  "relPath": "app/jcl/TRANIDX.jcl",
+  "nbLines": 58,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:31.381",
+    "endDate": "2026-02-05 17:39:31.402",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/jcl/TRANIDX.jcl.groovy",
+      "jcl/prepro/app/jcl/TRANIDX.jcl.prepro"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.471",
+    "status": "SUCCESS",
+    "outputs": [],
+    "tags": []
+  }
+}

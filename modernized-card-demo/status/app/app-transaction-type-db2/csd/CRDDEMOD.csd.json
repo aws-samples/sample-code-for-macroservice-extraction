@@ -1,0 +1,25 @@
+{
+  "name": "CRDDEMOD.csd",
+  "relPath": "app/app-transaction-type-db2/csd/CRDDEMOD.csd",
+  "nbLines": 59,
+  "language": "CSD Commands",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.536",
+    "endDate": "2026-02-05 17:38:56.543",
+    "status": "SUCCESS",
+    "outputs": [
+      "csd commands/prepro/app/app-transaction-type-db2/csd/CRDDEMOD.csd.prepro"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": []
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "COUSR03.CPY",
+  "relPath": "app/cpy-bms/COUSR03.CPY",
+  "nbLines": 152,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

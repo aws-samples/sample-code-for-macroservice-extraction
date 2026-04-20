@@ -1,0 +1,28 @@
+{
+  "name": "XTRNTYCAT.ddl",
+  "relPath": "app/app-transaction-type-db2/ddl/XTRNTYCAT.ddl",
+  "nbLines": 5,
+  "language": "SQL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:27.664",
+    "endDate": "2026-02-05 17:39:28.341",
+    "status": "SUCCESS",
+    "outputs": [
+      "database/indexes-drop/XTRNTYCAT.idx.sql",
+      "database/indexes/XTRNTYCAT.idx.sql",
+      "database/tablespaces-drop/XTRNTYCAT.tablespace.sql",
+      "database/tablespaces/XTRNTYCAT.tablespace.sql"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": []
+  }
+}

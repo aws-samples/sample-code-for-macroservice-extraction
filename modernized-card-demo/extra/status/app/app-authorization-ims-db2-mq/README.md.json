@@ -1,0 +1,59 @@
+{
+  "name": "README.md",
+  "relPath": "app/app-authorization-ims-db2-mq/README.md",
+  "nbLines": 358,
+  "language": "CSD Commands",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [
+      {
+        "parsingRule": "",
+        "lineNumber": 358,
+        "errorID": "BAERR-4010-0005",
+        "severity": "Minor",
+        "type": "Other error",
+        "subType": "",
+        "summary": "CSD command parsing error: Processing error",
+        "message": [
+          "CSD command parsing error: Processing error"
+        ],
+        "badLines": [
+          {
+            "lineNumber": "356",
+            "lineContent": "## License",
+            "isMainBadLine": false
+          },
+          {
+            "lineNumber": "357",
+            "lineContent": "",
+            "isMainBadLine": false
+          },
+          {
+            "lineNumber": "358",
+            "lineContent": "This project is released under the Apache 2.0 license as a community resource for mainframe modernization.",
+            "isMainBadLine": true
+          }
+        ],
+        "errorCause": [
+          "java.lang.RuntimeException: Unexpected while parsing name: ' '",
+          "    at com.netfective.bluage.parser.language.csd.parser.CSDCommandsFileParser.processAttribute(CSDCommandsFileParser.java:304)",
+          "    at com.netfective.bluage.parser.language.csd.parser.CSDCommandsFileParser.processAttributes(CSDCommandsFileParser.java:287)",
+          "    at com.netfective.bluage.parser.language.csd.parser.CSDCommandsFileParser.processObject(CSDCommandsFileParser.java:225)",
+          "    at com.netfective.bluage.parser.language.csd.parser.CSDCommandsFileParser.processLine(CSDCommandsFileParser.java:136)",
+          "    at com.netfective.bluage.parser.language.csd.parser.CSDCommandsFileParser.doParse(CSDCommandsFileParser.java:100)",
+          "    at com.netfective.bluage.parser.language.csd.commands.CSDCommandsParser.parse(CSDCommandsParser.java:78)",
+          "    at com.netfective.bluage.parser.language.provider.definition.parser.AbstractLanguageParser.parse(AbstractLanguageParser.java:38)",
+          "    at com.netfective.bluage.analyzer.assets.importer.analyzer.AbstractAnalyser.lambda$2(AbstractAnalyser.java:298)",
+          "    at com.netfective.bluage.analyzer.common.tools.JobBuilder$1.run(JobBuilder.java:43)"
+        ]
+      }
+    ],
+    "startDate": "2026-02-05 17:39:28.348",
+    "endDate": "2026-02-05 17:39:28.351",
+    "status": "ERROR",
+    "outputs": [],
+    "tags": [
+      "NO_PREPRO"
+    ]
+  }
+}

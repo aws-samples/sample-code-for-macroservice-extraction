@@ -1,0 +1,15 @@
+{
+  "name": ".gitkeep",
+  "relPath": "app/cpy-bms/.gitkeep",
+  "nbLines": 0,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

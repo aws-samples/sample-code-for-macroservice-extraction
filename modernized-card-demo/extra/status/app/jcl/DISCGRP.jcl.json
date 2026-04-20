@@ -1,0 +1,18 @@
+{
+  "name": "DISCGRP.jcl",
+  "relPath": "app/jcl/DISCGRP.jcl",
+  "nbLines": 65,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:29.143",
+    "endDate": "2026-02-05 17:39:29.274",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/jcl/DISCGRP.jcl.groovy",
+      "jcl/prepro/app/jcl/DISCGRP.jcl.prepro"
+    ],
+    "tags": []
+  }
+}

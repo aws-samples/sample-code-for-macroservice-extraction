@@ -1,0 +1,15 @@
+{
+  "name": "COSTM01.CPY",
+  "relPath": "app/cpy/COSTM01.CPY",
+  "nbLines": 38,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

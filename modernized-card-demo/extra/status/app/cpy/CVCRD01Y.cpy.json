@@ -1,0 +1,15 @@
+{
+  "name": "CVCRD01Y.cpy",
+  "relPath": "app/cpy/CVCRD01Y.cpy",
+  "nbLines": 46,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

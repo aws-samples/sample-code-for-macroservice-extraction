@@ -1,0 +1,28 @@
+{
+  "name": "TRANBKP.jcl",
+  "relPath": "app/jcl/TRANBKP.jcl",
+  "nbLines": 71,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:31.151",
+    "endDate": "2026-02-05 17:39:31.302",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/jcl/TRANBKP.jcl.groovy",
+      "jcl/prepro/app/jcl/TRANBKP.jcl.prepro"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.474",
+    "status": "SUCCESS",
+    "outputs": [],
+    "tags": []
+  }
+}

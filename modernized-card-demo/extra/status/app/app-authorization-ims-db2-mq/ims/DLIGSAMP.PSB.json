@@ -1,0 +1,17 @@
+{
+  "name": "DLIGSAMP.PSB",
+  "relPath": "app/app-authorization-ims-db2-mq/ims/DLIGSAMP.PSB",
+  "nbLines": 24,
+  "language": "IMS-PSB",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.027",
+    "endDate": "2026-02-05 17:38:56.108",
+    "status": "SUCCESS",
+    "outputs": [
+      "ims-psb/app/app-authorization-ims-db2-mq/ims/DLIGSAMP.yml"
+    ],
+    "tags": []
+  }
+}

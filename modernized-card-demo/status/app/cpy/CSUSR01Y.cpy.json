@@ -1,0 +1,23 @@
+{
+  "name": "CSUSR01Y.cpy",
+  "relPath": "app/cpy/CSUSR01Y.cpy",
+  "nbLines": 26,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": []
+  }
+}

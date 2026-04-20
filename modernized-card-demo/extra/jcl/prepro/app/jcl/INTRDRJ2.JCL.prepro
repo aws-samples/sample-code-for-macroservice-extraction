@@ -1,0 +1,14 @@
+//INTRDRJ2 JOB (COBOL),'KSSOMAS',CLASS=A,MSGCLASS=H,MSGLEVEL=(1,1),         REGION=5M,NOTIFY=&SYSUID
+<COMMENT>//*********************************************************************</COMMENT>
+<COMMENT>//****  THIS JOB IS TO CREATE PHYSICAL VSAM FILE FOR IMS DEMODB    ****</COMMENT>
+<COMMENT>//****  AND INDEX DEMODX                                           ****</COMMENT>
+<COMMENT>//*********************************************************************</COMMENT>
+//IDCAMS   EXEC PGM=IDCAMS,DYNAMNBR=200
+//SYSPRINT DD SYSOUT=*
+//IN DD DSN=AWS.M2.CARDEMO.FTP.TEST.BKUP,DISP=SHR
+//OUT DD DSN=AWS.M2.CARDEMO.FTP.TEST.BKUP.INTRDR,DISP=SHR
+//SYSIN    DD *
+<EXTRA>
+  REPRO IFILE(IN) OFILE(OUT)<END_JCL_LINE>
+</EXTRA>
+<COMMENT>//*</COMMENT>

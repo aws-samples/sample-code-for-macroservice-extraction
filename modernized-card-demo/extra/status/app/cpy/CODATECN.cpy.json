@@ -1,0 +1,15 @@
+{
+  "name": "CODATECN.cpy",
+  "relPath": "app/cpy/CODATECN.cpy",
+  "nbLines": 52,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

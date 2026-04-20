@@ -1,0 +1,23 @@
+{
+  "name": "DB2LTTYP.ctl",
+  "relPath": "app/app-transaction-type-db2/ctl/DB2LTTYP.ctl",
+  "nbLines": 24,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": []
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "COPAUS2C.cbl",
+  "relPath": "app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl",
+  "nbLines": 244,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.027",
+    "endDate": "2026-02-05 17:39:03.718",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl.ds",
+      "cobol/dsl/app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl.prepro",
+      "cobol/dsl/app/app-authorization-ims-db2-mq/cbl/COPAUS2C.cbl.stm"
+    ],
+    "tags": [
+      "HAS_CICS",
+      "HAS_SQL"
+    ]
+  }
+}

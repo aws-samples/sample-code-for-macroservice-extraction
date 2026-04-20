@@ -1,0 +1,17 @@
+{
+  "name": "COTRN01.bms",
+  "relPath": "app/bms/COTRN01.bms",
+  "nbLines": 273,
+  "language": "BMS",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:57.046",
+    "endDate": "2026-02-05 17:38:57.060",
+    "status": "SUCCESS",
+    "outputs": [
+      "bms/app/bms/COTRN01.bms.json"
+    ],
+    "tags": []
+  }
+}

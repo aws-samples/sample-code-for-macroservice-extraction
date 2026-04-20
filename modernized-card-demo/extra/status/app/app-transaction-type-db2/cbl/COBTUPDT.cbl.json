@@ -1,0 +1,21 @@
+{
+  "name": "COBTUPDT.cbl",
+  "relPath": "app/app-transaction-type-db2/cbl/COBTUPDT.cbl",
+  "nbLines": 237,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.512",
+    "endDate": "2026-02-05 17:39:01.436",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/app-transaction-type-db2/cbl/COBTUPDT.cbl.ds",
+      "cobol/dsl/app/app-transaction-type-db2/cbl/COBTUPDT.cbl.prepro",
+      "cobol/dsl/app/app-transaction-type-db2/cbl/COBTUPDT.cbl.stm"
+    ],
+    "tags": [
+      "HAS_SQL"
+    ]
+  }
+}

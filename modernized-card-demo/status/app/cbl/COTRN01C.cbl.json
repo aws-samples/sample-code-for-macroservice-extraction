@@ -1,0 +1,48 @@
+{
+  "name": "COTRN01C.cbl",
+  "relPath": "app/cbl/COTRN01C.cbl",
+  "nbLines": 330,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:16.122",
+    "endDate": "2026-02-05 17:39:26.869",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/cbl/COTRN01C.cbl.ds",
+      "cobol/dsl/app/cbl/COTRN01C.cbl.prepro",
+      "cobol/dsl/app/cbl/COTRN01C.cbl.stm"
+    ],
+    "tags": [
+      "HAS_CICS"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.532",
+    "status": "SUCCESS",
+    "outputs": [
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn01c/business/context/Cotrn01cConfiguration.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn01c/business/context/Cotrn01cContext.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn01c/business/model/CarddemoCommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn01c/business/model/CcdaCommonMessages.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn01c/business/model/CcdaScreenTitle.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn01c/business/model/Dfhaid.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn01c/business/model/Dfhbmsca.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn01c/business/model/Dfhcommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn01c/business/model/Dfheiblk.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn01c/business/model/Group1.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn01c/business/model/TranRecord.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn01c/business/model/WsDateTime.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrn01c/business/model/WsVariables.java",
+      "app-pom/app-service/src/main/java/com/company/app/cotrn01c/service/Cotrn01cProcess.java",
+      "app-pom/app-service/src/main/java/com/company/app/cotrn01c/service/impl/Cotrn01cProcessImpl.java",
+      "app-pom/app-service/src/main/java/com/company/app/program/Cotrn01c.java"
+    ],
+    "tags": []
+  }
+}

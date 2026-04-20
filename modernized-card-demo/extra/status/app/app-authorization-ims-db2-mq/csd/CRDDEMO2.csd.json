@@ -1,0 +1,17 @@
+{
+  "name": "CRDDEMO2.csd",
+  "relPath": "app/app-authorization-ims-db2-mq/csd/CRDDEMO2.csd",
+  "nbLines": 78,
+  "language": "CSD Commands",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.027",
+    "endDate": "2026-02-05 17:38:56.059",
+    "status": "SUCCESS",
+    "outputs": [
+      "csd commands/prepro/app/app-authorization-ims-db2-mq/csd/CRDDEMO2.csd.prepro"
+    ],
+    "tags": []
+  }
+}

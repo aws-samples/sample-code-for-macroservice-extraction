@@ -1,0 +1,48 @@
+{
+  "name": "PAUDBLOD.CBL",
+  "relPath": "app/app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL",
+  "nbLines": 369,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.027",
+    "endDate": "2026-02-05 17:39:02.834",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL.ds",
+      "cobol/dsl/app/app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL.prepro",
+      "cobol/dsl/app/app-authorization-ims-db2-mq/cbl/PAUDBLOD.CBL.stm"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.626",
+    "endDate": "2026-02-05 17:40:29.597",
+    "status": "SUCCESS",
+    "outputs": [
+      "app-pom/app-entities/src/main/java/com/company/app/paudblod/business/context/PaudblodConfiguration.java",
+      "app-pom/app-entities/src/main/java/com/company/app/paudblod/business/context/PaudblodContext.java",
+      "app-pom/app-entities/src/main/java/com/company/app/paudblod/business/model/ChildUnqualSsa.java",
+      "app-pom/app-entities/src/main/java/com/company/app/paudblod/business/model/FuncCodes.java",
+      "app-pom/app-entities/src/main/java/com/company/app/paudblod/business/model/Infile1.java",
+      "app-pom/app-entities/src/main/java/com/company/app/paudblod/business/model/Infile2.java",
+      "app-pom/app-entities/src/main/java/com/company/app/paudblod/business/model/IoPcbMask.java",
+      "app-pom/app-entities/src/main/java/com/company/app/paudblod/business/model/Pautbpcb.java",
+      "app-pom/app-entities/src/main/java/com/company/app/paudblod/business/model/PendingAuthDetails.java",
+      "app-pom/app-entities/src/main/java/com/company/app/paudblod/business/model/PendingAuthSummary.java",
+      "app-pom/app-entities/src/main/java/com/company/app/paudblod/business/model/PrmInfo.java",
+      "app-pom/app-entities/src/main/java/com/company/app/paudblod/business/model/RootQualSsa.java",
+      "app-pom/app-entities/src/main/java/com/company/app/paudblod/business/model/RootUnqualSsa.java",
+      "app-pom/app-entities/src/main/java/com/company/app/paudblod/business/model/WsImsVariables.java",
+      "app-pom/app-entities/src/main/java/com/company/app/paudblod/business/model/WsVariables.java",
+      "app-pom/app-service/src/main/java/com/company/app/paudblod/service/PaudblodProcess.java",
+      "app-pom/app-service/src/main/java/com/company/app/paudblod/service/impl/PaudblodProcessImpl.java",
+      "app-pom/app-service/src/main/java/com/company/app/program/Paudblod.java"
+    ],
+    "tags": []
+  }
+}

@@ -1,0 +1,8 @@
+!com.netfective.bluage.gapwalk.jhdb.metadata.DatabaseDefinition
+name: PADFLDBD
+accessMethod: BSAM
+accessType: GSAM
+dataSets: 
+- !com.netfective.bluage.gapwalk.jhdb.metadata.items.DataSet
+   name: PADFILIP
+   recordFormat: F

@@ -1,0 +1,252 @@
+options {
+	initDefaultByte : 0,
+	legacySystem : ZOS,
+	outDD : STDOUT,
+	dateFormatMode : ISO
+}
+
+working storage {
+	# *****************************************************************
+	#  Program     : COPAUS2C.CBL
+	#  Application : CardDemo - Authorization Module
+	#  Type        : CICS COBOL IMS DB2 Program
+	#  Function    : Mark Authorization Message Fraud
+	# *****************************************************************
+	#  Copyright Amazon.com, Inc. or its affiliates.
+	#  All Rights Reserved.
+	# 
+	#  Licensed under the Apache License, Version 2.0 (the "License").
+	#  You may not use this file except in compliance with the License.
+	#  You may obtain a copy of the License at
+	# 
+	#     http://www.apache.org/licenses/LICENSE-2.0
+	# 
+	#  Unless required by applicable law or agreed to in writing,
+	#  software distributed under the License is distributed on an
+	#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+	#  either express or implied. See the License for the specific
+	#  language governing permissions and limitations under the License
+	# *****************************************************************
+	WS-VARIABLES : {
+		WS-PGMNAME : alphanumeric(length : 8) default value "COPAUS2C",
+		WS-LENGTH : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false) default value 0,
+		union {
+			WS-AUTH-TIME : zoned(integerSize : 9, fractionalSize : 0),
+			WS-AUTH-TIME-AN : alphanumeric(length : 9)
+		},
+		WS-AUTH-TS : {
+			WS-AUTH-YY : alphanumeric(length : 2),
+			alphanumeric(length : 1) default value "-",
+			WS-AUTH-MM : alphanumeric(length : 2),
+			alphanumeric(length : 1) default value "-",
+			WS-AUTH-DD : alphanumeric(length : 2),
+			alphanumeric(length : 1) default value " ",
+			WS-AUTH-HH : alphanumeric(length : 2),
+			alphanumeric(length : 1) default value ".",
+			WS-AUTH-MI : alphanumeric(length : 2),
+			alphanumeric(length : 1) default value ".",
+			WS-AUTH-SS : alphanumeric(length : 2),
+			WS-AUTH-SSS : alphanumeric(length : 3),
+			alphanumeric(length : 3) default value "000"
+		},
+		WS-ERR-FLG : alphanumeric(length : 1) default value "N" {
+			ERR-FLG-ON : true if in { "Y" },
+			ERR-FLG-OF : true if in { "N" }
+		},
+		WS-SQLCODE : numericEdited(picture : "+9(06)"),
+		WS-SQLSTATE : numericEdited(picture : "+9(09)"),
+		WS-ABS-TIME : signed packed(integerSize : 15, fractionalSize : 0, isLeading : false, isSeparate : false) default value 0,
+		WS-CUR-DATE : alphanumeric(length : 8) default value " "
+	},
+	# COPY DFHBMSCA.
+	# /****************************************************
+	#  SQL INCLUDE FOR SQLCA                             *
+	# ****************************************************
+	# 
+	#     $Header: sqlca5.cob 14-oct-98.15:55:33 apopat Exp $
+	# 
+	# ****************************************************************
+	#                                                                *
+	#                S  Q  L  C  A                                   *
+	#   (This file in ANSI format.  Do NOT bse it).                  *
+	#                                                                *
+	#  MODIFIED                                                      *
+	#    losborne   03/09/94 - COMP-5 version of SQLCA.              *
+	#    Clare      12/06/84 - Ch SQLCA to not be an EXTERNAL.       *
+	# ****************************************************************
+	SQLCA : {
+		SQLCAID : alphanumeric(length : 8),
+		SQLCABC : signed binary(integerSize : 9, fractionalSize : 0, truncType : "BIN", isLeading : false, isSeparate : false),
+		SQLCODE : signed binary(integerSize : 9, fractionalSize : 0, truncType : "BIN", isLeading : false, isSeparate : false),
+		SQLERRM : {
+			SQLERRML : signed binary(integerSize : 4, fractionalSize : 0, truncType : "BIN", isLeading : false, isSeparate : false),
+			SQLERRMC : alphanumeric(length : 70)
+		},
+		SQLERRP : alphanumeric(length : 8),
+		SQLERRD : array[6] of signed binary(integerSize : 9, fractionalSize : 0, truncType : "BIN", isLeading : false, isSeparate : false),
+		SQLWARN : {
+			SQLWARN0 : alphanumeric(length : 1),
+			SQLWARN1 : alphanumeric(length : 1),
+			SQLWARN2 : alphanumeric(length : 1),
+			SQLWARN3 : alphanumeric(length : 1),
+			SQLWARN4 : alphanumeric(length : 1),
+			SQLWARN5 : alphanumeric(length : 1),
+			SQLWARN6 : alphanumeric(length : 1),
+			SQLWARN7 : alphanumeric(length : 1)
+		},
+		SQLEXT : {
+			SQLWARN8 : alphanumeric(length : 1),
+			SQLWARN9 : alphanumeric(length : 1),
+			SQLWARNA : alphanumeric(length : 1),
+			SQLSTATE : alphanumeric(length : 5)
+		}
+	},
+	# ****************************************************************
+	#  COBOL DECLARATION FOR TABLE AWSTSSC.AUTHFRDS                   *
+	# ****************************************************************
+	DCLAUTHFRDS : {
+		CARD-NUM : alphanumeric(length : 16),
+		AUTH-TS : alphanumeric(length : 26),
+		AUTH-TYPE : alphanumeric(length : 4),
+		CARD-EXPIRY-DATE : alphanumeric(length : 4),
+		MESSAGE-TYPE : alphanumeric(length : 6),
+		MESSAGE-SOURCE : alphanumeric(length : 6),
+		AUTH-ID-CODE : alphanumeric(length : 6),
+		AUTH-RESP-CODE : alphanumeric(length : 2),
+		AUTH-RESP-REASON : alphanumeric(length : 4),
+		PROCESSING-CODE : alphanumeric(length : 6),
+		TRANSACTION-AMT : signed packed(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+		APPROVED-AMT : signed packed(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+		MERCHANT-CATAGORY-CODE : alphanumeric(length : 4),
+		ACQR-COUNTRY-CODE : alphanumeric(length : 3),
+		POS-ENTRY-MODE : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		MERCHANT-ID : alphanumeric(length : 15),
+		MERCHANT-NAME : {
+			MERCHANT-NAME-LEN : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+			MERCHANT-NAME-TEXT : alphanumeric(length : 22)
+		},
+		MERCHANT-CITY : alphanumeric(length : 13),
+		MERCHANT-STATE : alphanumeric(length : 2),
+		MERCHANT-ZIP : alphanumeric(length : 9),
+		TRANSACTION-ID : alphanumeric(length : 15),
+		MATCH-STATUS : alphanumeric(length : 1),
+		AUTH-FRAUD : alphanumeric(length : 1),
+		FRAUD-RPT-DATE : alphanumeric(length : 10),
+		ACCT-ID : signed packed(integerSize : 11, fractionalSize : 0, isLeading : false, isSeparate : false),
+		CUST-ID : signed packed(integerSize : 9, fractionalSize : 0, isLeading : false, isSeparate : false)
+	}
+}
+
+linkage {
+	# ****************************************************************
+	#  THE NUMBER OF COLUMNS DESCRIBED BY THIS DECLARATION IS 26      *
+	# ****************************************************************
+	DFHEIBLK : {
+		EIBTIME : signed packed(integerSize : 7, fractionalSize : 0, isLeading : false, isSeparate : false),
+		EIBDATE : signed packed(integerSize : 7, fractionalSize : 0, isLeading : false, isSeparate : false),
+		EIBTRNID : alphanumeric(length : 4),
+		EIBTASKN : signed packed(integerSize : 7, fractionalSize : 0, isLeading : false, isSeparate : false),
+		EIBTRMID : alphanumeric(length : 4),
+		DFHEIGDI : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		EIBCPOSN : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		EIBCALEN : signed binary(integerSize : 4, fractionalSize : 0, truncType : "BIN", isLeading : false, isSeparate : false),
+		EIBAID : alphanumeric(length : 1),
+		EIBFN : alphanumeric(length : 2),
+		EIBRCODE : alphanumeric(length : 6),
+		EIBDS : alphanumeric(length : 8),
+		EIBREQID : alphanumeric(length : 8),
+		EIBRSRCE : alphanumeric(length : 8),
+		EIBSYNC : alphanumeric(length : 1),
+		EIBFREE : alphanumeric(length : 1),
+		EIBRECV : alphanumeric(length : 1),
+		EIBFIL : alphanumeric(length : 1),
+		EIBATT : alphanumeric(length : 1),
+		EIBEOC : alphanumeric(length : 1),
+		EIBFMH : alphanumeric(length : 1),
+		EIBCOMPL : alphanumeric(length : 1),
+		EIBSIG : alphanumeric(length : 1),
+		EIBCONF : alphanumeric(length : 1),
+		EIBERR : alphanumeric(length : 1),
+		EIBERRCD : alphanumeric(length : 4),
+		EIBSYNRB : alphanumeric(length : 1),
+		EIBNODAT : alphanumeric(length : 1),
+		EIBRESP : signed binary(integerSize : 8, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		EIBRESP2 : signed binary(integerSize : 8, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		EIBRLDBK : alphanumeric(length : 1)
+	},
+	DFHCOMMAREA : {
+		WS-ACCT-ID : zoned(integerSize : 11, fractionalSize : 0),
+		WS-CUST-ID : zoned(integerSize : 9, fractionalSize : 0),
+		WS-FRAUD-AUTH-RECORD : {
+			# ****************************************************************
+			#    IMS SEGMENT - PENDING AUTHORIZATION DETAILS
+			# ****************************************************************
+			#  Copyright Amazon.com, Inc. or its affiliates.
+			#  All Rights Reserved.
+			# 
+			#  Licensed under the Apache License, Version 2.0 (the "License").
+			#  You may not use this file except in compliance with the License.
+			#  You may obtain a copy of the License at
+			# 
+			#     http://www.apache.org/licenses/LICENSE-2.0
+			# 
+			#  Unless required by applicable law or agreed to in writing,
+			#  software distributed under the License is distributed on an
+			#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+			#  either express or implied. See the License for the specific
+			#  language governing permissions and limitations under the License
+			# ****************************************************************
+			PA-AUTHORIZATION-KEY : {
+				PA-AUTH-DATE-9C : signed packed(integerSize : 5, fractionalSize : 0, isLeading : false, isSeparate : false),
+				PA-AUTH-TIME-9C : signed packed(integerSize : 9, fractionalSize : 0, isLeading : false, isSeparate : false)
+			},
+			PA-AUTH-ORIG-DATE : alphanumeric(length : 6),
+			PA-AUTH-ORIG-TIME : alphanumeric(length : 6),
+			PA-CARD-NUM : alphanumeric(length : 16),
+			PA-AUTH-TYPE : alphanumeric(length : 4),
+			PA-CARD-EXPIRY-DATE : alphanumeric(length : 4),
+			PA-MESSAGE-TYPE : alphanumeric(length : 6),
+			PA-MESSAGE-SOURCE : alphanumeric(length : 6),
+			PA-AUTH-ID-CODE : alphanumeric(length : 6),
+			PA-AUTH-RESP-CODE : alphanumeric(length : 2) {
+				PA-AUTH-APPROVED : true if in { "00" }
+			},
+			PA-AUTH-RESP-REASON : alphanumeric(length : 4),
+			PA-PROCESSING-CODE : zoned(integerSize : 6, fractionalSize : 0),
+			PA-TRANSACTION-AMT : signed packed(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+			PA-APPROVED-AMT : signed packed(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+			PA-MERCHANT-CATAGORY-CODE : alphanumeric(length : 4),
+			PA-ACQR-COUNTRY-CODE : alphanumeric(length : 3),
+			PA-POS-ENTRY-MODE : zoned(integerSize : 2, fractionalSize : 0),
+			PA-MERCHANT-ID : alphanumeric(length : 15),
+			PA-MERCHANT-NAME : alphanumeric(length : 22),
+			PA-MERCHANT-CITY : alphanumeric(length : 13),
+			PA-MERCHANT-STATE : alphanumeric(length : 2),
+			PA-MERCHANT-ZIP : alphanumeric(length : 9),
+			PA-TRANSACTION-ID : alphanumeric(length : 15),
+			PA-MATCH-STATUS : alphanumeric(length : 1) {
+				PA-MATCH-PENDING : true if in { "P" },
+				PA-MATCH-AUTH-DECLINED : true if in { "D" },
+				PA-MATCH-PENDING-EXPIRED : true if in { "E" },
+				PA-MATCHED-WITH-TRAN : true if in { "M" }
+			},
+			PA-AUTH-FRAUD : alphanumeric(length : 1) {
+				PA-FRAUD-CONFIRMED : true if in { "F" },
+				PA-FRAUD-REMOVED : true if in { "R" }
+			},
+			PA-FRAUD-RPT-DATE : alphanumeric(length : 8),
+			alphanumeric(length : 17)
+		},
+		WS-FRAUD-STATUS-RECORD : {
+			WS-FRD-ACTION : alphanumeric(length : 1) {
+				WS-REPORT-FRAUD : true if in { "F" },
+				WS-REMOVE-FRAUD : true if in { "R" }
+			},
+			WS-FRD-UPDATE-STATUS : alphanumeric(length : 1) {
+				WS-FRD-UPDT-SUCCESS : true if in { "S" },
+				WS-FRD-UPDT-FAILED : true if in { "F" }
+			},
+			WS-FRD-ACT-MSG : alphanumeric(length : 50)
+		}
+	}
+}

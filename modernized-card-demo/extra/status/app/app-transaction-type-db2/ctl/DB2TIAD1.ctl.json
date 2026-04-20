@@ -1,0 +1,15 @@
+{
+  "name": "DB2TIAD1.ctl",
+  "relPath": "app/app-transaction-type-db2/ctl/DB2TIAD1.ctl",
+  "nbLines": 17,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

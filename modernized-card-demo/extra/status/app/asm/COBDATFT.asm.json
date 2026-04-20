@@ -1,0 +1,15 @@
+{
+  "name": "COBDATFT.asm",
+  "relPath": "app/asm/COBDATFT.asm",
+  "nbLines": 84,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

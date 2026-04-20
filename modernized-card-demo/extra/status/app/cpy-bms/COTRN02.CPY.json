@@ -1,0 +1,15 @@
+{
+  "name": "COTRN02.CPY",
+  "relPath": "app/cpy-bms/COTRN02.CPY",
+  "nbLines": 272,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

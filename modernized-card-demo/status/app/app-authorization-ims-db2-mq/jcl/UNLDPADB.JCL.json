@@ -1,0 +1,28 @@
+{
+  "name": "UNLDPADB.JCL",
+  "relPath": "app/app-authorization-ims-db2-mq/jcl/UNLDPADB.JCL",
+  "nbLines": 69,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.156",
+    "endDate": "2026-02-05 17:38:57.217",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/app-authorization-ims-db2-mq/jcl/UNLDPADB.JCL.groovy",
+      "jcl/prepro/app/app-authorization-ims-db2-mq/jcl/UNLDPADB.JCL.prepro"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.626",
+    "endDate": "2026-02-05 17:40:29.605",
+    "status": "SUCCESS",
+    "outputs": [],
+    "tags": []
+  }
+}

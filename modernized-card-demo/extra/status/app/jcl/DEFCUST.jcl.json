@@ -1,0 +1,18 @@
+{
+  "name": "DEFCUST.jcl",
+  "relPath": "app/jcl/DEFCUST.jcl",
+  "nbLines": 47,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:29.014",
+    "endDate": "2026-02-05 17:39:29.032",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/jcl/DEFCUST.jcl.groovy",
+      "jcl/prepro/app/jcl/DEFCUST.jcl.prepro"
+    ],
+    "tags": []
+  }
+}

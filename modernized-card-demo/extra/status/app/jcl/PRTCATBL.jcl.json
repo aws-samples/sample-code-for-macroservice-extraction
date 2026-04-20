@@ -1,0 +1,18 @@
+{
+  "name": "PRTCATBL.jcl",
+  "relPath": "app/jcl/PRTCATBL.jcl",
+  "nbLines": 66,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:30.544",
+    "endDate": "2026-02-05 17:39:30.727",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/jcl/PRTCATBL.jcl.groovy",
+      "jcl/prepro/app/jcl/PRTCATBL.jcl.prepro"
+    ],
+    "tags": []
+  }
+}

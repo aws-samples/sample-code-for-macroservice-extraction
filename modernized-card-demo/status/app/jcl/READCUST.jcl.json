@@ -1,0 +1,28 @@
+{
+  "name": "READCUST.jcl",
+  "relPath": "app/jcl/READCUST.jcl",
+  "nbLines": 30,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:30.984",
+    "endDate": "2026-02-05 17:39:31.108",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/jcl/READCUST.jcl.groovy",
+      "jcl/prepro/app/jcl/READCUST.jcl.prepro"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.480",
+    "status": "SUCCESS",
+    "outputs": [],
+    "tags": []
+  }
+}

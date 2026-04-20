@@ -1,0 +1,89 @@
+{
+  "data" : [ {
+    "index" : null,
+    "fileName" : "inputs/app/app-authorization-ims-db2-mq/README.md",
+    "language" : "CSD Commands",
+    "parsingRule" : "",
+    "lineNumber" : 358,
+    "errorID" : "BAERR-4010-0005",
+    "severity" : "MINOR",
+    "subtype" : "",
+    "type" : "Other error",
+    "summary" : "CSD command parsing error: Processing error",
+    "message" : [ "CSD command parsing error: Processing error" ],
+    "badLines" : [ {
+      "lineNumber" : "356",
+      "lineContent" : "## License",
+      "mainBadLine" : false
+    }, {
+      "lineNumber" : "357",
+      "lineContent" : "",
+      "mainBadLine" : false
+    }, {
+      "lineNumber" : "358",
+      "lineContent" : "This project is released under the Apache 2.0 license as a community resource for mainframe modernization.",
+      "mainBadLine" : true
+    } ],
+    "errorCause" : [ "java.lang.RuntimeException: Unexpected while parsing name: ' '", "    at com.netfective.bluage.parser.language.csd.parser.CSDCommandsFileParser.processAttribute(CSDCommandsFileParser.java:304)", "    at com.netfective.bluage.parser.language.csd.parser.CSDCommandsFileParser.processAttributes(CSDCommandsFileParser.java:287)", "    at com.netfective.bluage.parser.language.csd.parser.CSDCommandsFileParser.processObject(CSDCommandsFileParser.java:225)", "    at com.netfective.bluage.parser.language.csd.parser.CSDCommandsFileParser.processLine(CSDCommandsFileParser.java:136)", "    at com.netfective.bluage.parser.language.csd.parser.CSDCommandsFileParser.doParse(CSDCommandsFileParser.java:100)", "    at com.netfective.bluage.parser.language.csd.commands.CSDCommandsParser.parse(CSDCommandsParser.java:78)", "    at com.netfective.bluage.parser.language.provider.definition.parser.AbstractLanguageParser.parse(AbstractLanguageParser.java:38)", "    at com.netfective.bluage.analyzer.assets.importer.analyzer.AbstractAnalyser.lambda$2(AbstractAnalyser.java:298)", "    at com.netfective.bluage.analyzer.common.tools.JobBuilder$1.run(JobBuilder.java:43)" ]
+  }, {
+    "index" : null,
+    "fileName" : "inputs/app/app-transaction-type-db2/README.md",
+    "language" : "CSD Commands",
+    "parsingRule" : "",
+    "lineNumber" : 149,
+    "errorID" : "BAERR-4010-0005",
+    "severity" : "MINOR",
+    "subtype" : "",
+    "type" : "Other error",
+    "summary" : "CSD command parsing error: Processing error",
+    "message" : [ "CSD command parsing error: Processing error" ],
+    "badLines" : [ {
+      "lineNumber" : "147",
+      "lineContent" : "- DB2 subsystem",
+      "mainBadLine" : false
+    }, {
+      "lineNumber" : "148",
+      "lineContent" : "- CICS with DB2 support",
+      "mainBadLine" : false
+    }, {
+      "lineNumber" : "149",
+      "lineContent" : "",
+      "mainBadLine" : true
+    } ],
+    "errorCause" : [ "java.lang.RuntimeException: Unexpected while parsing name: ' '", "    at com.netfective.bluage.parser.language.csd.parser.CSDCommandsFileParser.processAttribute(CSDCommandsFileParser.java:304)", "    at com.netfective.bluage.parser.language.csd.parser.CSDCommandsFileParser.getNextAttributePost(CSDCommandsFileParser.java:351)", "    at com.netfective.bluage.parser.language.csd.parser.CSDCommandsFileParser.processAttributes(CSDCommandsFileParser.java:276)", "    at com.netfective.bluage.parser.language.csd.parser.CSDCommandsFileParser.processObject(CSDCommandsFileParser.java:225)", "    at com.netfective.bluage.parser.language.csd.parser.CSDCommandsFileParser.processLine(CSDCommandsFileParser.java:136)", "    at com.netfective.bluage.parser.language.csd.parser.CSDCommandsFileParser.doParse(CSDCommandsFileParser.java:100)", "    at com.netfective.bluage.parser.language.csd.commands.CSDCommandsParser.parse(CSDCommandsParser.java:78)", "    at com.netfective.bluage.parser.language.provider.definition.parser.AbstractLanguageParser.parse(AbstractLanguageParser.java:38)", "    at com.netfective.bluage.analyzer.assets.importer.analyzer.AbstractAnalyser.lambda$2(AbstractAnalyser.java:298)" ]
+  }, {
+    "index" : null,
+    "fileName" : "inputs/app/app-vsam-mq/README.md",
+    "language" : "CSD Commands",
+    "parsingRule" : "",
+    "lineNumber" : 53,
+    "errorID" : "BAERR-4010-0005",
+    "severity" : "MINOR",
+    "subtype" : "",
+    "type" : "Other error",
+    "summary" : "CSD command parsing error: Processing error",
+    "message" : [ "CSD command parsing error: Processing error" ],
+    "badLines" : [ {
+      "lineNumber" : "51",
+      "lineContent" : "   - Create the necessary MQ queues:",
+      "mainBadLine" : false
+    }, {
+      "lineNumber" : "52",
+      "lineContent" : "     ```",
+      "mainBadLine" : false
+    }, {
+      "lineNumber" : "53",
+      "lineContent" : "     DEFINE QLOCAL('CARDDEMO.REQUEST.QUEUE') REPLACE",
+      "mainBadLine" : true
+    }, {
+      "lineNumber" : "54",
+      "lineContent" : "     DEFINE QLOCAL('CARDDEMO.RESPONSE.QUEUE') REPLACE",
+      "mainBadLine" : false
+    }, {
+      "lineNumber" : "55",
+      "lineContent" : "     ```",
+      "mainBadLine" : false
+    } ],
+    "errorCause" : [ "java.lang.StringIndexOutOfBoundsException: Index 40 out of bounds for length 40", "    at java.base/jdk.internal.util.Preconditions$1.apply(Preconditions.java:55)", "    at java.base/jdk.internal.util.Preconditions$1.apply(Preconditions.java:52)", "    at java.base/jdk.internal.util.Preconditions$4.apply(Preconditions.java:213)", "    at java.base/jdk.internal.util.Preconditions$4.apply(Preconditions.java:210)", "    at java.base/jdk.internal.util.Preconditions.outOfBounds(Preconditions.java:98)", "    at java.base/jdk.internal.util.Preconditions.outOfBoundsCheckIndex(Preconditions.java:106)", "    at java.base/jdk.internal.util.Preconditions.checkIndex(Preconditions.java:302)", "    at java.base/java.lang.String.checkIndex(String.java:4832)", "    at java.base/java.lang.StringLatin1.charAt(StringLatin1.java:46)" ]
+  } ]
+}

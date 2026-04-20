@@ -1,0 +1,250 @@
+options {
+	initDefaultByte : 0,
+	legacySystem : ZOS,
+	outDD : STDOUT,
+	dateFormatMode : ISO
+}
+
+# *****************************************************************
+#  PROGRAM     : CBACT01C.CBL
+#  Application : CardDemo
+#  Type        : BATCH COBOL Program
+#  FUNCTION    : READ THE ACCOUNT FILE AND WRITE INTO FILES.
+# *****************************************************************
+#  Copyright Amazon.com, Inc. or its affiliates.
+#  All Rights Reserved.
+# 
+#  Licensed under the Apache License, Version 2.0 (the "License").
+#  You may not use this file except in compliance with the License.
+#  You may obtain a copy of the License at
+# 
+#     http://www.apache.org/licenses/LICENSE-2.0
+# 
+#  Unless required by applicable law or agreed to in writing,
+#  software distributed under the License is distributed on an
+#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+#  either express or implied. See the License for the specific
+#  language governing permissions and limitations under the License
+# *****************************************************************
+# 
+file ACCTFILE-FILE ACCTFILE
+	structure {
+		organization : indexed,
+		accessMode : sequential,
+		recordKey : FD-ACCT-ID,
+		fileStatus : ACCTFILE-STATUS
+	}
+	{
+		FD-ACCTFILE-REC : {
+			FD-ACCT-ID : zoned(integerSize : 11, fractionalSize : 0),
+			FD-ACCT-DATA : alphanumeric(length : 289)
+		}
+	}
+
+file OUT-FILE OUTFILE
+	structure {
+		organization : recordSequential,
+		accessMode : sequential,
+		fileStatus : OUTFILE-STATUS
+	}
+	{
+		OUT-ACCT-REC : {
+			OUT-ACCT-ID : zoned(integerSize : 11, fractionalSize : 0),
+			OUT-ACCT-ACTIVE-STATUS : alphanumeric(length : 1),
+			OUT-ACCT-CURR-BAL : signed zoned(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+			OUT-ACCT-CREDIT-LIMIT : signed zoned(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+			OUT-ACCT-CASH-CREDIT-LIMIT : signed zoned(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+			OUT-ACCT-OPEN-DATE : alphanumeric(length : 10),
+			OUT-ACCT-EXPIRAION-DATE : alphanumeric(length : 10),
+			OUT-ACCT-REISSUE-DATE : alphanumeric(length : 10),
+			OUT-ACCT-CURR-CYC-CREDIT : signed zoned(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+			OUT-ACCT-CURR-CYC-DEBIT : signed packed(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+			OUT-ACCT-GROUP-ID : alphanumeric(length : 10)
+		}
+	}
+
+# 
+file ARRY-FILE ARRYFILE
+	structure {
+		organization : recordSequential,
+		accessMode : sequential,
+		fileStatus : ARRYFILE-STATUS
+	}
+	{
+		ARR-ARRAY-REC : {
+			ARR-ACCT-ID : zoned(integerSize : 11, fractionalSize : 0),
+			ARR-ACCT-BAL : array[5] of {
+				ARR-ACCT-CURR-BAL : signed zoned(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+				ARR-ACCT-CURR-CYC-DEBIT : signed packed(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false)
+			},
+			ARR-FILLER : alphanumeric(length : 4)
+		}
+	}
+
+# 
+file VBRC-FILE VBRCFILE
+	structure {
+		organization : recordSequential,
+		accessMode : sequential,
+		fileStatus : VBRCFILE-STATUS,
+		minimumRecordSize : 10,
+		maximumRecordSize : 80,
+		dependingOnField : WS-RECD-LEN
+	}
+	{
+		VBR-REC : alphanumeric(length : 80)
+	}
+
+working storage {
+	# ***0************************************************************
+	# ****************************************************************
+	#     Data-structure for  account entity (RECLN 300)
+	# ****************************************************************
+	ACCOUNT-RECORD : {
+		ACCT-ID : zoned(integerSize : 11, fractionalSize : 0),
+		ACCT-ACTIVE-STATUS : alphanumeric(length : 1),
+		ACCT-CURR-BAL : signed zoned(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+		ACCT-CREDIT-LIMIT : signed zoned(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+		ACCT-CASH-CREDIT-LIMIT : signed zoned(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+		ACCT-OPEN-DATE : alphanumeric(length : 10),
+		ACCT-EXPIRAION-DATE : alphanumeric(length : 10),
+		ACCT-REISSUE-DATE : alphanumeric(length : 10),
+		ACCT-CURR-CYC-CREDIT : signed zoned(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+		ACCT-CURR-CYC-DEBIT : signed zoned(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+		ACCT-ADDR-ZIP : alphanumeric(length : 10),
+		ACCT-GROUP-ID : alphanumeric(length : 10),
+		alphanumeric(length : 178)
+	},
+	# 
+	#  Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:59 CDT
+	# 
+	# ****************************************************************
+	#  Copyright Amazon.com, Inc. or its affiliates.
+	#  All Rights Reserved.
+	# 
+	#  Licensed under the Apache License, Version 2.0 (the "License").
+	#  You may not use this file except in compliance with the License.
+	#  You may obtain a copy of the License at
+	# 
+	#     http://www.apache.org/licenses/LICENSE-2.0
+	# 
+	#  Unless required by applicable law or agreed to in writing,
+	#  software distributed under the License is distributed on an
+	#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+	#  either express or implied. See the License for the specific
+	#  language governing permissions and limitations under the License
+	# ****************************************************************
+	CODATECN-REC : {
+		CODATECN-IN-REC : {
+			CODATECN-TYPE : alphanumeric(length : 1) {
+				YYYYMMDD-IN : true if in { "1" },
+				YYYY-MM-DD-IN : true if in { "2" }
+			},
+			union {
+				CODATECN-INP-DATE : alphanumeric(length : 20),
+				CODATECN-1INP : {
+					CODATECN-1YYYY : alphanumeric(length : 4),
+					CODATECN-1MM : alphanumeric(length : 2),
+					CODATECN-1DD : alphanumeric(length : 2),
+					CODATECN-1FIL : alphanumeric(length : 12)
+				},
+				CODATECN-2INP : {
+					CODATECN-1O-YYYY : alphanumeric(length : 4),
+					CODATECN-1I-S1 : alphanumeric(length : 1),
+					CODATECN-1MM : alphanumeric(length : 2),
+					CODATECN-1I-S2 : alphanumeric(length : 1),
+					CODATECN-2YY : alphanumeric(length : 2),
+					CODATECN-2FIL : alphanumeric(length : 10)
+				}
+			}
+		},
+		CODATECN-OUT-REC : {
+			CODATECN-OUTTYPE : alphanumeric(length : 1) {
+				YYYY-MM-DD-OP : true if in { "1" },
+				YYYYMMDD-OP : true if in { "2" }
+			},
+			union {
+				CODATECN-0UT-DATE : alphanumeric(length : 20),
+				CODATECN-1OUT : {
+					CODATECN-1O-YYYY : alphanumeric(length : 4),
+					CODATECN-1O-S1 : alphanumeric(length : 1),
+					CODATECN-1O-MM : alphanumeric(length : 2),
+					CODATECN-1O-S2 : alphanumeric(length : 1),
+					CODATECN-1O-DD : alphanumeric(length : 2),
+					CODATECN-1OFIl : alphanumeric(length : 10)
+				},
+				CODATECN-2OUT : {
+					CODATECN-2O-YYYY : alphanumeric(length : 4),
+					CODATECN-2O-MM : alphanumeric(length : 2),
+					CODATECN-2O-DD : alphanumeric(length : 2),
+					CODATECN-2OFIl : alphanumeric(length : 12)
+				}
+			}
+		},
+		CODATECN-ERROR-MSG : alphanumeric(length : 38)
+	},
+	ACCTFILE-STATUS : {
+		ACCTFILE-STAT1 : alphanumeric(length : 1),
+		ACCTFILE-STAT2 : alphanumeric(length : 1)
+	},
+	OUTFILE-STATUS : {
+		OUTFILE-STAT1 : alphanumeric(length : 1),
+		OUTFILE-STAT2 : alphanumeric(length : 1)
+	},
+	ARRYFILE-STATUS : {
+		ARRYFILE-STAT1 : alphanumeric(length : 1),
+		ARRYFILE-STAT2 : alphanumeric(length : 1)
+	},
+	VBRCFILE-STATUS : {
+		VBRCFILE-STAT1 : alphanumeric(length : 1),
+		VBRCFILE-STAT2 : alphanumeric(length : 1)
+	},
+	IO-STATUS : {
+		IO-STAT1 : alphanumeric(length : 1),
+		IO-STAT2 : alphanumeric(length : 1)
+	},
+	GROUP1 : {
+		union {
+			TWO-BYTES-BINARY : binary(integerSize : 4, fractionalSize : 0, truncType : "STD"),
+			TWO-BYTES-ALPHA : {
+				TWO-BYTES-LEFT : alphanumeric(length : 1),
+				TWO-BYTES-RIGHT : alphanumeric(length : 1)
+			}
+		}
+	},
+	IO-STATUS-04 : {
+		IO-STATUS-0401 : zoned(integerSize : 1, fractionalSize : 0) default value 0,
+		IO-STATUS-0403 : zoned(integerSize : 3, fractionalSize : 0) default value 0
+	},
+	APPL-RESULT : signed binary(integerSize : 9, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false) {
+		APPL-AOK : true if in { 0 },
+		APPL-EOF : true if in { 16 }
+	},
+	END-OF-FILE : alphanumeric(length : 1) default value "N",
+	ABCODE : signed binary(integerSize : 9, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+	TIMING : signed binary(integerSize : 9, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+	WS-RECD-LEN : zoned(integerSize : 4, fractionalSize : 0),
+	VBRC-REC1 : {
+		VB1-ACCT-ID : zoned(integerSize : 11, fractionalSize : 0),
+		VB1-ACCT-ACTIVE-STATUS : alphanumeric(length : 1)
+	},
+	VBRC-REC2 : {
+		VB2-ACCT-ID : zoned(integerSize : 11, fractionalSize : 0),
+		VB2-ACCT-CURR-BAL : signed zoned(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+		VB2-ACCT-CREDIT-LIMIT : signed zoned(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+		VB2-ACCT-REISSUE-YYYY : alphanumeric(length : 4)
+	},
+	GROUP2 : {
+		union {
+			WS-ACCT-REISSUE-DATE : {
+				WS-ACCT-REISSUE-YYYY : alphanumeric(length : 4),
+				WS-FILLER-1 : alphanumeric(length : 1),
+				WS-ACCT-REISSUE-MM : alphanumeric(length : 2),
+				WS-FILLER-2 : alphanumeric(length : 1),
+				WS-ACCT-REISSUE-DD : alphanumeric(length : 2)
+			},
+			WS-REISSUE-DATE : alphanumeric(length : 10)
+		}
+	}
+}
+

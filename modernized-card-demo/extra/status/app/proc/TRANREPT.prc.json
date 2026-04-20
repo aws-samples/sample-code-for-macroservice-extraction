@@ -1,0 +1,18 @@
+{
+  "name": "TRANREPT.prc",
+  "relPath": "app/proc/TRANREPT.prc",
+  "nbLines": 82,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:32.025",
+    "endDate": "2026-02-05 17:39:32.688",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/proc/TRANREPT.prc.groovy",
+      "jcl/prepro/app/proc/TRANREPT.prc.prepro"
+    ],
+    "tags": []
+  }
+}

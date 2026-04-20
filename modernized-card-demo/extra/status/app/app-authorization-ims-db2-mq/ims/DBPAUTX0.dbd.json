@@ -1,0 +1,17 @@
+{
+  "name": "DBPAUTX0.dbd",
+  "relPath": "app/app-authorization-ims-db2-mq/ims/DBPAUTX0.dbd",
+  "nbLines": 34,
+  "language": "IMS-DBD",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.028",
+    "endDate": "2026-02-05 17:38:56.156",
+    "status": "SUCCESS",
+    "outputs": [
+      "ims-dbd/app/app-authorization-ims-db2-mq/ims/DBPAUTX0.dbd.yml"
+    ],
+    "tags": []
+  }
+}

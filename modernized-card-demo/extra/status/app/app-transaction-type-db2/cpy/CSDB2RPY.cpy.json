@@ -1,0 +1,15 @@
+{
+  "name": "CSDB2RPY.cpy",
+  "relPath": "app/app-transaction-type-db2/cpy/CSDB2RPY.cpy",
+  "nbLines": 89,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

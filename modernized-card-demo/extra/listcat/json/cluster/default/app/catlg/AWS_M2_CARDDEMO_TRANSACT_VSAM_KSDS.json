@@ -1,0 +1,22 @@
+{
+  "catalogId": "default",
+  "identifier": "AWS_M2_CARDDEMO_TRANSACT_VSAM_KSDS",
+  "isIndexed": true,
+  "isLinear": false,
+  "isRelative": false,
+  "isFixedLengthRecord": true,
+  "avgRecordSize": 350,
+  "maxRecordSize": 350,
+  "primaryKey": {
+    "offset": 0,
+    "length": 16,
+    "unique": true
+  },
+  "alternateKeys": [
+    {
+      "offset": 304,
+      "length": 26,
+      "unique": false
+    }
+  ]
+}

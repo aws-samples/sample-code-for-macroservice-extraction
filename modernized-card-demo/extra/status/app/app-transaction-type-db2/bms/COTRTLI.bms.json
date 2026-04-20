@@ -1,0 +1,17 @@
+{
+  "name": "COTRTLI.bms",
+  "relPath": "app/app-transaction-type-db2/bms/COTRTLI.bms",
+  "nbLines": 338,
+  "language": "BMS",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.180",
+    "endDate": "2026-02-05 17:38:56.507",
+    "status": "SUCCESS",
+    "outputs": [
+      "bms/app/app-transaction-type-db2/bms/COTRTLI.bms.json"
+    ],
+    "tags": []
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "DEFGDGD.jcl",
+  "relPath": "app/jcl/DEFGDGD.jcl",
+  "nbLines": 94,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:29.059",
+    "endDate": "2026-02-05 17:39:29.142",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/jcl/DEFGDGD.jcl.groovy",
+      "jcl/prepro/app/jcl/DEFGDGD.jcl.prepro"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.498",
+    "status": "SUCCESS",
+    "outputs": [],
+    "tags": []
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "DALYREJS.jcl",
+  "relPath": "app/jcl/DALYREJS.jcl",
+  "nbLines": 32,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:29.001",
+    "endDate": "2026-02-05 17:39:29.013",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/jcl/DALYREJS.jcl.groovy",
+      "jcl/prepro/app/jcl/DALYREJS.jcl.prepro"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.501",
+    "status": "SUCCESS",
+    "outputs": [],
+    "tags": []
+  }
+}

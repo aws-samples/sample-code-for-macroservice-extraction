@@ -1,0 +1,17 @@
+{
+  "name": "COCRDSL.bms",
+  "relPath": "app/bms/COCRDSL.bms",
+  "nbLines": 157,
+  "language": "BMS",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.988",
+    "endDate": "2026-02-05 17:38:56.999",
+    "status": "SUCCESS",
+    "outputs": [
+      "bms/app/bms/COCRDSL.bms.json"
+    ],
+    "tags": []
+  }
+}

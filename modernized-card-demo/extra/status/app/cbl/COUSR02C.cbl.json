@@ -1,0 +1,21 @@
+{
+  "name": "COUSR02C.cbl",
+  "relPath": "app/cbl/COUSR02C.cbl",
+  "nbLines": 414,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:25.346",
+    "endDate": "2026-02-05 17:39:34.011",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/cbl/COUSR02C.cbl.ds",
+      "cobol/dsl/app/cbl/COUSR02C.cbl.prepro",
+      "cobol/dsl/app/cbl/COUSR02C.cbl.stm"
+    ],
+    "tags": [
+      "HAS_CICS"
+    ]
+  }
+}

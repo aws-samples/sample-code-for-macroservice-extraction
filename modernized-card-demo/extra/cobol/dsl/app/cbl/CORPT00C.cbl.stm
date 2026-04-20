@@ -1,0 +1,383 @@
+Module Corpt00c (entry: mainPara)
+Source: ""
+ProgramId: "CORPT00C"
+
+
+Process mainPara()
+  comment("PROGRAM-ID.CORPT00C.", true)
+  comment(" AUTHOR.     AWS.", true)
+  comment("", true)
+  DataUtils::bind(DFHEIBLK, ArgUtils::get(0))
+  DataUtils::bind(DFHCOMMAREA, ArgUtils::get(1))
+  comment("*****************************************************************", false)
+  comment(" Program     : CORPT00C.CBL", false)
+  comment(" Application : CardDemo", false)
+  comment(" Type        : CICS COBOL Program", false)
+  comment(" Function    : Print Transaction reports by submitting batch", false)
+  comment("               job from online using extra partition TDQ.", false)
+  comment("*****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("*****************************************************************", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                     WORKING STORAGE SECTION", false)
+  comment("----------------------------------------------------------------*", false)
+  comment(" No background transparency", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                        LINKAGE SECTION", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                       PROCEDURE DIVISION", false)
+  comment("----------------------------------------------------------------*", false)
+  ERR-FLG-OFF = true
+  TRANSACT-NOT-EOF = true
+  SEND-ERASE-YES = true
+  DataUtils::setToBlank(WS-MESSAGE)
+  DataUtils::setToBlank(ERRMSGO)
+  if ((EIBCALEN == 0)) {
+    CDEMO-TO-PROGRAM = "COSGN00C"
+    callProcess returnToPrevScreen()
+  } else {
+    CARDDEMO-COMMAREA = DFHCOMMAREA[0:EIBCALEN]
+    if (!(CDEMO-PGM-REENTER)) {
+      CDEMO-PGM-REENTER = true
+      CORPT0AO = #LOW_VALUE
+      MONTHLYL = -1
+      callProcess sendTrnrptScreen()
+    } else {
+      callProcess receiveTrnrptScreen()
+      multif ((EIBAID == DFHENTER)) {
+        callProcess processEnterKey()
+      } else if ((EIBAID == DFHPF3)) {
+        CDEMO-TO-PROGRAM = "COMEN01C"
+        callProcess returnToPrevScreen()
+      } else {
+        WS-ERR-FLG = "Y"
+        MONTHLYL = -1
+        WS-MESSAGE = CCDA-MSG-INVALID-KEY
+        callProcess sendTrnrptScreen()
+      }
+    }
+  }
+  @ReturnBuilder.newInstance().withTransID(WS-TRANID).withCommarea(CARDDEMO-COMMAREA).execute().handleException()
+
+Process processEnterKey()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      PROCESS-ENTER-KEY", true)
+  comment("----------------------------------------------------------------*", true)
+  LoggerUtils::info("PROCESS ENTER KEY")
+  multif ((!(DataUtils::isBlank(MONTHLYI)) && !(DataUtils::isLowValue(MONTHLYI)))) {
+    WS-REPORT-NAME = "Monthly"
+    WS-CURDATE-DATA = DateHelper::getFormattedDate("yyyyMMddHHmmssSSZZZ")
+    WS-START-DATE-YYYY = WS-CURDATE-YEAR
+    WS-START-DATE-MM = WS-CURDATE-MONTH
+    WS-START-DATE-DD = "01"
+    PARM-START-DATE-1 = WS-START-DATE
+    PARM-START-DATE-2 = WS-START-DATE
+    WS-CURDATE-DAY = 1
+    WS-CURDATE-MONTH = (WS-CURDATE-MONTH + 1)
+    if ((WS-CURDATE-MONTH > 12)) {
+      WS-CURDATE-YEAR = (WS-CURDATE-YEAR + 1)
+      WS-CURDATE-MONTH = 1
+    }
+    WS-CURDATE-N = DateHelper::dateOfInteger((DateHelper::integerOfDate(WS-CURDATE-N) - 1))
+    WS-END-DATE-YYYY = WS-CURDATE-YEAR
+    WS-END-DATE-MM = WS-CURDATE-MONTH
+    WS-END-DATE-DD = WS-CURDATE-DAY
+    PARM-END-DATE-1 = WS-END-DATE
+    PARM-END-DATE-2 = WS-END-DATE
+    callProcess submitJobToIntrdr()
+  } else if ((!(DataUtils::isBlank(YEARLYI)) && !(DataUtils::isLowValue(YEARLYI)))) {
+    WS-REPORT-NAME = "Yearly"
+    WS-CURDATE-DATA = DateHelper::getFormattedDate("yyyyMMddHHmmssSSZZZ")
+    WS-START-DATE-YYYY = WS-CURDATE-YEAR
+    WS-END-DATE-YYYY = WS-CURDATE-YEAR
+    WS-START-DATE-MM = "01"
+    WS-START-DATE-DD = "01"
+    PARM-START-DATE-1 = WS-START-DATE
+    PARM-START-DATE-2 = WS-START-DATE
+    WS-END-DATE-MM = "12"
+    WS-END-DATE-DD = "31"
+    PARM-END-DATE-1 = WS-END-DATE
+    PARM-END-DATE-2 = WS-END-DATE
+    callProcess submitJobToIntrdr()
+  } else if ((!(DataUtils::isBlank(CUSTOMI)) && !(DataUtils::isLowValue(CUSTOMI)))) {
+    multif ((DataUtils::isBlank(SDTMMI) || DataUtils::isLowValue(SDTMMI))) {
+      WS-MESSAGE = "Start Date - Month can NOT be empty..."
+      WS-ERR-FLG = "Y"
+      SDTMML = -1
+      callProcess sendTrnrptScreen()
+    } else if ((DataUtils::isBlank(SDTDDI) || DataUtils::isLowValue(SDTDDI))) {
+      WS-MESSAGE = "Start Date - Day can NOT be empty..."
+      WS-ERR-FLG = "Y"
+      SDTDDL = -1
+      callProcess sendTrnrptScreen()
+    } else if ((DataUtils::isBlank(SDTYYYYI) || DataUtils::isLowValue(SDTYYYYI))) {
+      WS-MESSAGE = "Start Date - Year can NOT be empty..."
+      WS-ERR-FLG = "Y"
+      SDTYYYYL = -1
+      callProcess sendTrnrptScreen()
+    } else if ((DataUtils::isBlank(EDTMMI) || DataUtils::isLowValue(EDTMMI))) {
+      WS-MESSAGE = "End Date - Month can NOT be empty..."
+      WS-ERR-FLG = "Y"
+      EDTMML = -1
+      callProcess sendTrnrptScreen()
+    } else if ((DataUtils::isBlank(EDTDDI) || DataUtils::isLowValue(EDTDDI))) {
+      WS-MESSAGE = "End Date - Day can NOT be empty..."
+      WS-ERR-FLG = "Y"
+      EDTDDL = -1
+      callProcess sendTrnrptScreen()
+    } else if ((DataUtils::isBlank(EDTYYYYI) || DataUtils::isLowValue(EDTYYYYI))) {
+      WS-MESSAGE = "End Date - Year can NOT be empty..."
+      WS-ERR-FLG = "Y"
+      EDTYYYYL = -1
+      callProcess sendTrnrptScreen()
+    } else {
+      comment("Do nothing", false)
+    }
+    WS-NUM-99 = NumberUtils::convert(SDTMMI)
+    SDTMMI = WS-NUM-99
+    WS-NUM-99 = NumberUtils::convert(SDTDDI)
+    SDTDDI = WS-NUM-99
+    WS-NUM-9999 = NumberUtils::convert(SDTYYYYI)
+    SDTYYYYI = WS-NUM-9999
+    WS-NUM-99 = NumberUtils::convert(EDTMMI)
+    EDTMMI = WS-NUM-99
+    WS-NUM-99 = NumberUtils::convert(EDTDDI)
+    EDTDDI = WS-NUM-99
+    WS-NUM-9999 = NumberUtils::convert(EDTYYYYI)
+    EDTYYYYI = WS-NUM-9999
+    if ((!(DataUtils::isNumeric(SDTMMI)) || (SDTMMI > "12"))) {
+      WS-MESSAGE = "Start Date - Not a valid Month..."
+      WS-ERR-FLG = "Y"
+      SDTMML = -1
+      callProcess sendTrnrptScreen()
+    }
+    if ((!(DataUtils::isNumeric(SDTDDI)) || (SDTDDI > "31"))) {
+      WS-MESSAGE = "Start Date - Not a valid Day..."
+      WS-ERR-FLG = "Y"
+      SDTDDL = -1
+      callProcess sendTrnrptScreen()
+    }
+    if (!(DataUtils::isNumeric(SDTYYYYI))) {
+      WS-MESSAGE = "Start Date - Not a valid Year..."
+      WS-ERR-FLG = "Y"
+      SDTYYYYL = -1
+      callProcess sendTrnrptScreen()
+    }
+    if ((!(DataUtils::isNumeric(EDTMMI)) || (EDTMMI > "12"))) {
+      WS-MESSAGE = "End Date - Not a valid Month..."
+      WS-ERR-FLG = "Y"
+      EDTMML = -1
+      callProcess sendTrnrptScreen()
+    }
+    if ((!(DataUtils::isNumeric(EDTDDI)) || (EDTDDI > "31"))) {
+      WS-MESSAGE = "End Date - Not a valid Day..."
+      WS-ERR-FLG = "Y"
+      EDTDDL = -1
+      callProcess sendTrnrptScreen()
+    }
+    if (!(DataUtils::isNumeric(EDTYYYYI))) {
+      WS-MESSAGE = "End Date - Not a valid Year..."
+      WS-ERR-FLG = "Y"
+      EDTYYYYL = -1
+      callProcess sendTrnrptScreen()
+    }
+    DataUtils::setValue(SDTYYYYI, WS-START-DATE-YYYY)
+    DataUtils::setValue(SDTMMI, WS-START-DATE-MM)
+    DataUtils::setValue(SDTDDI, WS-START-DATE-DD)
+    DataUtils::setValue(EDTYYYYI, WS-END-DATE-YYYY)
+    DataUtils::setValue(EDTMMI, WS-END-DATE-MM)
+    DataUtils::setValue(EDTDDI, WS-END-DATE-DD)
+    CSUTLDTC-DATE = WS-START-DATE
+    DataUtils::setValue(WS-DATE-FORMAT, CSUTLDTC-DATE-FORMAT)
+    DataUtils::setToBlank(CSUTLDTC-RESULT)
+    @CallBuilder.newInstance().byReference(CSUTLDTC-DATE).byReference(CSUTLDTC-DATE-FORMAT).byReference(CSUTLDTC-RESULT).call("CSUTLDTC")
+    if ((CSUTLDTC-RESULT-SEV-CD == "0000")) {
+      comment("Do nothing", false)
+    } else {
+      if ((CSUTLDTC-RESULT-MSG-NUM != "2513")) {
+        WS-MESSAGE = "Start Date - Not a valid date..."
+        WS-ERR-FLG = "Y"
+        SDTMML = -1
+        callProcess sendTrnrptScreen()
+      }
+    }
+    CSUTLDTC-DATE = WS-END-DATE
+    DataUtils::setValue(WS-DATE-FORMAT, CSUTLDTC-DATE-FORMAT)
+    DataUtils::setToBlank(CSUTLDTC-RESULT)
+    @CallBuilder.newInstance().byReference(CSUTLDTC-DATE).byReference(CSUTLDTC-DATE-FORMAT).byReference(CSUTLDTC-RESULT).call("CSUTLDTC")
+    if ((CSUTLDTC-RESULT-SEV-CD == "0000")) {
+      comment("Do nothing", false)
+    } else {
+      if ((CSUTLDTC-RESULT-MSG-NUM != "2513")) {
+        WS-MESSAGE = "End Date - Not a valid date..."
+        WS-ERR-FLG = "Y"
+        EDTMML = -1
+        callProcess sendTrnrptScreen()
+      }
+    }
+    PARM-START-DATE-1 = WS-START-DATE
+    PARM-START-DATE-2 = WS-START-DATE
+    PARM-END-DATE-1 = WS-END-DATE
+    PARM-END-DATE-2 = WS-END-DATE
+    WS-REPORT-NAME = "Custom"
+    if (!(ERR-FLG-ON)) {
+      callProcess submitJobToIntrdr()
+    }
+  } else {
+    WS-MESSAGE = "Select a report type to print report..."
+    WS-ERR-FLG = "Y"
+    MONTHLYL = -1
+    callProcess sendTrnrptScreen()
+  }
+  if (!(ERR-FLG-ON)) {
+    callProcess initializeAllFields()
+    DataUtils::setValue(DFHGREEN, ERRMSGC)
+    @StringConcatenationBuilder.newInstance(WS-MESSAGE).addDelimitedByLiteral(WS-REPORT-NAME, " ").addDelimitedBySize(" report submitted for printing ...").end()
+    MONTHLYL = -1
+    callProcess sendTrnrptScreen()
+  }
+
+Process submitJobToIntrdr()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      SUBMIT-JOB-TO-INTRDR", true)
+  comment("----------------------------------------------------------------*", true)
+  if ((DataUtils::isBlank(CONFIRMI) || DataUtils::isLowValue(CONFIRMI))) {
+    @StringConcatenationBuilder.newInstance(WS-MESSAGE).addDelimitedBySize("Please confirm to print the ").addDelimitedByLiteral(WS-REPORT-NAME, " ").addDelimitedBySize(" report...").end()
+    WS-ERR-FLG = "Y"
+    CONFIRML = -1
+    callProcess sendTrnrptScreen()
+  }
+  if (!(ERR-FLG-ON)) {
+    multif (((CONFIRMI == "Y") || (CONFIRMI == "y"))) {
+      comment("Do nothing", false)
+    } else if (((CONFIRMI == "N") || (CONFIRMI == "n"))) {
+      callProcess initializeAllFields()
+      WS-ERR-FLG = "Y"
+      callProcess sendTrnrptScreen()
+    } else {
+      @StringConcatenationBuilder.newInstance(WS-MESSAGE).addDelimitedBySize("\"").addDelimitedByLiteral(CONFIRMI, " ").addDelimitedBySize("\" is not a valid value to confirm...").end()
+      WS-ERR-FLG = "Y"
+      CONFIRML = -1
+      callProcess sendTrnrptScreen()
+    }
+    END-LOOP-NO = true
+    WS-IDX = 1
+    while (!((((WS-IDX > 1000) || END-LOOP-YES) || ERR-FLG-ON))) {
+      JCL-RECORD = JOB-DATA.JOB-DATA-2.JOB-LINES[DataUtils::minusOne(WS-IDX)]
+      if (((JCL-RECORD == "/*EOF") || (DataUtils::isBlank(JCL-RECORD) || DataUtils::isLowValue(JCL-RECORD)))) {
+        END-LOOP-YES = true
+      }
+      callProcess wirteJobsubTdq()
+      WS-IDX = DataUtils::plusOne(WS-IDX)
+    }
+  }
+
+Process wirteJobsubTdq()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      WIRTE-JOBSUB-TDQ", true)
+  comment("----------------------------------------------------------------*", true)
+  @JicsTDQueueBuilder.newInstance("JOBS").writeQ().from(JCL-RECORD).length(DataUtils::sizeOf(JCL-RECORD)).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("RESP:", WS-RESP-CD, "REAS:", WS-REAS-CD)
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Unable to Write TDQ (JOBS)..."
+    MONTHLYL = -1
+    callProcess sendTrnrptScreen()
+  }
+
+Process returnToPrevScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      RETURN-TO-PREV-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  if ((DataUtils::isLowValue(CDEMO-TO-PROGRAM) || DataUtils::isBlank(CDEMO-TO-PROGRAM))) {
+    CDEMO-TO-PROGRAM = "COSGN00C"
+  }
+  DataUtils::setValue(WS-TRANID, CDEMO-FROM-TRANID)
+  DataUtils::setValue(WS-PGMNAME, CDEMO-FROM-PROGRAM)
+  DataUtils::setToZeroes(CDEMO-PGM-CONTEXT)
+  @XCTLBuilder.newInstance().withProgram(CDEMO-TO-PROGRAM).withNonParentCommarea(CARDDEMO-COMMAREA).execute().handleException()
+
+Process sendTrnrptScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      SEND-TRNRPT-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  callProcess populateHeaderInfo()
+  ERRMSGO = WS-MESSAGE
+  if (SEND-ERASE-YES) {
+    @SendMapBuilder.newInstance().withMap("CORPT0A").withMapset("CORPT00").withData(CORPT0AO).withErase().withCursor().execute().handleException()
+  } else {
+    @SendMapBuilder.newInstance().withMap("CORPT0A").withMapset("CORPT00").withData(CORPT0AO).withCursor().execute().handleException()
+  }
+  callProcess returnToCics()
+
+Process returnToCics()
+  comment("----------------------------------------------------------------*", true)
+  comment("                         RETURN-TO-CICS", true)
+  comment("----------------------------------------------------------------*", true)
+  @ReturnBuilder.newInstance().withTransID(WS-TRANID).withCommarea(CARDDEMO-COMMAREA).execute().handleException()
+
+Process receiveTrnrptScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      RECEIVE-TRNRPT-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  @ReceiveMapBuilder.newInstance().withMap("CORPT0A").withMapset("CORPT00").into(CORPT0AI).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+
+Process populateHeaderInfo()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      POPULATE-HEADER-INFO", true)
+  comment("----------------------------------------------------------------*", true)
+  WS-CURDATE-DATA = DateHelper::getFormattedDate("yyyyMMddHHmmssSSZZZ")
+  DataUtils::setValue(CCDA-TITLE01, TITLE01O)
+  DataUtils::setValue(CCDA-TITLE02, TITLE02O)
+  DataUtils::setValue(WS-TRANID, TRNNAMEO)
+  DataUtils::setValue(WS-PGMNAME, PGMNAMEO)
+  WS-CURDATE-MM = WS-CURDATE-MONTH
+  WS-CURDATE-DD = WS-CURDATE-DAY
+  WS-CURDATE-YY = WS-DATE-TIME.WS-CURDATE-DATA.WS-CURDATE.WS-CURDATE-YEAR[2:2]
+  CURDATEO = WS-CURDATE-MM-DD-YY
+  WS-CURTIME-HH = WS-CURTIME-HOURS
+  WS-CURTIME-MM = WS-CURTIME-MINUTE
+  WS-CURTIME-SS = WS-CURTIME-SECOND
+  CURTIMEO = WS-CURTIME-HH-MM-SS
+
+Process initializeAllFields()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      INITIALIZE-ALL-FIELDS", true)
+  comment("----------------------------------------------------------------*", true)
+  MONTHLYL = -1
+  DataUtils::initialize(MONTHLYI)
+  DataUtils::initialize(YEARLYI)
+  DataUtils::initialize(CUSTOMI)
+  DataUtils::initialize(SDTMMI)
+  DataUtils::initialize(SDTDDI)
+  DataUtils::initialize(SDTYYYYI)
+  DataUtils::initialize(EDTMMI)
+  DataUtils::initialize(EDTDDI)
+  DataUtils::initialize(EDTYYYYI)
+  DataUtils::initialize(CONFIRMI)
+  DataUtils::initialize(WS-MESSAGE)
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:12:33 CDT", false)

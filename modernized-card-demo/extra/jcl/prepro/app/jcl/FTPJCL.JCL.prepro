@@ -1,0 +1,43 @@
+//FTPJCLS  JOB 'FTP JCL',CLASS=A,MSGCLASS=H,MSGLEVEL=(1,1),             REGION=0M,NOTIFY=&SYSUID,TIME=1440
+<COMMENT>//*</COMMENT>
+<COMMENT>//*</COMMENT>
+<COMMENT>//******************************************************************</COMMENT>
+<COMMENT>//* Copyright Amazon.com, Inc. or its affiliates.</COMMENT>
+<COMMENT>//* All Rights Reserved.</COMMENT>
+<COMMENT>//*</COMMENT>
+<COMMENT>//* Licensed under the Apache License, Version 2.0 (the "License").</COMMENT>
+<COMMENT>//* You may not use this file except in compliance with the License.</COMMENT>
+<COMMENT>//* You may obtain a copy of the License at</COMMENT>
+<COMMENT>//*</COMMENT>
+<COMMENT>//*    http://www.apache.org/licenses/LICENSE-2.0</COMMENT>
+<COMMENT>//*</COMMENT>
+<COMMENT>//* Unless required by applicable law or agreed to in writing,</COMMENT>
+<COMMENT>//* software distributed under the License is distributed on an</COMMENT>
+<COMMENT>//* "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,</COMMENT>
+<COMMENT>//* either express or implied. See the License for the specific</COMMENT>
+<COMMENT>//* language governing permissions and limitations under the License</COMMENT>
+<COMMENT>//******************************************************************</COMMENT>
+<COMMENT>//*********************************************************************</COMMENT>
+<COMMENT>//* FTP JOB TO RECEIVE A FILE</COMMENT>
+<COMMENT>//* MY.FTP.SERVER.COM IS THE FTP SERVER NAME(SUBJECT TO CHANGE FOR SITE)</COMMENT>
+<COMMENT>//* USER ID - EITHER SCHEDULER ID OR TSO USER ID</COMMENT>
+<COMMENT>//* PASSWORD OF THE USER</COMMENT>
+<COMMENT>//* FOLDER TO FTP THE MAINFRAME FILE</COMMENT>
+<COMMENT>//* PUT COMMAND FOR SENDING MAINFRAME FILE TO TXT</COMMENT>
+<COMMENT>//* CHANGE THE PUT COMMAND TO GET TO RECEIVE FILE INTO MAINFRAME</COMMENT>
+<COMMENT>//*********************************************************************</COMMENT>
+//STEP1 EXEC PGM=FTP,REGION=2048K
+<COMMENT>//*          PARM='10.81.148.4 (EXIT TIMEOUT 20'</COMMENT>
+//SYSIN DD *
+<EXTRA>
+ 172.31.21.124<END_JCL_LINE>
+ carddemousr<END_JCL_LINE>
+ ftpdemo1<END_JCL_LINE>
+ ASCII<END_JCL_LINE>
+ pwd<END_JCL_LINE>
+ dir<END_JCL_LINE>
+ cd /ftpfolder<END_JCL_LINE>
+ PUT 'AWS.M2.CARDEMO.FTP.TEST' welcome.txt<END_JCL_LINE>
+ QUIT<END_JCL_LINE>
+</EXTRA>
+<COMMENT>//*</COMMENT>

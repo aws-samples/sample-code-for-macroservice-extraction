@@ -1,0 +1,15 @@
+{
+  "name": "REPROCT.ctl",
+  "relPath": "app/ctl/REPROCT.ctl",
+  "nbLines": 15,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

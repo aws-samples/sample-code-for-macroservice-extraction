@@ -1,0 +1,233 @@
+Module Cotrn01c (entry: mainPara)
+Source: ""
+ProgramId: "COTRN01C"
+
+
+Process mainPara()
+  comment("PROGRAM-ID.COTRN01C.", true)
+  comment(" AUTHOR.     AWS.", true)
+  comment("", true)
+  DataUtils::bind(DFHEIBLK, ArgUtils::get(0))
+  DataUtils::bind(DFHCOMMAREA, ArgUtils::get(1))
+  comment("*****************************************************************", false)
+  comment(" Program     : COTRN01C.CBL", false)
+  comment(" Application : CardDemo", false)
+  comment(" Type        : CICS COBOL Program", false)
+  comment(" Function    : View a Transaction from TRANSACT file", false)
+  comment("*****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("*****************************************************************", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                     WORKING STORAGE SECTION", false)
+  comment("----------------------------------------------------------------*", false)
+  comment(" No background transparency", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                        LINKAGE SECTION", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                       PROCEDURE DIVISION", false)
+  comment("----------------------------------------------------------------*", false)
+  ERR-FLG-OFF = true
+  USR-MODIFIED-NO = true
+  DataUtils::setToBlank(WS-MESSAGE)
+  DataUtils::setToBlank(ERRMSGO)
+  if ((EIBCALEN == 0)) {
+    CDEMO-TO-PROGRAM = "COSGN00C"
+    callProcess returnToPrevScreen()
+  } else {
+    CARDDEMO-COMMAREA = DFHCOMMAREA[0:EIBCALEN]
+    if (!(CDEMO-PGM-REENTER)) {
+      CDEMO-PGM-REENTER = true
+      COTRN1AO = #LOW_VALUE
+      TRNIDINL = -1
+      if ((!(DataUtils::isBlank(CDEMO-CT01-TRN-SELECTED)) && !(DataUtils::isLowValue(CDEMO-CT01-TRN-SELECTED)))) {
+        DataUtils::setValue(CDEMO-CT01-TRN-SELECTED, TRNIDINI)
+        callProcess processEnterKey()
+      }
+      callProcess sendTrnviewScreen()
+    } else {
+      callProcess receiveTrnviewScreen()
+      multif ((EIBAID == DFHENTER)) {
+        callProcess processEnterKey()
+      } else if ((EIBAID == DFHPF3)) {
+        if ((DataUtils::isBlank(CDEMO-FROM-PROGRAM) || DataUtils::isLowValue(CDEMO-FROM-PROGRAM))) {
+          CDEMO-TO-PROGRAM = "COMEN01C"
+        } else {
+          DataUtils::setValue(CDEMO-FROM-PROGRAM, CDEMO-TO-PROGRAM)
+        }
+        callProcess returnToPrevScreen()
+      } else if ((EIBAID == DFHPF4)) {
+        callProcess clearCurrentScreen()
+      } else if ((EIBAID == DFHPF5)) {
+        CDEMO-TO-PROGRAM = "COTRN00C"
+        callProcess returnToPrevScreen()
+      } else {
+        WS-ERR-FLG = "Y"
+        WS-MESSAGE = CCDA-MSG-INVALID-KEY
+        callProcess sendTrnviewScreen()
+      }
+    }
+  }
+  @ReturnBuilder.newInstance().withTransID(WS-TRANID).withCommarea(CARDDEMO-COMMAREA).execute().handleException()
+
+Process processEnterKey()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      PROCESS-ENTER-KEY", true)
+  comment("----------------------------------------------------------------*", true)
+  multif ((DataUtils::isBlank(TRNIDINI) || DataUtils::isLowValue(TRNIDINI))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Tran ID can NOT be empty..."
+    TRNIDINL = -1
+    callProcess sendTrnviewScreen()
+  } else {
+    TRNIDINL = -1
+    comment("Do nothing", false)
+  }
+  if (!(ERR-FLG-ON)) {
+    DataUtils::setToBlank(TRNIDI)
+    DataUtils::setToBlank(CARDNUMI)
+    DataUtils::setToBlank(TTYPCDI)
+    DataUtils::setToBlank(TCATCDI)
+    DataUtils::setToBlank(TRNSRCI)
+    DataUtils::setToBlank(TRNAMTI)
+    DataUtils::setToBlank(TDESCI)
+    DataUtils::setToBlank(TORIGDTI)
+    DataUtils::setToBlank(TPROCDTI)
+    DataUtils::setToBlank(MIDI)
+    DataUtils::setToBlank(MNAMEI)
+    DataUtils::setToBlank(MCITYI)
+    DataUtils::setToBlank(MZIPI)
+    DataUtils::setValue(TRNIDINI, TRAN-ID)
+    callProcess readTransactFile()
+  }
+  if (!(ERR-FLG-ON)) {
+    WS-TRAN-AMT = TRAN-AMT
+    DataUtils::setValue(TRAN-ID, TRNIDI)
+    DataUtils::setValue(TRAN-CARD-NUM, CARDNUMI)
+    DataUtils::setValue(TRAN-TYPE-CD, TTYPCDI)
+    TCATCDI = TRAN-CAT-CD
+    DataUtils::setValue(TRAN-SOURCE, TRNSRCI)
+    TRNAMTI = WS-TRAN-AMT
+    TDESCI = TRAN-DESC
+    TORIGDTI = TRAN-ORIG-TS
+    TPROCDTI = TRAN-PROC-TS
+    MIDI = TRAN-MERCHANT-ID
+    MNAMEI = TRAN-MERCHANT-NAME
+    MCITYI = TRAN-MERCHANT-CITY
+    DataUtils::setValue(TRAN-MERCHANT-ZIP, MZIPI)
+    callProcess sendTrnviewScreen()
+  }
+
+Process returnToPrevScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      RETURN-TO-PREV-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  if ((DataUtils::isLowValue(CDEMO-TO-PROGRAM) || DataUtils::isBlank(CDEMO-TO-PROGRAM))) {
+    CDEMO-TO-PROGRAM = "COSGN00C"
+  }
+  DataUtils::setValue(WS-TRANID, CDEMO-FROM-TRANID)
+  DataUtils::setValue(WS-PGMNAME, CDEMO-FROM-PROGRAM)
+  DataUtils::setToZeroes(CDEMO-PGM-CONTEXT)
+  @XCTLBuilder.newInstance().withProgram(CDEMO-TO-PROGRAM).withNonParentCommarea(CARDDEMO-COMMAREA).execute().handleException()
+
+Process sendTrnviewScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      SEND-TRNVIEW-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  callProcess populateHeaderInfo()
+  ERRMSGO = WS-MESSAGE
+  @SendMapBuilder.newInstance().withMap("COTRN1A").withMapset("COTRN01").withData(COTRN1AO).withErase().withCursor().execute().handleException()
+
+Process receiveTrnviewScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      RECEIVE-TRNVIEW-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  @ReceiveMapBuilder.newInstance().withMap("COTRN1A").withMapset("COTRN01").into(COTRN1AI).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+
+Process populateHeaderInfo()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      POPULATE-HEADER-INFO", true)
+  comment("----------------------------------------------------------------*", true)
+  WS-CURDATE-DATA = DateHelper::getFormattedDate("yyyyMMddHHmmssSSZZZ")
+  DataUtils::setValue(CCDA-TITLE01, TITLE01O)
+  DataUtils::setValue(CCDA-TITLE02, TITLE02O)
+  DataUtils::setValue(WS-TRANID, TRNNAMEO)
+  DataUtils::setValue(WS-PGMNAME, PGMNAMEO)
+  WS-CURDATE-MM = WS-CURDATE-MONTH
+  WS-CURDATE-DD = WS-CURDATE-DAY
+  WS-CURDATE-YY = WS-DATE-TIME.WS-CURDATE-DATA.WS-CURDATE.WS-CURDATE-YEAR[2:2]
+  CURDATEO = WS-CURDATE-MM-DD-YY
+  WS-CURTIME-HH = WS-CURTIME-HOURS
+  WS-CURTIME-MM = WS-CURTIME-MINUTE
+  WS-CURTIME-SS = WS-CURTIME-SECOND
+  CURTIMEO = WS-CURTIME-HH-MM-SS
+
+Process readTransactFile()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      READ-TRANSACT-FILE", true)
+  comment("----------------------------------------------------------------*", true)
+  @JicsFileBuilder.newInstance(WS-TRANSACT-FILE).read().setIsolationLevel("UPDATE").updateNoToken().into(TRAN-RECORD).length(DataUtils::sizeOf(TRAN-RECORD)).recordIndentificationField(TRAN-ID).keyLength(DataUtils::sizeOf(TRAN-ID), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    comment("Do nothing", false)
+  } else if ((WS-RESP-CD == Jics::responseCode("NOTFND"))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Transaction ID NOT found..."
+    TRNIDINL = -1
+    callProcess sendTrnviewScreen()
+  } else {
+    LoggerUtils::info("RESP:", WS-RESP-CD, "REAS:", WS-REAS-CD)
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Unable to lookup Transaction..."
+    TRNIDINL = -1
+    callProcess sendTrnviewScreen()
+  }
+
+Process clearCurrentScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      CLEAR-CURRENT-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  callProcess initializeAllFields()
+  callProcess sendTrnviewScreen()
+
+Process initializeAllFields()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      INITIALIZE-ALL-FIELDS", true)
+  comment("----------------------------------------------------------------*", true)
+  TRNIDINL = -1
+  DataUtils::setToBlank(TRNIDINI)
+  DataUtils::setToBlank(TRNIDI)
+  DataUtils::setToBlank(CARDNUMI)
+  DataUtils::setToBlank(TTYPCDI)
+  DataUtils::setToBlank(TCATCDI)
+  DataUtils::setToBlank(TRNSRCI)
+  DataUtils::setToBlank(TRNAMTI)
+  DataUtils::setToBlank(TDESCI)
+  DataUtils::setToBlank(TORIGDTI)
+  DataUtils::setToBlank(TPROCDTI)
+  DataUtils::setToBlank(MIDI)
+  DataUtils::setToBlank(MNAMEI)
+  DataUtils::setToBlank(MCITYI)
+  DataUtils::setToBlank(MZIPI)
+  DataUtils::setToBlank(WS-MESSAGE)
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:12:34 CDT", false)

@@ -1,0 +1,15 @@
+{
+  "name": "DCLTRTYP.dcl",
+  "relPath": "app/app-transaction-type-db2/dcl/DCLTRTYP.dcl",
+  "nbLines": 49,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "AWS.M2.CARDDEMO.DALYTRAN.PS.INIT",
+  "relPath": "app/data/EBCDIC/AWS.M2.CARDDEMO.DALYTRAN.PS.INIT",
+  "nbLines": 1,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

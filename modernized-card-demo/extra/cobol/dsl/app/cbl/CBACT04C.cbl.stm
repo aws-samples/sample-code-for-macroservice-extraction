@@ -1,0 +1,479 @@
+Module Cbact04c (entry: procedureDivision)
+Source: ""
+ProgramId: "CBACT04C"
+
+
+Process procedureDivision()
+  comment("PROGRAM-ID.CBACT04C.", true)
+  comment(" AUTHOR.        AWS.", true)
+  DataUtils::bind(EXTERNAL-PARMS, ArgUtils::get(0))
+  comment("*****************************************************************", false)
+  comment(" Program     : CBACT04C.CBL", false)
+  comment(" Application : CardDemo", false)
+  comment(" Type        : BATCH COBOL Program", false)
+  comment(" Function    : This is a interest calculator program.", false)
+  comment("*****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("*****************************************************************", false)
+  comment("", false)
+  comment("****************************************************************", false)
+  LoggerUtils::info("START OF EXECUTION OF PROGRAM CBACT04C")
+  callProcess _0000TcatbalfOpen()
+  callProcess _0100XreffileOpen()
+  callProcess _0200DiscgrpOpen()
+  callProcess _0300AcctfileOpen()
+  callProcess _0400TranfileOpen()
+  while ((END-OF-FILE != "Y")) {
+    if ((END-OF-FILE == "N")) {
+      callProcess _1000TcatbalfGetNext()
+      if ((END-OF-FILE == "N")) {
+        WS-RECORD-COUNT = (WS-RECORD-COUNT + 1)
+        LoggerUtils::info(TRAN-CAT-BAL-RECORD)
+        if ((TRANCAT-ACCT-ID != WS-LAST-ACCT-NUM)) {
+          if ((WS-FIRST-TIME != "Y")) {
+            callProcess _1050UpdateAccount()
+          } else {
+            WS-FIRST-TIME = "N"
+          }
+          WS-TOTAL-INT = 0
+          WS-LAST-ACCT-NUM = TRANCAT-ACCT-ID
+          FD-ACCT-ID = TRANCAT-ACCT-ID
+          callProcess _1100GetAcctData()
+          FD-XREF-ACCT-ID = TRANCAT-ACCT-ID
+          callProcess _1110GetXrefData()
+        }
+        comment("              DISPLAY 'ACCT-GROUP-ID: ' ACCT-GROUP-ID", false)
+        comment("              DISPLAY 'TRANCAT-CD: ' TRANCAT-CD", false)
+        comment("              DISPLAY 'TRANCAT-TYPE-CD: ' TRANCAT-TYPE-CD", false)
+        DataUtils::setValue(ACCT-GROUP-ID, FD-DIS-ACCT-GROUP-ID)
+        FD-DIS-TRAN-CAT-CD = TRANCAT-CD
+        DataUtils::setValue(TRANCAT-TYPE-CD, FD-DIS-TRAN-TYPE-CD)
+        callProcess _1200GetInterestRate()
+        if ((DIS-INT-RATE != 0)) {
+          callProcess _1300ComputeInterest()
+        }
+      }
+    } else {
+      callProcess _1050UpdateAccount()
+    }
+  }
+  callProcess _9000TcatbalfClose()
+  callProcess _9100XreffileClose()
+  callProcess _9200DiscgrpClose()
+  callProcess _9300AcctfileClose()
+  callProcess _9400TranfileClose()
+  LoggerUtils::info("END OF EXECUTION OF PROGRAM CBACT04C")
+  if (Context::isMainProgram()) {
+    ExecutionController::stopRunUnit()
+  }
+
+Process _0000TcatbalfOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::open("INPUT", "TCATBAL-FILE")
+  if ((TCATBALF-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING TRANSACTION CATEGORY BALANCE")
+    IO-STATUS = TCATBALF-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _0100XreffileOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::open("INPUT", "XREF-FILE")
+  if ((XREFFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING CROSS REF FILE", XREFFILE-STATUS)
+    IO-STATUS = XREFFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _0200DiscgrpOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::open("INPUT", "DISCGRP-FILE")
+  if ((DISCGRP-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING DALY REJECTS FILE")
+    IO-STATUS = DISCGRP-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _0300AcctfileOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::open("I-O", "ACCOUNT-FILE")
+  if ((ACCTFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING ACCOUNT MASTER FILE")
+    IO-STATUS = ACCTFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _0400TranfileOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  SequentialFile::open("OUTPUT", "TRANSACT-FILE")
+  if ((TRANFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING TRANSACTION FILE")
+    IO-STATUS = TRANFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _1000TcatbalfGetNext()
+  comment("---------------------------------------------------------------*", true)
+  if (IndexedFile::read("TCATBAL-FILE")) {
+    TRAN-CAT-BAL-RECORD = FD-TRAN-CAT-BAL-RECORD
+  }
+  if ((TCATBALF-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    if ((TCATBALF-STATUS == "10")) {
+      APPL-RESULT = 16
+    } else {
+      APPL-RESULT = 12
+    }
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    if (APPL-EOF) {
+      END-OF-FILE = "Y"
+    } else {
+      LoggerUtils::info("ERROR READING TRANSACTION CATEGORY FILE")
+      IO-STATUS = TCATBALF-STATUS
+      callProcess _9910DisplayIoStatus()
+      callProcess _9999AbendProgram()
+    }
+  }
+
+Process _1050UpdateAccount()
+  comment("---------------------------------------------------------------*", true)
+  comment(" Update the balances in account record to reflect posted trans.", false)
+  ACCT-CURR-BAL = (ACCT-CURR-BAL + WS-TOTAL-INT)
+  ACCT-CURR-CYC-CREDIT = 0
+  ACCT-CURR-CYC-DEBIT = 0
+  FD-ACCTFILE-REC = ACCOUNT-RECORD
+  IndexedFile::rewrite("ACCOUNT-FILE.FD-ACCTFILE-REC")
+  if ((ACCTFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR RE-WRITING ACCOUNT FILE")
+    IO-STATUS = ACCTFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _1100GetAcctData()
+  comment("---------------------------------------------------------------*", true)
+  IndexedFile::read("ACCOUNT-FILE")
+  if (IndexedFile::invalidKey("ACCOUNT-FILE")) {
+    LoggerUtils::info("ACCOUNT NOT FOUND: ", FD-ACCT-ID)
+  } else {
+    ACCOUNT-RECORD = FD-ACCTFILE-REC
+  }
+  if ((ACCTFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR READING ACCOUNT FILE")
+    IO-STATUS = ACCTFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _1110GetXrefData()
+  comment("---------------------------------------------------------------*", true)
+  IndexedFile::read("XREF-FILE", FD-XREF-ACCT-ID)
+  if (IndexedFile::invalidKey("XREF-FILE")) {
+    LoggerUtils::info("ACCOUNT NOT FOUND: ", FD-XREF-ACCT-ID)
+  } else {
+    CARD-XREF-RECORD = FD-XREFFILE-REC
+  }
+  if ((XREFFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR READING XREF FILE")
+    IO-STATUS = XREFFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _1200GetInterestRate()
+  comment("---------------------------------------------------------------*", true)
+  IndexedFile::read("DISCGRP-FILE")
+  if (IndexedFile::invalidKey("DISCGRP-FILE")) {
+    LoggerUtils::info("DISCLOSURE GROUP RECORD MISSING")
+    LoggerUtils::info("TRY WITH DEFAULT GROUP CODE")
+  } else {
+    DIS-GROUP-RECORD = FD-DISCGRP-REC
+  }
+  if (((DISCGRP-STATUS == "00") || (DISCGRP-STATUS == "23"))) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR READING DISCLOSURE GROUP FILE")
+    IO-STATUS = DISCGRP-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+  if ((DISCGRP-STATUS == "23")) {
+    FD-DIS-ACCT-GROUP-ID = "DEFAULT"
+    callProcess _1200AGetDefaultIntRate()
+  }
+
+Process _1200AGetDefaultIntRate()
+  comment("---------------------------------------------------------------*", true)
+  if (IndexedFile::read("DISCGRP-FILE")) {
+    DIS-GROUP-RECORD = FD-DISCGRP-REC
+  }
+  if ((DISCGRP-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR READING DEFAULT DISCLOSURE GROUP")
+    IO-STATUS = DISCGRP-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _1300ComputeInterest()
+  comment("---------------------------------------------------------------*", true)
+  WS-MONTHLY-INT = ((TRAN-CAT-BAL * DIS-INT-RATE) / 1200)
+  WS-TOTAL-INT = (WS-TOTAL-INT + WS-MONTHLY-INT)
+  callProcess _1300BWriteTx()
+
+Process _1300BWriteTx()
+  comment("---------------------------------------------------------------*", true)
+  WS-TRANID-SUFFIX = (WS-TRANID-SUFFIX + 1)
+  @StringConcatenationBuilder.newInstance(TRAN-ID).addDelimitedBySize(PARM-DATE).addDelimitedBySize(NumberUtils::toFixedSizeString(WS-TRANID-SUFFIX)).end()
+  TRAN-TYPE-CD = "01"
+  TRAN-CAT-CD = "05"
+  TRAN-SOURCE = "System"
+  @StringConcatenationBuilder.newInstance(TRAN-DESC).addDelimitedBySize("Int. for a/c ").addDelimitedBySize(NumberUtils::toFixedSizeString(ACCT-ID)).end()
+  TRAN-AMT = WS-MONTHLY-INT
+  TRAN-MERCHANT-ID = 0
+  DataUtils::setToBlank(TRAN-MERCHANT-NAME)
+  DataUtils::setToBlank(TRAN-MERCHANT-CITY)
+  DataUtils::setToBlank(TRAN-MERCHANT-ZIP)
+  DataUtils::setValue(XREF-CARD-NUM, TRAN-CARD-NUM)
+  callProcess zGetDb2FormatTimestamp()
+  DataUtils::setValue(DB2-FORMAT-TS, TRAN-ORIG-TS)
+  DataUtils::setValue(DB2-FORMAT-TS, TRAN-PROC-TS)
+  FD-TRANFILE-REC = TRAN-RECORD
+  SequentialFile::write("TRANSACT-FILE.FD-TRANFILE-REC")
+  if ((TRANFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR WRITING TRANSACTION RECORD")
+    IO-STATUS = TRANFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+  comment("---------------------------------------------------------------*", false)
+  comment(" To be implemented", false)
+
+Process _9000TcatbalfClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::close("TCATBAL-FILE")
+  if ((TCATBALF-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING TRANSACTION BALANCE FILE")
+    IO-STATUS = TCATBALF-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _9100XreffileClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::close("XREF-FILE")
+  if ((XREFFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING CROSS REF FILE")
+    IO-STATUS = XREFFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _9200DiscgrpClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::close("DISCGRP-FILE")
+  if ((DISCGRP-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING DISCLOSURE GROUP FILE")
+    IO-STATUS = DISCGRP-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _9300AcctfileClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::close("ACCOUNT-FILE")
+  if ((ACCTFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING ACCOUNT FILE")
+    IO-STATUS = ACCTFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _9400TranfileClose()
+  APPL-RESULT = 8
+  SequentialFile::close("TRANSACT-FILE")
+  if ((TRANFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING TRANSACTION FILE")
+    IO-STATUS = TRANFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process zGetDb2FormatTimestamp()
+  COBOL-TS = DateHelper::getFormattedDate("yyyyMMddHHmmssSSZZZ")
+  DataUtils::setValue(COB-YYYY, DB2-YYYY)
+  DataUtils::setValue(COB-MM, DB2-MM)
+  DataUtils::setValue(COB-DD, DB2-DD)
+  DataUtils::setValue(COB-HH, DB2-HH)
+  DataUtils::setValue(COB-MIN, DB2-MIN)
+  DataUtils::setValue(COB-SS, DB2-SS)
+  DB2-MIL = COB-MIL
+  DB2-REST = "0000"
+  DB2-STREEP-1 = "-"
+  DB2-STREEP-2 = "-"
+  DB2-STREEP-3 = "-"
+  DB2-DOT-1 = "."
+  DB2-DOT-2 = "."
+  DB2-DOT-3 = "."
+  comment("    DISPLAY 'DB2-TIMESTAMP = ' DB2-FORMAT-TS", false)
+
+Process _9999AbendProgram()
+  LoggerUtils::info("ABENDING PROGRAM")
+  TIMING = 0
+  ABCODE = 999
+  @CallBuilder.newInstance().byReference(ABCODE).byReference(TIMING).call("CEE3ABD")
+
+Process _9910DisplayIoStatus()
+  comment("****************************************************************", true)
+  if ((!(DataUtils::isNumeric(IO-STATUS)) || (IO-STAT1 == "9"))) {
+    IO-STATUS-04[0:1] = IO-STAT1
+    TWO-BYTES-BINARY = 0
+    DataUtils::setValue(IO-STAT2, TWO-BYTES-RIGHT)
+    IO-STATUS-0403 = TWO-BYTES-BINARY
+    LoggerUtils::info("FILE STATUS IS: NNNN", IO-STATUS-04)
+  } else {
+    IO-STATUS-04 = "0000"
+    IO-STATUS-04[2:2] = IO-STATUS
+    LoggerUtils::info("FILE STATUS IS: NNNN", IO-STATUS-04)
+  }
+  comment(" Ver: CardDemo_v2.0-25-gdb72e6b-235 Date: 2025-04-29 11:01:28 CDT", false)

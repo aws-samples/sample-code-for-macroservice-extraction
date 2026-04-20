@@ -1,0 +1,881 @@
+Module Cocrdlic (entry: _0000Main)
+Source: ""
+ProgramId: "COCRDLIC"
+
+
+Process _0000Main()
+  comment("PROGRAM-ID.COCRDLIC.", true)
+  comment(" DATE-WRITTEN.", true)
+  comment("     April 2022.", true)
+  comment(" DATE-COMPILED.", true)
+  comment("     Today.", true)
+  comment("", true)
+  callProcess _0000Main1()
+  DataUtils::setValue(LIT-THISTRANID, CDEMO-FROM-TRANID)
+  DataUtils::setValue(LIT-THISPGM, CDEMO-FROM-PROGRAM)
+  DataUtils::setValue(LIT-THISMAPSET, CDEMO-LAST-MAPSET)
+  DataUtils::setValue(LIT-THISMAP, CDEMO-LAST-MAP)
+  WS-COMMAREA = CARDDEMO-COMMAREA
+  WS-COMMAREA[DataUtils::minusOne((DataUtils::sizeOf(CARDDEMO-COMMAREA) + 1)):DataUtils::sizeOf(WS-THIS-PROGCOMMAREA)] = WS-THIS-PROGCOMMAREA
+  @ReturnBuilder.newInstance().withTransID(LIT-THISTRANID).withCommarea(WS-COMMAREA).withLength(DataUtils::sizeOf(WS-COMMAREA)).execute().handleException()
+
+Process _0000Main1()
+  DataUtils::bind(DFHEIBLK, ArgUtils::get(0))
+  DataUtils::bind(DFHCOMMAREA, ArgUtils::get(1))
+  comment("****************************************************************", false)
+  comment(" Program:     COCRDLIC.CBL                                     *", false)
+  comment(" Layer:       Business logic                                   *", false)
+  comment(" Function:    List Credit Cards", false)
+  comment("              a) All cards if no context passed and admin user", false)
+  comment("              b) Only the ones associated with ACCT in COMMAREA", false)
+  comment("                 if user is not admin", false)
+  comment("*****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("*****************************************************************", false)
+  comment("", false)
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:16:00 CDT", false)
+  DataUtils::initialize(CC-WORK-AREA)
+  DataUtils::initialize(WS-MISC-STORAGE)
+  DataUtils::initialize(WS-COMMAREA)
+  comment("****************************************************************", false)
+  comment(" Store our context", false)
+  comment("****************************************************************", false)
+  DataUtils::setValue(LIT-THISTRANID, WS-TRANID)
+  comment("****************************************************************", false)
+  comment(" Ensure error message is cleared                               *", false)
+  comment("****************************************************************", false)
+  WS-ERROR-MSG-OFF = true
+  comment("****************************************************************", false)
+  comment(" Retrived passed data if  any. Initialize them if first run.", false)
+  comment("****************************************************************", false)
+  if ((EIBCALEN == 0)) {
+    DataUtils::initialize(CARDDEMO-COMMAREA)
+    DataUtils::initialize(WS-THIS-PROGCOMMAREA)
+    DataUtils::setValue(LIT-THISTRANID, CDEMO-FROM-TRANID)
+    DataUtils::setValue(LIT-THISPGM, CDEMO-FROM-PROGRAM)
+    CDEMO-USRTYP-USER = true
+    CDEMO-PGM-ENTER = true
+    DataUtils::setValue(LIT-THISMAP, CDEMO-LAST-MAP)
+    DataUtils::setValue(LIT-THISMAPSET, CDEMO-LAST-MAPSET)
+    CA-FIRST-PAGE = true
+    CA-LAST-PAGE-NOT-SHOWN = true
+  } else {
+    CARDDEMO-COMMAREA = DFHCOMMAREA[0:DataUtils::sizeOf(CARDDEMO-COMMAREA)]
+    WS-THIS-PROGCOMMAREA = DFHCOMMAREA[DataUtils::minusOne((DataUtils::sizeOf(CARDDEMO-COMMAREA) + 1)):DataUtils::sizeOf(WS-THIS-PROGCOMMAREA)]
+  }
+  comment("****************************************************************", false)
+  comment(" If coming in from menu. Lets forget the past and start afresh *", false)
+  comment("****************************************************************", false)
+  if ((CDEMO-PGM-ENTER && (CDEMO-FROM-PROGRAM != LIT-THISPGM))) {
+    DataUtils::initialize(WS-THIS-PROGCOMMAREA)
+    CDEMO-PGM-ENTER = true
+    DataUtils::setValue(LIT-THISMAP, CDEMO-LAST-MAP)
+    CA-FIRST-PAGE = true
+    CA-LAST-PAGE-NOT-SHOWN = true
+  }
+  comment("****************************************************************", false)
+  comment(" Remap PFkeys as needed.", false)
+  comment(" Store the Mapped PF Key", false)
+  comment("****************************************************************", false)
+  callProcess yyyyStorePfkey()
+  comment("****************************************************************", false)
+  comment(" If something is present in commarea", false)
+  comment(" and the from program is this program itself,", false)
+  comment(" read and edit the inputs given", false)
+  comment("****************************************************************", false)
+  if (((EIBCALEN > 0) && (CDEMO-FROM-PROGRAM == LIT-THISPGM))) {
+    callProcess _2000ReceiveMap()
+  }
+  comment("****************************************************************", false)
+  comment(" Check the mapped key  to see if its valid at this point       *", false)
+  comment(" F3    - Exit", false)
+  comment(" Enter - List of cards for current start key", false)
+  comment(" F8    - Page down", false)
+  comment(" F7    - Page up", false)
+  comment("****************************************************************", false)
+  PFK-INVALID = true
+  if ((((CCARD-AID-ENTER || CCARD-AID-PFK03) || CCARD-AID-PFK07) || CCARD-AID-PFK08)) {
+    PFK-VALID = true
+  }
+  if (PFK-INVALID) {
+    CCARD-AID-ENTER = true
+  }
+  comment("****************************************************************", false)
+  comment(" If the user pressed PF3 go back to main menu", false)
+  comment("****************************************************************", false)
+  if ((CCARD-AID-PFK03 && (CDEMO-FROM-PROGRAM == LIT-THISPGM))) {
+    DataUtils::setValue(LIT-THISTRANID, CDEMO-FROM-TRANID)
+    DataUtils::setValue(LIT-THISPGM, CDEMO-FROM-PROGRAM)
+    CDEMO-USRTYP-USER = true
+    CDEMO-PGM-ENTER = true
+    DataUtils::setValue(LIT-THISMAPSET, CDEMO-LAST-MAPSET)
+    DataUtils::setValue(LIT-THISMAP, CDEMO-LAST-MAP)
+    DataUtils::setValue(LIT-MENUPGM, CDEMO-TO-PROGRAM)
+    DataUtils::setValue(LIT-MENUMAPSET, CCARD-NEXT-MAPSET)
+    DataUtils::setValue(LIT-THISMAP, CCARD-NEXT-MAP)
+    WS-EXIT-MESSAGE = true
+    comment("       CALL MENU PROGRAM", false)
+    CDEMO-PGM-ENTER = true
+    @XCTLBuilder.newInstance().withProgram(LIT-MENUPGM).withNonParentCommarea(CARDDEMO-COMMAREA).execute().handleException()
+  }
+  comment("****************************************************************", false)
+  comment(" If the user did not press PF8, lets reset the last page flag", false)
+  comment("****************************************************************", false)
+  if (CCARD-AID-PFK08) {
+    comment("Do nothing", false)
+  } else {
+    CA-LAST-PAGE-NOT-SHOWN = true
+  }
+  comment("****************************************************************", false)
+  comment(" Now we decide what to do", false)
+  comment("****************************************************************", false)
+  multif (INPUT-ERROR) {
+    comment("****************************************************************", false)
+    comment("        ASK FOR CORRECTIONS TO INPUTS", false)
+    comment("****************************************************************", false)
+    DataUtils::setValue(WS-ERROR-MSG, CCARD-ERROR-MSG)
+    DataUtils::setValue(LIT-THISPGM, CDEMO-FROM-PROGRAM)
+    DataUtils::setValue(LIT-THISMAPSET, CDEMO-LAST-MAPSET)
+    DataUtils::setValue(LIT-THISMAP, CDEMO-LAST-MAP)
+    DataUtils::setValue(LIT-THISPGM, CCARD-NEXT-PROG)
+    DataUtils::setValue(LIT-THISMAPSET, CCARD-NEXT-MAPSET)
+    DataUtils::setValue(LIT-THISMAP, CCARD-NEXT-MAP)
+    if ((!(FLG-ACCTFILTER-NOT-OK) && !(FLG-CARDFILTER-NOT-OK))) {
+      callProcess _9000ReadForward()
+    }
+    callProcess _1000SendMap()
+    return
+  } else if (((CCARD-AID-PFK07 && CA-FIRST-PAGE) || (CCARD-AID-PFK07 && CA-FIRST-PAGE))) {
+    DataUtils::setValue(WS-CA-FIRST-CARD-NUM, WS-CARD-RID-CARDNUM)
+    comment("             MOVE WS-CA-FIRST-CARD-ACCT-ID", false)
+    comment("                           TO WS-CARD-RID-ACCT-ID", false)
+    callProcess _9000ReadForward()
+    callProcess _1000SendMap()
+    return
+  } else if ((CCARD-AID-PFK03 || (CDEMO-PGM-REENTER && (CDEMO-FROM-PROGRAM != LIT-THISPGM)))) {
+    DataUtils::initialize(CARDDEMO-COMMAREA)
+    DataUtils::initialize(WS-THIS-PROGCOMMAREA)
+    DataUtils::setValue(LIT-THISTRANID, CDEMO-FROM-TRANID)
+    DataUtils::setValue(LIT-THISPGM, CDEMO-FROM-PROGRAM)
+    CDEMO-USRTYP-USER = true
+    CDEMO-PGM-ENTER = true
+    DataUtils::setValue(LIT-THISMAP, CDEMO-LAST-MAP)
+    DataUtils::setValue(LIT-THISMAPSET, CDEMO-LAST-MAPSET)
+    CA-FIRST-PAGE = true
+    CA-LAST-PAGE-NOT-SHOWN = true
+    DataUtils::setValue(WS-CA-FIRST-CARD-NUM, WS-CARD-RID-CARDNUM)
+    comment("             MOVE WS-CA-FIRST-CARD-ACCT-ID", false)
+    comment("                           TO WS-CARD-RID-ACCT-ID", false)
+    callProcess _9000ReadForward()
+    callProcess _1000SendMap()
+    return
+  } else if ((CCARD-AID-PFK08 && CA-NEXT-PAGE-EXISTS)) {
+    DataUtils::setValue(WS-CA-LAST-CARD-NUM, WS-CARD-RID-CARDNUM)
+    comment("             MOVE WS-CA-LAST-CARD-ACCT-ID", false)
+    comment("                           TO WS-CARD-RID-ACCT-ID", false)
+    WS-CA-SCREEN-NUM = (WS-CA-SCREEN-NUM + 1)
+    callProcess _9000ReadForward()
+    callProcess _1000SendMap()
+    return
+  } else if ((CCARD-AID-PFK07 && !(CA-FIRST-PAGE))) {
+    DataUtils::setValue(WS-CA-FIRST-CARD-NUM, WS-CARD-RID-CARDNUM)
+    comment("             MOVE WS-CA-FIRST-CARD-ACCT-ID", false)
+    comment("                           TO WS-CARD-RID-ACCT-ID", false)
+    WS-CA-SCREEN-NUM = (WS-CA-SCREEN-NUM - 1)
+    callProcess _9100ReadBackwards()
+    callProcess _1000SendMap()
+    return
+  } else if (((CCARD-AID-ENTER && WS-MISC-STORAGE.WS-EDIT-SELECT-ARRAY.VIEW-REQUESTED-ON[DataUtils::minusOne(I-SELECTED)]) && (CDEMO-FROM-PROGRAM == LIT-THISPGM))) {
+    DataUtils::setValue(LIT-THISTRANID, CDEMO-FROM-TRANID)
+    DataUtils::setValue(LIT-THISPGM, CDEMO-FROM-PROGRAM)
+    CDEMO-USRTYP-USER = true
+    CDEMO-PGM-ENTER = true
+    DataUtils::setValue(LIT-THISMAPSET, CDEMO-LAST-MAPSET)
+    DataUtils::setValue(LIT-THISMAP, CDEMO-LAST-MAP)
+    DataUtils::setValue(LIT-CARDDTLPGM, CCARD-NEXT-PROG)
+    DataUtils::setValue(LIT-CARDDTLMAPSET, CCARD-NEXT-MAPSET)
+    DataUtils::setValue(LIT-CARDDTLMAP, CCARD-NEXT-MAP)
+    CDEMO-ACCT-ID = WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[DataUtils::minusOne(I-SELECTED)].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-ACCTNO
+    CDEMO-CARD-NUM = WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[DataUtils::minusOne(I-SELECTED)].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-CARD-NUM
+    comment("            CALL CARD DETAIL PROGRAM", false)
+    @XCTLBuilder.newInstance().withProgram(CCARD-NEXT-PROG).withNonParentCommarea(CARDDEMO-COMMAREA).execute().handleException()
+  } else if (((CCARD-AID-ENTER && WS-MISC-STORAGE.WS-EDIT-SELECT-ARRAY.UPDATE-REQUESTED-ON[DataUtils::minusOne(I-SELECTED)]) && (CDEMO-FROM-PROGRAM == LIT-THISPGM))) {
+    DataUtils::setValue(LIT-THISTRANID, CDEMO-FROM-TRANID)
+    DataUtils::setValue(LIT-THISPGM, CDEMO-FROM-PROGRAM)
+    CDEMO-USRTYP-USER = true
+    CDEMO-PGM-ENTER = true
+    DataUtils::setValue(LIT-THISMAPSET, CDEMO-LAST-MAPSET)
+    DataUtils::setValue(LIT-THISMAP, CDEMO-LAST-MAP)
+    DataUtils::setValue(LIT-CARDUPDPGM, CCARD-NEXT-PROG)
+    DataUtils::setValue(LIT-CARDUPDMAPSET, CCARD-NEXT-MAPSET)
+    DataUtils::setValue(LIT-CARDUPDMAP, CCARD-NEXT-MAP)
+    CDEMO-ACCT-ID = WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[DataUtils::minusOne(I-SELECTED)].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-ACCTNO
+    CDEMO-CARD-NUM = WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[DataUtils::minusOne(I-SELECTED)].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-CARD-NUM
+    comment("            CALL CARD UPDATE PROGRAM", false)
+    @XCTLBuilder.newInstance().withProgram(CCARD-NEXT-PROG).withNonParentCommarea(CARDDEMO-COMMAREA).execute().handleException()
+  } else {
+    comment("****************************************************************", false)
+    DataUtils::setValue(WS-CA-FIRST-CARD-NUM, WS-CARD-RID-CARDNUM)
+    comment("             MOVE WS-CA-FIRST-CARD-ACCT-ID", false)
+    comment("                           TO WS-CARD-RID-ACCT-ID", false)
+    callProcess _9000ReadForward()
+    callProcess _1000SendMap()
+    return
+  }
+  comment(" If we had an error setup error message to display and return", false)
+  if (INPUT-ERROR) {
+    DataUtils::setValue(WS-ERROR-MSG, CCARD-ERROR-MSG)
+    DataUtils::setValue(LIT-THISPGM, CDEMO-FROM-PROGRAM)
+    DataUtils::setValue(LIT-THISMAPSET, CDEMO-LAST-MAPSET)
+    DataUtils::setValue(LIT-THISMAP, CDEMO-LAST-MAP)
+    DataUtils::setValue(LIT-THISPGM, CCARD-NEXT-PROG)
+    DataUtils::setValue(LIT-THISMAPSET, CCARD-NEXT-MAPSET)
+    DataUtils::setValue(LIT-THISMAP, CCARD-NEXT-MAP)
+    comment("       PERFORM 1000-SEND-MAP", false)
+    comment("          THRU 1000-SEND-MAP", false)
+    return
+  }
+  DataUtils::setValue(LIT-THISPGM, CCARD-NEXT-PROG)
+
+Process _1000SendMap()
+  callProcess _1100ScreenInit()
+  callProcess _1200ScreenArrayInit()
+  callProcess _1250SetupArrayAttribs()
+  callProcess _1300SetupScreenAttrs()
+  callProcess _1400SetupMessage()
+  callProcess _1500SendScreen()
+
+Process _1100ScreenInit()
+  CCRDLIAO = #LOW_VALUE
+  WS-CURDATE-DATA = DateHelper::getFormattedDate("yyyyMMddHHmmssSSZZZ")
+  DataUtils::setValue(CCDA-TITLE01, TITLE01O)
+  DataUtils::setValue(CCDA-TITLE02, TITLE02O)
+  DataUtils::setValue(LIT-THISTRANID, TRNNAMEO)
+  DataUtils::setValue(LIT-THISPGM, PGMNAMEO)
+  WS-CURDATE-DATA = DateHelper::getFormattedDate("yyyyMMddHHmmssSSZZZ")
+  WS-CURDATE-MM = WS-CURDATE-MONTH
+  WS-CURDATE-DD = WS-CURDATE-DAY
+  WS-CURDATE-YY = WS-DATE-TIME.WS-CURDATE-DATA.WS-CURDATE.WS-CURDATE-YEAR[2:2]
+  CURDATEO = WS-CURDATE-MM-DD-YY
+  WS-CURTIME-HH = WS-CURTIME-HOURS
+  WS-CURTIME-MM = WS-CURTIME-MINUTE
+  WS-CURTIME-SS = WS-CURTIME-SECOND
+  CURTIMEO = WS-CURTIME-HH-MM-SS
+  comment("    PAGE NUMBER", false)
+  PAGENOO = WS-CA-SCREEN-NUM
+  WS-NO-INFO-MESSAGE = true
+  DataUtils::setValue(WS-INFO-MSG, INFOMSGO)
+  DataUtils::setValue(DFHBMDAR, INFOMSGC)
+
+Process _1200ScreenArrayInit()
+  comment("    USE REDEFINES AND CLEAN UP REPETITIVE CODE !!", false)
+  if (DataUtils::isLowValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[0].WS-EACH-ROW.WS-EACH-CARD)) {
+    comment("Do nothing", false)
+  } else {
+    CRDSEL1O = WS-MISC-STORAGE.WS-EDIT-SELECT-ARRAY.WS-EDIT-SELECT[0]
+    DataUtils::setValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[0].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-ACCTNO, ACCTNO1O)
+    DataUtils::setValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[0].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-CARD-NUM, CRDNUM1O)
+    DataUtils::setValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[0].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-CARD-STATUS, CRDSTS1O)
+  }
+  if (DataUtils::isLowValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[1].WS-EACH-ROW.WS-EACH-CARD)) {
+    comment("Do nothing", false)
+  } else {
+    CRDSEL2O = WS-MISC-STORAGE.WS-EDIT-SELECT-ARRAY.WS-EDIT-SELECT[1]
+    DataUtils::setValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[1].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-ACCTNO, ACCTNO2O)
+    DataUtils::setValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[1].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-CARD-NUM, CRDNUM2O)
+    DataUtils::setValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[1].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-CARD-STATUS, CRDSTS2O)
+  }
+  if (DataUtils::isLowValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[2].WS-EACH-ROW.WS-EACH-CARD)) {
+    comment("Do nothing", false)
+  } else {
+    CRDSEL3O = WS-MISC-STORAGE.WS-EDIT-SELECT-ARRAY.WS-EDIT-SELECT[2]
+    DataUtils::setValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[2].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-ACCTNO, ACCTNO3O)
+    DataUtils::setValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[2].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-CARD-NUM, CRDNUM3O)
+    DataUtils::setValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[2].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-CARD-STATUS, CRDSTS3O)
+  }
+  if (DataUtils::isLowValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[3].WS-EACH-ROW.WS-EACH-CARD)) {
+    comment("Do nothing", false)
+  } else {
+    CRDSEL4O = WS-MISC-STORAGE.WS-EDIT-SELECT-ARRAY.WS-EDIT-SELECT[3]
+    DataUtils::setValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[3].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-ACCTNO, ACCTNO4O)
+    DataUtils::setValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[3].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-CARD-NUM, CRDNUM4O)
+    DataUtils::setValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[3].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-CARD-STATUS, CRDSTS4O)
+  }
+  if (DataUtils::isLowValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[4].WS-EACH-ROW.WS-EACH-CARD)) {
+    comment("Do nothing", false)
+  } else {
+    CRDSEL5O = WS-MISC-STORAGE.WS-EDIT-SELECT-ARRAY.WS-EDIT-SELECT[4]
+    DataUtils::setValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[4].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-ACCTNO, ACCTNO5O)
+    DataUtils::setValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[4].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-CARD-NUM, CRDNUM5O)
+    DataUtils::setValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[4].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-CARD-STATUS, CRDSTS5O)
+  }
+  if (DataUtils::isLowValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[5].WS-EACH-ROW.WS-EACH-CARD)) {
+    comment("Do nothing", false)
+  } else {
+    CRDSEL6O = WS-MISC-STORAGE.WS-EDIT-SELECT-ARRAY.WS-EDIT-SELECT[5]
+    DataUtils::setValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[5].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-ACCTNO, ACCTNO6O)
+    DataUtils::setValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[5].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-CARD-NUM, CRDNUM6O)
+    DataUtils::setValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[5].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-CARD-STATUS, CRDSTS6O)
+  }
+  if (DataUtils::isLowValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[6].WS-EACH-ROW.WS-EACH-CARD)) {
+    comment("Do nothing", false)
+  } else {
+    CRDSEL7O = WS-MISC-STORAGE.WS-EDIT-SELECT-ARRAY.WS-EDIT-SELECT[6]
+    DataUtils::setValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[6].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-ACCTNO, ACCTNO7O)
+    DataUtils::setValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[6].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-CARD-NUM, CRDNUM7O)
+    DataUtils::setValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[6].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-CARD-STATUS, CRDSTS7O)
+  }
+
+Process _1250SetupArrayAttribs()
+  comment("    USE REDEFINES AND CLEAN UP REPETITIVE CODE !!", false)
+  if ((DataUtils::isLowValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[0].WS-EACH-ROW.WS-EACH-CARD) || FLG-PROTECT-SELECT-ROWS-YES)) {
+    DataUtils::setValue(DFHBMPRF, CRDSEL1A)
+  } else {
+    if ((WS-MISC-STORAGE.WS-EDIT-SELECT-ERROR-FLAGX.WS-EDIT-SELECT-ERRORS[0].WS-ROW-CRDSELECT-ERROR == "1")) {
+      DataUtils::setValue(DFHRED, CRDSEL1C)
+      if ((DataUtils::isBlank(WS-MISC-STORAGE.WS-EDIT-SELECT-ARRAY.WS-EDIT-SELECT[0]) || DataUtils::isLowValue(WS-MISC-STORAGE.WS-EDIT-SELECT-ARRAY.WS-EDIT-SELECT[0]))) {
+        CRDSEL1O = "*"
+      }
+    }
+    DataUtils::setValue(DFHBMFSE, CRDSEL1A)
+  }
+  if ((DataUtils::isLowValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[1].WS-EACH-ROW.WS-EACH-CARD) || FLG-PROTECT-SELECT-ROWS-YES)) {
+    DataUtils::setValue(DFHBMPRO, CRDSEL2A)
+  } else {
+    if ((WS-MISC-STORAGE.WS-EDIT-SELECT-ERROR-FLAGX.WS-EDIT-SELECT-ERRORS[1].WS-ROW-CRDSELECT-ERROR == "1")) {
+      DataUtils::setValue(DFHRED, CRDSEL2C)
+      CRDSEL2L = -1
+    }
+    DataUtils::setValue(DFHBMFSE, CRDSEL2A)
+  }
+  if ((DataUtils::isLowValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[2].WS-EACH-ROW.WS-EACH-CARD) || FLG-PROTECT-SELECT-ROWS-YES)) {
+    DataUtils::setValue(DFHBMPRO, CRDSEL3A)
+  } else {
+    if ((WS-MISC-STORAGE.WS-EDIT-SELECT-ERROR-FLAGX.WS-EDIT-SELECT-ERRORS[2].WS-ROW-CRDSELECT-ERROR == "1")) {
+      DataUtils::setValue(DFHRED, CRDSEL3C)
+      CRDSEL3L = -1
+    }
+    DataUtils::setValue(DFHBMFSE, CRDSEL3A)
+  }
+  if ((DataUtils::isLowValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[3].WS-EACH-ROW.WS-EACH-CARD) || FLG-PROTECT-SELECT-ROWS-YES)) {
+    DataUtils::setValue(DFHBMPRO, CRDSEL4A)
+    I = DFHBMPRO
+  } else {
+    if ((WS-MISC-STORAGE.WS-EDIT-SELECT-ERROR-FLAGX.WS-EDIT-SELECT-ERRORS[3].WS-ROW-CRDSELECT-ERROR == "1")) {
+      DataUtils::setValue(DFHRED, CRDSEL4C)
+      CRDSEL4L = -1
+    }
+    DataUtils::setValue(DFHBMFSE, CRDSEL4A)
+  }
+  if ((DataUtils::isLowValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[4].WS-EACH-ROW.WS-EACH-CARD) || FLG-PROTECT-SELECT-ROWS-YES)) {
+    DataUtils::setValue(DFHBMPRO, CRDSEL5A)
+  } else {
+    if ((WS-MISC-STORAGE.WS-EDIT-SELECT-ERROR-FLAGX.WS-EDIT-SELECT-ERRORS[4].WS-ROW-CRDSELECT-ERROR == "1")) {
+      DataUtils::setValue(DFHRED, CRDSEL5C)
+      CRDSEL5L = -1
+    }
+    DataUtils::setValue(DFHBMFSE, CRDSEL5A)
+  }
+  if ((DataUtils::isLowValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[5].WS-EACH-ROW.WS-EACH-CARD) || FLG-PROTECT-SELECT-ROWS-YES)) {
+    DataUtils::setValue(DFHBMPRO, CRDSEL6A)
+  } else {
+    if ((WS-MISC-STORAGE.WS-EDIT-SELECT-ERROR-FLAGX.WS-EDIT-SELECT-ERRORS[5].WS-ROW-CRDSELECT-ERROR == "1")) {
+      DataUtils::setValue(DFHRED, CRDSEL6C)
+      CRDSEL6L = -1
+    }
+    DataUtils::setValue(DFHBMFSE, CRDSEL6A)
+  }
+  if ((DataUtils::isLowValue(WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[6].WS-EACH-ROW.WS-EACH-CARD) || FLG-PROTECT-SELECT-ROWS-YES)) {
+    DataUtils::setValue(DFHBMPRO, CRDSEL7A)
+  } else {
+    if ((WS-MISC-STORAGE.WS-EDIT-SELECT-ERROR-FLAGX.WS-EDIT-SELECT-ERRORS[6].WS-ROW-CRDSELECT-ERROR == "1")) {
+      DataUtils::setValue(DFHRED, CRDSEL7C)
+      CRDSEL7L = -1
+    }
+    DataUtils::setValue(DFHBMFSE, CRDSEL7A)
+  }
+
+Process _1300SetupScreenAttrs()
+  comment("    INITIALIZE SEARCH CRITERIA", false)
+  if (((EIBCALEN == 0) || (CDEMO-PGM-ENTER && (CDEMO-FROM-PROGRAM == LIT-MENUPGM)))) {
+    comment("Do nothing", false)
+  } else {
+    multif ((FLG-ACCTFILTER-ISVALID || FLG-ACCTFILTER-NOT-OK)) {
+      DataUtils::setValue(CC-ACCT-ID, ACCTSIDO)
+      DataUtils::setValue(DFHBMFSE, ACCTSIDA)
+    } else if ((CDEMO-ACCT-ID == 0)) {
+      ACCTSIDO = #LOW_VALUE
+    } else {
+      ACCTSIDO = CDEMO-ACCT-ID
+      DataUtils::setValue(DFHBMFSE, ACCTSIDA)
+    }
+    multif ((FLG-CARDFILTER-ISVALID || FLG-CARDFILTER-NOT-OK)) {
+      DataUtils::setValue(CC-CARD-NUM, CARDSIDO)
+      DataUtils::setValue(DFHBMFSE, CARDSIDA)
+    } else if ((CDEMO-CARD-NUM == 0)) {
+      CARDSIDO = #LOW_VALUE
+    } else {
+      CARDSIDO = CDEMO-CARD-NUM
+      DataUtils::setValue(DFHBMFSE, CARDSIDA)
+    }
+  }
+  comment("    POSITION CURSOR", false)
+  if (FLG-ACCTFILTER-NOT-OK) {
+    DataUtils::setValue(DFHRED, ACCTSIDC)
+    ACCTSIDL = -1
+  }
+  if (FLG-CARDFILTER-NOT-OK) {
+    DataUtils::setValue(DFHRED, CARDSIDC)
+    CARDSIDL = -1
+  }
+  comment("    IF NO ERRORS POSITION CURSOR AT ACCTID", false)
+  if (INPUT-OK) {
+    ACCTSIDL = -1
+  }
+
+Process _1400SetupMessage()
+  comment("    SETUP MESSAGE", false)
+  multif ((FLG-ACCTFILTER-NOT-OK || FLG-CARDFILTER-NOT-OK)) {
+    comment("Do nothing", false)
+  } else if ((CCARD-AID-PFK07 && CA-FIRST-PAGE)) {
+    WS-ERROR-MSG = "NO PREVIOUS PAGES TO DISPLAY"
+  } else if (((CCARD-AID-PFK08 && CA-NEXT-PAGE-NOT-EXISTS) && CA-LAST-PAGE-SHOWN)) {
+    WS-ERROR-MSG = "NO MORE PAGES TO DISPLAY"
+  } else if ((CCARD-AID-PFK08 && CA-NEXT-PAGE-NOT-EXISTS)) {
+    WS-INFORM-REC-ACTIONS = true
+    if ((CA-LAST-PAGE-NOT-SHOWN && CA-NEXT-PAGE-NOT-EXISTS)) {
+      CA-LAST-PAGE-SHOWN = true
+    }
+  } else if ((WS-NO-INFO-MESSAGE || CA-NEXT-PAGE-EXISTS)) {
+    WS-INFORM-REC-ACTIONS = true
+  } else {
+    WS-NO-INFO-MESSAGE = true
+  }
+  ERRMSGO = WS-ERROR-MSG
+  if ((!(WS-NO-INFO-MESSAGE) && !(WS-NO-RECORDS-FOUND))) {
+    DataUtils::setValue(WS-INFO-MSG, INFOMSGO)
+    DataUtils::setValue(DFHNEUTR, INFOMSGC)
+  }
+
+Process _1500SendScreen()
+  @SendMapBuilder.newInstance().withMap(LIT-THISMAP).withMapset(LIT-THISMAPSET).withData(CCRDLIAO).withCursor().withErase().withFreeKB().execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+
+Process _2000ReceiveMap()
+  callProcess _2100ReceiveScreen()
+  callProcess _2200EditInputs()
+
+Process _2100ReceiveScreen()
+  @ReceiveMapBuilder.newInstance().withMap(LIT-THISMAP).withMapset(LIT-THISMAPSET).into(CCRDLIAI).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  DataUtils::setValue(ACCTSIDI, CC-ACCT-ID)
+  DataUtils::setValue(CARDSIDI, CC-CARD-NUM)
+  WS-MISC-STORAGE.WS-EDIT-SELECT-ARRAY.WS-EDIT-SELECT[0] = CRDSEL1I
+  WS-MISC-STORAGE.WS-EDIT-SELECT-ARRAY.WS-EDIT-SELECT[1] = CRDSEL2I
+  WS-MISC-STORAGE.WS-EDIT-SELECT-ARRAY.WS-EDIT-SELECT[2] = CRDSEL3I
+  WS-MISC-STORAGE.WS-EDIT-SELECT-ARRAY.WS-EDIT-SELECT[3] = CRDSEL4I
+  WS-MISC-STORAGE.WS-EDIT-SELECT-ARRAY.WS-EDIT-SELECT[4] = CRDSEL5I
+  WS-MISC-STORAGE.WS-EDIT-SELECT-ARRAY.WS-EDIT-SELECT[5] = CRDSEL6I
+  WS-MISC-STORAGE.WS-EDIT-SELECT-ARRAY.WS-EDIT-SELECT[6] = CRDSEL7I
+
+Process _2200EditInputs()
+  INPUT-OK = true
+  FLG-PROTECT-SELECT-ROWS-NO = true
+  callProcess _2210EditAccount()
+  callProcess _2220EditCard()
+  callProcess _2250EditArray()
+
+Process _2210EditAccount()
+  FLG-ACCTFILTER-BLANK = true
+  comment("    Not supplied", false)
+  if (((DataUtils::isLowValue(CC-ACCT-ID) || DataUtils::isBlank(CC-ACCT-ID)) || (CC-ACCT-ID-N == 0))) {
+    FLG-ACCTFILTER-BLANK = true
+    DataUtils::setToZeroes(CDEMO-ACCT-ID)
+    return
+  }
+  comment("    Not numeric", false)
+  comment("    Not 11 characters", false)
+  if (!(DataUtils::isNumeric(CC-ACCT-ID))) {
+    INPUT-ERROR = true
+    FLG-ACCTFILTER-NOT-OK = true
+    FLG-PROTECT-SELECT-ROWS-YES = true
+    WS-ERROR-MSG = "ACCOUNT FILTER,IF SUPPLIED MUST BE A 11 DIGIT NUMBER"
+    DataUtils::setToZeroes(CDEMO-ACCT-ID)
+    return
+  } else {
+    CDEMO-ACCT-ID = CC-ACCT-ID
+    FLG-ACCTFILTER-ISVALID = true
+  }
+
+Process _2220EditCard()
+  comment("    Not numeric", false)
+  comment("    Not 16 characters", false)
+  FLG-CARDFILTER-BLANK = true
+  comment("    Not supplied", false)
+  if (((DataUtils::isLowValue(CC-CARD-NUM) || DataUtils::isBlank(CC-CARD-NUM)) || (CC-CARD-NUM-N == 0))) {
+    FLG-CARDFILTER-BLANK = true
+    DataUtils::setToZeroes(CDEMO-CARD-NUM)
+    return
+  }
+  comment("    Not numeric", false)
+  comment("    Not 16 characters", false)
+  if (!(DataUtils::isNumeric(CC-CARD-NUM))) {
+    INPUT-ERROR = true
+    FLG-CARDFILTER-NOT-OK = true
+    FLG-PROTECT-SELECT-ROWS-YES = true
+    if (WS-ERROR-MSG-OFF) {
+      WS-ERROR-MSG = "CARD ID FILTER,IF SUPPLIED MUST BE A 16 DIGIT NUMBER"
+    }
+    DataUtils::setToZeroes(CDEMO-CARD-NUM)
+    return
+  } else {
+    CDEMO-CARD-NUM = CC-CARD-NUM-N
+    FLG-CARDFILTER-ISVALID = true
+  }
+
+Process _2250EditArray()
+  if (INPUT-ERROR) {
+    return
+  }
+  @InspectBuilder.newInstance(WS-EDIT-SELECT-FLAGS).countInto(I).all("S", "U").apply()
+  if ((I > 1)) {
+    INPUT-ERROR = true
+    WS-MORE-THAN-1-ACTION = true
+    DataUtils::setValue(WS-EDIT-SELECT-FLAGS, WS-EDIT-SELECT-ERROR-FLAGS)
+    @InspectBuilder.newInstance(WS-EDIT-SELECT-ERROR-FLAGS).replace().all("S").by("1").replace().all("U").by("1").replace().characters().by("0").apply()
+  }
+  DataUtils::setToZeroes(I-SELECTED)
+  I = 1
+  while ((I <= 7)) {
+    multif (WS-MISC-STORAGE.WS-EDIT-SELECT-ARRAY.SELECT-OK[DataUtils::minusOne(I)]) {
+      DataUtils::setValue(I, I-SELECTED)
+      if (WS-MORE-THAN-1-ACTION) {
+        WS-MISC-STORAGE.WS-EDIT-SELECT-ERROR-FLAGX.WS-EDIT-SELECT-ERRORS[DataUtils::minusOne(I)].WS-ROW-CRDSELECT-ERROR = "1"
+      }
+    } else if (WS-MISC-STORAGE.WS-EDIT-SELECT-ARRAY.SELECT-BLANK[DataUtils::minusOne(I)]) {
+      comment("Do nothing", false)
+    } else {
+      INPUT-ERROR = true
+      WS-MISC-STORAGE.WS-EDIT-SELECT-ERROR-FLAGX.WS-EDIT-SELECT-ERRORS[DataUtils::minusOne(I)].WS-ROW-CRDSELECT-ERROR = "1"
+      if (WS-ERROR-MSG-OFF) {
+        WS-INVALID-ACTION-CODE = true
+      }
+    }
+    I = DataUtils::plusOne(I)
+  }
+
+Process _9000ReadForward()
+  WS-ALL-ROWS = #LOW_VALUE
+  comment("****************************************************************", false)
+  comment("    Start Browse", false)
+  comment("****************************************************************", false)
+  @JicsFileBuilder.newInstance(LIT-CARD-FILE).startBrowse().recordIndentificationField(WS-CARD-RID-CARDNUM).keyLength(DataUtils::sizeOf(WS-CARD-RID-CARDNUM), false).keyComparisonMode("GREATER_OR_EQUAL").execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  comment("****************************************************************", false)
+  comment("    Loop through records and fetch max screen records", false)
+  comment("****************************************************************", false)
+  DataUtils::setToZeroes(WS-SCRN-COUNTER)
+  CA-NEXT-PAGE-EXISTS = true
+  MORE-RECORDS-TO-READ = true
+  while (!(READ-LOOP-EXIT)) {
+    @JicsFileBuilder.newInstance(LIT-CARD-FILE).readNext().into(CARD-RECORD).length(DataUtils::sizeOf(CARD-RECORD)).recordIndentificationField(WS-CARD-RID-CARDNUM).keyLength(DataUtils::sizeOf(WS-CARD-RID-CARDNUM), false).execute()
+    comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+    WS-RESP-CD = EIBRESP
+    comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+    WS-REAS-CD = EIBRESP2
+    multif (((WS-RESP-CD == Jics::responseCode("NORMAL")) || (WS-RESP-CD == Jics::responseCode("DUPREC")))) {
+      callProcess _9500FilterRecords()
+      if (WS-DONOT-EXCLUDE-THIS-RECORD) {
+        WS-SCRN-COUNTER = (WS-SCRN-COUNTER + 1)
+        DataUtils::setValue(CARD-NUM, WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[DataUtils::minusOne(WS-SCRN-COUNTER)].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-CARD-NUM)
+        WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[DataUtils::minusOne(WS-SCRN-COUNTER)].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-ACCTNO = CARD-ACCT-ID
+        DataUtils::setValue(CARD-ACTIVE-STATUS, WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[DataUtils::minusOne(WS-SCRN-COUNTER)].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-CARD-STATUS)
+        if ((WS-SCRN-COUNTER == 1)) {
+          WS-CA-FIRST-CARD-ACCT-ID = CARD-ACCT-ID
+          DataUtils::setValue(CARD-NUM, WS-CA-FIRST-CARD-NUM)
+          if ((WS-CA-SCREEN-NUM == 0)) {
+            WS-CA-SCREEN-NUM = (WS-CA-SCREEN-NUM + 1)
+          } else {
+            comment("Do nothing", false)
+          }
+        } else {
+          comment("Do nothing", false)
+        }
+      } else {
+        comment("Do nothing", false)
+      }
+      comment("****************************************************************", false)
+      comment("            Max Screen size", false)
+      comment("****************************************************************", false)
+      if ((WS-SCRN-COUNTER == WS-MAX-SCREEN-LINES)) {
+        READ-LOOP-EXIT = true
+        WS-CA-LAST-CARD-ACCT-ID = CARD-ACCT-ID
+        DataUtils::setValue(CARD-NUM, WS-CA-LAST-CARD-NUM)
+        @JicsFileBuilder.newInstance(LIT-CARD-FILE).readNext().into(CARD-RECORD).length(DataUtils::sizeOf(CARD-RECORD)).recordIndentificationField(WS-CARD-RID-CARDNUM).keyLength(DataUtils::sizeOf(WS-CARD-RID-CARDNUM), false).execute()
+        comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+        WS-RESP-CD = EIBRESP
+        comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+        WS-REAS-CD = EIBRESP2
+        multif (((WS-RESP-CD == Jics::responseCode("NORMAL")) || (WS-RESP-CD == Jics::responseCode("DUPREC")))) {
+          CA-NEXT-PAGE-EXISTS = true
+          WS-CA-LAST-CARD-ACCT-ID = CARD-ACCT-ID
+          DataUtils::setValue(CARD-NUM, WS-CA-LAST-CARD-NUM)
+        } else if ((WS-RESP-CD == Jics::responseCode("ENDFILE"))) {
+          CA-NEXT-PAGE-NOT-EXISTS = true
+          if (WS-ERROR-MSG-OFF) {
+            WS-ERROR-MSG = "NO MORE RECORDS TO SHOW"
+          }
+        } else {
+          comment("                     This is some kind of error. Change to END BR", false)
+          comment("                     And exit", false)
+          READ-LOOP-EXIT = true
+          ERROR-OPNAME = "READ"
+          ERROR-FILE = LIT-CARD-FILE
+          ERROR-RESP = WS-RESP-CD
+          ERROR-RESP2 = WS-REAS-CD
+          WS-ERROR-MSG = WS-FILE-ERROR-MESSAGE
+        }
+      }
+    } else if ((WS-RESP-CD == Jics::responseCode("ENDFILE"))) {
+      READ-LOOP-EXIT = true
+      CA-NEXT-PAGE-NOT-EXISTS = true
+      WS-CA-LAST-CARD-ACCT-ID = CARD-ACCT-ID
+      DataUtils::setValue(CARD-NUM, WS-CA-LAST-CARD-NUM)
+      if (WS-ERROR-MSG-OFF) {
+        WS-ERROR-MSG = "NO MORE RECORDS TO SHOW"
+      }
+      if (((WS-CA-SCREEN-NUM == 1) && (WS-SCRN-COUNTER == 0))) {
+        comment("               MOVE 'NO RECORDS TO SHOW'  TO WS-ERROR-MSG", false)
+        WS-NO-RECORDS-FOUND = true
+      }
+    } else {
+      comment("           This is some kind of error. Change to END BR", false)
+      comment("           And exit", false)
+      READ-LOOP-EXIT = true
+      ERROR-OPNAME = "READ"
+      ERROR-FILE = LIT-CARD-FILE
+      ERROR-RESP = WS-RESP-CD
+      ERROR-RESP2 = WS-REAS-CD
+      WS-ERROR-MSG = WS-FILE-ERROR-MESSAGE
+    }
+  }
+  @JicsFileBuilder.newInstance(LIT-CARD-FILE).endBrowse().execute().handleException()
+
+Process _9100ReadBackwards()
+  callProcess _9100ReadBackwards1()
+  @JicsFileBuilder.newInstance(LIT-CARD-FILE).endBrowse().execute().handleException()
+
+Process _9100ReadBackwards1()
+  WS-ALL-ROWS = #LOW_VALUE
+  WS-CA-LAST-CARDKEY = WS-CA-FIRST-CARDKEY
+  comment("****************************************************************", false)
+  comment("    Start Browse", false)
+  comment("****************************************************************", false)
+  @JicsFileBuilder.newInstance(LIT-CARD-FILE).startBrowse().recordIndentificationField(WS-CARD-RID-CARDNUM).keyLength(DataUtils::sizeOf(WS-CARD-RID-CARDNUM), false).keyComparisonMode("GREATER_OR_EQUAL").execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  comment("****************************************************************", false)
+  comment("    Loop through records and fetch max screen records", false)
+  comment("****************************************************************", false)
+  WS-SCRN-COUNTER = (WS-MAX-SCREEN-LINES + 1)
+  CA-NEXT-PAGE-EXISTS = true
+  MORE-RECORDS-TO-READ = true
+  comment("****************************************************************", false)
+  comment("    Now we show the records from previous set.", false)
+  comment("****************************************************************", false)
+  @JicsFileBuilder.newInstance(LIT-CARD-FILE).readPrev().into(CARD-RECORD).length(DataUtils::sizeOf(CARD-RECORD)).recordIndentificationField(WS-CARD-RID-CARDNUM).keyLength(DataUtils::sizeOf(WS-CARD-RID-CARDNUM), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif (((WS-RESP-CD == Jics::responseCode("NORMAL")) || (WS-RESP-CD == Jics::responseCode("DUPREC")))) {
+    WS-SCRN-COUNTER = (WS-SCRN-COUNTER - 1)
+  } else {
+    comment("           This is some kind of error. Change to END BR", false)
+    comment("           And exit", false)
+    READ-LOOP-EXIT = true
+    ERROR-OPNAME = "READ"
+    ERROR-FILE = LIT-CARD-FILE
+    ERROR-RESP = WS-RESP-CD
+    ERROR-RESP2 = WS-REAS-CD
+    WS-ERROR-MSG = WS-FILE-ERROR-MESSAGE
+    return
+  }
+  while (!(READ-LOOP-EXIT)) {
+    @JicsFileBuilder.newInstance(LIT-CARD-FILE).readPrev().into(CARD-RECORD).length(DataUtils::sizeOf(CARD-RECORD)).recordIndentificationField(WS-CARD-RID-CARDNUM).keyLength(DataUtils::sizeOf(WS-CARD-RID-CARDNUM), false).execute()
+    comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+    WS-RESP-CD = EIBRESP
+    comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+    WS-REAS-CD = EIBRESP2
+    multif (((WS-RESP-CD == Jics::responseCode("NORMAL")) || (WS-RESP-CD == Jics::responseCode("DUPREC")))) {
+      callProcess _9500FilterRecords()
+      if (WS-DONOT-EXCLUDE-THIS-RECORD) {
+        DataUtils::setValue(CARD-NUM, WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[DataUtils::minusOne(WS-SCRN-COUNTER)].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-CARD-NUM)
+        WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[DataUtils::minusOne(WS-SCRN-COUNTER)].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-ACCTNO = CARD-ACCT-ID
+        DataUtils::setValue(CARD-ACTIVE-STATUS, WS-THIS-PROGCOMMAREA.WS-SCREEN-DATA.WS-SCREEN-ROWS[DataUtils::minusOne(WS-SCRN-COUNTER)].WS-EACH-ROW.WS-EACH-CARD.WS-ROW-CARD-STATUS)
+        WS-SCRN-COUNTER = (WS-SCRN-COUNTER - 1)
+        if ((WS-SCRN-COUNTER == 0)) {
+          READ-LOOP-EXIT = true
+          WS-CA-FIRST-CARD-ACCT-ID = CARD-ACCT-ID
+          DataUtils::setValue(CARD-NUM, WS-CA-FIRST-CARD-NUM)
+        } else {
+          comment("Do nothing", false)
+        }
+      } else {
+        comment("Do nothing", false)
+      }
+    } else {
+      comment("           This is some kind of error. Change to END BR", false)
+      comment("           And exit", false)
+      READ-LOOP-EXIT = true
+      ERROR-OPNAME = "READ"
+      ERROR-FILE = LIT-CARD-FILE
+      ERROR-RESP = WS-RESP-CD
+      ERROR-RESP2 = WS-REAS-CD
+      WS-ERROR-MSG = WS-FILE-ERROR-MESSAGE
+    }
+  }
+
+Process _9500FilterRecords()
+  WS-DONOT-EXCLUDE-THIS-RECORD = true
+  if (FLG-ACCTFILTER-ISVALID) {
+    if ((CARD-ACCT-ID == CC-ACCT-ID)) {
+      comment("Do nothing", false)
+    } else {
+      WS-EXCLUDE-THIS-RECORD = true
+      return
+    }
+  } else {
+    comment("Do nothing", false)
+  }
+  if (FLG-CARDFILTER-ISVALID) {
+    if ((CARD-NUM == CC-CARD-NUM-N)) {
+      comment("Do nothing", false)
+    } else {
+      WS-EXCLUDE-THIS-RECORD = true
+      return
+    }
+  } else {
+    comment("Do nothing", false)
+  }
+
+Process yyyyStorePfkey()
+  comment("****************************************************************", true)
+  comment("Common code to store PFKey", true)
+  comment("****************************************************************", true)
+  comment("****************************************************************", true)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", true)
+  comment(" All Rights Reserved.", true)
+  comment("", true)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", true)
+  comment(" You may not use this file except in compliance with the License.", true)
+  comment(" You may obtain a copy of the License at", true)
+  comment("", true)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", true)
+  comment("", true)
+  comment(" Unless required by applicable law or agreed to in writing,", true)
+  comment(" software distributed under the License is distributed on an", true)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", true)
+  comment(" either express or implied. See the License for the specific", true)
+  comment(" language governing permissions and limitations under the License", true)
+  comment("****************************************************************", true)
+  comment("****************************************************************", false)
+  comment(" Map AID to PFKey in COMMON Area", false)
+  comment("****************************************************************", false)
+  multif ((EIBAID == DFHENTER)) {
+    CCARD-AID-ENTER = true
+  } else if ((EIBAID == DFHCLEAR)) {
+    CCARD-AID-CLEAR = true
+  } else if ((EIBAID == DFHPA1)) {
+    CCARD-AID-PA1 = true
+  } else if ((EIBAID == DFHPA2)) {
+    CCARD-AID-PA2 = true
+  } else if ((EIBAID == DFHPF1)) {
+    CCARD-AID-PFK01 = true
+  } else if ((EIBAID == DFHPF2)) {
+    CCARD-AID-PFK02 = true
+  } else if ((EIBAID == DFHPF3)) {
+    CCARD-AID-PFK03 = true
+  } else if ((EIBAID == DFHPF4)) {
+    CCARD-AID-PFK04 = true
+  } else if ((EIBAID == DFHPF5)) {
+    CCARD-AID-PFK05 = true
+  } else if ((EIBAID == DFHPF6)) {
+    CCARD-AID-PFK06 = true
+  } else if ((EIBAID == DFHPF7)) {
+    CCARD-AID-PFK07 = true
+  } else if ((EIBAID == DFHPF8)) {
+    CCARD-AID-PFK08 = true
+  } else if ((EIBAID == DFHPF9)) {
+    CCARD-AID-PFK09 = true
+  } else if ((EIBAID == DFHPF10)) {
+    CCARD-AID-PFK10 = true
+  } else if ((EIBAID == DFHPF11)) {
+    CCARD-AID-PFK11 = true
+  } else if ((EIBAID == DFHPF12)) {
+    CCARD-AID-PFK12 = true
+  } else if ((EIBAID == DFHPF13)) {
+    CCARD-AID-PFK01 = true
+  } else if ((EIBAID == DFHPF14)) {
+    CCARD-AID-PFK02 = true
+  } else if ((EIBAID == DFHPF15)) {
+    CCARD-AID-PFK03 = true
+  } else if ((EIBAID == DFHPF16)) {
+    CCARD-AID-PFK04 = true
+  } else if ((EIBAID == DFHPF17)) {
+    CCARD-AID-PFK05 = true
+  } else if ((EIBAID == DFHPF18)) {
+    CCARD-AID-PFK06 = true
+  } else if ((EIBAID == DFHPF19)) {
+    CCARD-AID-PFK07 = true
+  } else if ((EIBAID == DFHPF20)) {
+    CCARD-AID-PFK08 = true
+  } else if ((EIBAID == DFHPF21)) {
+    CCARD-AID-PFK09 = true
+  } else if ((EIBAID == DFHPF22)) {
+    CCARD-AID-PFK10 = true
+  } else if ((EIBAID == DFHPF23)) {
+    CCARD-AID-PFK11 = true
+  } else if ((EIBAID == DFHPF24)) {
+    CCARD-AID-PFK12 = true
+  }
+
+Process sendPlainText()
+  comment("", true)
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:59 CDT", true)
+  comment("", true)
+  comment("****************************************************************", true)
+  comment(" Plain text exit - Dont use in production                      *", true)
+  comment("****************************************************************", true)
+  @SendTextBuilder.newInstance().withData(WS-ERROR-MSG).withLength(DataUtils::sizeOf(WS-ERROR-MSG)).withErase().withFreeKB().execute().handleException()
+  @ReturnBuilder.newInstance().execute().handleException()
+
+Process sendLongText()
+  comment("****************************************************************", true)
+  comment(" Display Long text and exit                                    *", true)
+  comment(" This is primarily for debugging and should not be used in     *", true)
+  comment(" regular course                                                *", true)
+  comment("****************************************************************", true)
+  @SendTextBuilder.newInstance().withData(WS-LONG-MSG).withLength(DataUtils::sizeOf(WS-LONG-MSG)).withErase().withFreeKB().execute().handleException()
+  @ReturnBuilder.newInstance().execute().handleException()
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:12:33 CDT", false)

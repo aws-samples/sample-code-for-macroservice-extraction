@@ -1,0 +1,21 @@
+{
+  "name": "COTRN00C.cbl",
+  "relPath": "app/cbl/COTRN00C.cbl",
+  "nbLines": 699,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:14.774",
+    "endDate": "2026-02-05 17:39:34.887",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/cbl/COTRN00C.cbl.ds",
+      "cobol/dsl/app/cbl/COTRN00C.cbl.prepro",
+      "cobol/dsl/app/cbl/COTRN00C.cbl.stm"
+    ],
+    "tags": [
+      "HAS_CICS"
+    ]
+  }
+}

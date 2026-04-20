@@ -1,0 +1,23 @@
+{
+  "name": "CSSTRPFY.cpy",
+  "relPath": "app/cpy/CSSTRPFY.cpy",
+  "nbLines": 85,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": []
+  }
+}

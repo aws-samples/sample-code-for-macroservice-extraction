@@ -1,0 +1,15 @@
+{
+  "name": "CardDemo.ca7",
+  "relPath": "app/scheduler/CardDemo.ca7",
+  "nbLines": 570,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

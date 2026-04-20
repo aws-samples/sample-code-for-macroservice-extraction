@@ -1,0 +1,17 @@
+{
+  "name": "COACTUP.bms",
+  "relPath": "app/bms/COACTUP.bms",
+  "nbLines": 512,
+  "language": "BMS",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.897",
+    "endDate": "2026-02-05 17:38:56.950",
+    "status": "SUCCESS",
+    "outputs": [
+      "bms/app/bms/COACTUP.bms.json"
+    ],
+    "tags": []
+  }
+}

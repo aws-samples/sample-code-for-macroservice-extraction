@@ -1,0 +1,15 @@
+{
+  "name": "custdata.txt",
+  "relPath": "app/data/ASCII/custdata.txt",
+  "nbLines": 50,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

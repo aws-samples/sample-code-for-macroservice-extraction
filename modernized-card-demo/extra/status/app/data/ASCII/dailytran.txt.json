@@ -1,0 +1,15 @@
+{
+  "name": "dailytran.txt",
+  "relPath": "app/data/ASCII/dailytran.txt",
+  "nbLines": 300,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

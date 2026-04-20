@@ -1,0 +1,237 @@
+Module Dbunldgs (entry: mainPara)
+Source: ""
+ProgramId: "DBUNLDGS" "DLITCBL"
+
+
+Process mainPara()
+  comment("PROGRAM-ID.DBUNLDGS.", true)
+  comment(" AUTHOR.     AWS.", true)
+  comment("", true)
+  comment("    SELECT OPFILE1 ASSIGN TO OUTFIL1", true)
+  comment("    ORGANIZATION IS SEQUENTIAL", true)
+  comment("    ACCESS MODE  IS SEQUENTIAL", true)
+  comment("    FILE STATUS IS WS-OUTFL1-STATUS.", true)
+  comment("", true)
+  comment("    SELECT OPFILE2 ASSIGN TO OUTFIL2", true)
+  comment("    ORGANIZATION IS SEQUENTIAL", true)
+  comment("    ACCESS MODE  IS SEQUENTIAL", true)
+  comment("    FILE STATUS IS WS-OUTFL2-STATUS.", true)
+  comment("", true)
+  comment("----------------------------------------------------------------*", true)
+  callProcess mainPara1()
+  callProcess _1000Initialize()
+  while ((WS-END-OF-ROOT-SEG != "Y")) {
+    callProcess _2000FindNextAuthSummary()
+  }
+  callProcess _4000FileClose()
+  if (Context::isMainProgram()) {
+    ExecutionController::stopRunUnit()
+  }
+
+Process mainPara1()
+  multif (("DLITCBL" == Context::getUsedProgramIdentifier())) {
+    DataUtils::bind(PAUTBPCB, ArgUtils::get(0))
+    DataUtils::bind(PASFLPCB, ArgUtils::get(1))
+    DataUtils::bind(PADFLPCB, ArgUtils::get(2))
+    return
+  } else {
+    DataUtils::bind(PAUTBPCB, ArgUtils::get(0))
+    DataUtils::bind(PASFLPCB, ArgUtils::get(1))
+    DataUtils::bind(PADFLPCB, ArgUtils::get(2))
+  }
+  comment("*****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("*****************************************************************", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("", false)
+  comment("FILE SECTION.", false)
+  comment("FD OPFILE1.", false)
+  comment("01 OPFIL1-REC                    PIC X(100).", false)
+  comment("FD OPFILE2.", false)
+  comment("01 OPFIL2-REC.", false)
+  comment("   05 ROOT-SEG-KEY               PIC S9(11) COMP-3.", false)
+  comment("   05 CHILD-SEG-REC              PIC X(200).", false)
+  comment("", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("----------------------------------------------------------------*", false)
+
+Process _1000Initialize()
+  comment("", true)
+  comment("----------------------------------------------------------------*", true)
+  comment("----------------------------------------------------------------*", false)
+  CURRENT-DATE = DateHelper::getFormattedDate("yyMMdd")
+  CURRENT-YYDDD = DateHelper::getFormattedDate("yyDDD")
+  comment("    ACCEPT PRM-INFO FROM SYSIN", false)
+  LoggerUtils::info("STARTING PROGRAM DBUNLDGS::")
+  LoggerUtils::info("*-------------------------------------*")
+  LoggerUtils::info("TODAYS DATE            :", CURRENT-DATE)
+  LoggerUtils::info(" ")
+  comment("    OPEN OUTPUT OPFILE1", false)
+  comment("    IF WS-OUTFL1-STATUS =  SPACES OR '00'", false)
+  comment("       CONTINUE", false)
+  comment("    ELSE", false)
+  comment("       DISPLAY 'ERROR IN OPENING OPFILE1:' WS-OUTFL1-STATUS", false)
+  comment("       PERFORM 9999-ABEND", false)
+  comment("    END-IF", false)
+  comment("", false)
+  comment("    OPEN OUTPUT OPFILE2", false)
+  comment("    IF WS-OUTFL2-STATUS =  SPACES OR '00'", false)
+  comment("       CONTINUE", false)
+  comment("    ELSE", false)
+  comment("       DISPLAY 'ERROR IN OPENING OPFILE2:' WS-OUTFL2-STATUS", false)
+  comment("       PERFORM 9999-ABEND", false)
+  comment("    END-IF.", false)
+
+Process _2000FindNextAuthSummary()
+  comment("", true)
+  comment("----------------------------------------------------------------*", true)
+  comment("----------------------------------------------------------------*", false)
+  comment("", false)
+  comment("     DISPLAY 'IN 2000 READ ROOT SEGMENT PARA'", false)
+  comment("              PAUT-PCB-STATUS", false)
+  DataUtils::initialize(PAUT-PCB-STATUS)
+  @CallBuilder.newInstance().byReference(FUNC-GN).byReference(PAUTBPCB).byReference(PENDING-AUTH-SUMMARY).byReference(ROOT-UNQUAL-SSA).call("CBLTDLI")
+  comment("     DISPLAY ' *******************************'", false)
+  comment("     DISPLAY ' AFTER THE ROOT SEG IMS CALL    '", false)
+  comment("     DISPLAY 'SEG LEVEL: ' PAUT-SEG-LEVEL", false)
+  comment("     DISPLAY 'PCB STATU: ' PAUT-PCB-STATUS", false)
+  comment("     DISPLAY 'SEG NAME   : ' PAUT-SEG-NAME", false)
+  comment("     DISPLAY ' *******************************'", false)
+  if (DataUtils::isBlank(PAUT-PCB-STATUS)) {
+    comment("             SET NOT-END-OF-AUTHDB TO TRUE", false)
+    WS-NO-SUMRY-READ = (WS-NO-SUMRY-READ + 1)
+    WS-AUTH-SMRY-PROC-CNT = (WS-AUTH-SMRY-PROC-CNT + 1)
+    OPFIL1-REC = PENDING-AUTH-SUMMARY
+    DataUtils::initialize(ROOT-SEG-KEY)
+    DataUtils::initialize(CHILD-SEG-REC)
+    DataUtils::setValue(PA-ACCT-ID, ROOT-SEG-KEY)
+    comment("             DISPLAY 'WRITING FIRST FILE'", false)
+    if (DataUtils::isNumeric(PA-ACCT-ID)) {
+      comment("             WRITE OPFIL1-REC", false)
+      callProcess _3100InsertParentSegGsam()
+      DataUtils::initialize(WS-END-OF-CHILD-SEG)
+      while ((WS-END-OF-CHILD-SEG != "Y")) {
+        callProcess _3000FindNextAuthDtl()
+      }
+    }
+  }
+  if ((PAUT-PCB-STATUS == "GB")) {
+    END-OF-AUTHDB = true
+    WS-END-OF-ROOT-SEG = "Y"
+  }
+  if ((!(DataUtils::isBlank(PAUT-PCB-STATUS)) && (PAUT-PCB-STATUS != "GB"))) {
+    LoggerUtils::info("AUTH SUM  GN FAILED  :", PAUT-PCB-STATUS)
+    LoggerUtils::info("KEY FEEDBACK AREA    :", PAUT-KEYFB)
+    callProcess _9999Abend()
+  }
+
+Process _3000FindNextAuthDtl()
+  comment("", true)
+  comment("", true)
+  comment("----------------------------------------------------------------*", true)
+  comment("----------------------------------------------------------------*", false)
+  comment("", false)
+  comment("     DISPLAY 'IN 3000 READ CHILD SEGMENT PARA'", false)
+  @CallBuilder.newInstance().byReference(FUNC-GNP).byReference(PAUTBPCB).byReference(PENDING-AUTH-DETAILS).byReference(CHILD-UNQUAL-SSA).call("CBLTDLI")
+  comment("        DISPLAY '***************************'", false)
+  comment("        DISPLAY ' AFTER CHILD SEG IMS CALL  '", false)
+  comment("        DISPLAY 'PCB STATU: ' PAUT-PCB-STATUS", false)
+  comment("        DISPLAY 'SEG NAME   : ' PAUT-SEG-NAME", false)
+  comment("        DISPLAY '***************************'", false)
+  if (DataUtils::isBlank(PAUT-PCB-STATUS)) {
+    MORE-AUTHS = true
+    WS-NO-SUMRY-READ = (WS-NO-SUMRY-READ + 1)
+    WS-AUTH-SMRY-PROC-CNT = (WS-AUTH-SMRY-PROC-CNT + 1)
+    CHILD-SEG-REC = PENDING-AUTH-DETAILS
+    comment("             WRITE OPFIL2-REC", false)
+    callProcess _3200InsertChildSegGsam()
+  }
+  if ((PAUT-PCB-STATUS == "GE")) {
+    comment("             SET NO-MORE-AUTHS    TO TRUE", false)
+    WS-END-OF-CHILD-SEG = "Y"
+    LoggerUtils::info("CHILD SEG FLAG GE : ", WS-END-OF-CHILD-SEG)
+  }
+  if ((!(DataUtils::isBlank(PAUT-PCB-STATUS)) && (PAUT-PCB-STATUS != "GE"))) {
+    LoggerUtils::info("GNP CALL FAILED  :", PAUT-PCB-STATUS)
+    LoggerUtils::info("KFB AREA IN CHILD:", PAUT-KEYFB)
+    callProcess _9999Abend()
+  }
+  DataUtils::initialize(PAUT-PCB-STATUS)
+
+Process _3100InsertParentSegGsam()
+  comment("", true)
+  comment("----------------------------------------------------------------*", true)
+  comment("     DISPLAY 'IN 3100 INSERT-PARENT-SEG-GSAM'", false)
+  @CallBuilder.newInstance().byReference(FUNC-ISRT).byReference(PASFLPCB).byReference(PENDING-AUTH-SUMMARY).call("CBLTDLI")
+  comment("        DISPLAY '***************************'", false)
+  comment("        DISPLAY ' AFTER PARENT GSAM IMS CALL'", false)
+  comment("        DISPLAY ' PASFL-DBDNAME : ' PASFL-DBDNAME", false)
+  comment("        DISPLAY ' PASFL-PCB-PROCOPT : ' PASFL-PCB-PROCOPT", false)
+  comment("        DISPLAY 'PCB STATUS: ' PASFL-PCB-STATUS", false)
+  comment("        DISPLAY '***************************'", false)
+  if (!(DataUtils::isBlank(PASFL-PCB-STATUS))) {
+    LoggerUtils::info("GSAM PARENT FAIL :", PASFL-PCB-STATUS)
+    LoggerUtils::info("KFB AREA IN GSAM:", PASFL-KEYFB)
+    callProcess _9999Abend()
+  }
+
+Process _3200InsertChildSegGsam()
+  comment("----------------------------------------------------------------*", true)
+  comment("     DISPLAY 'IN 3200 INSERT-CHILD-SEG-GSAM'", false)
+  @CallBuilder.newInstance().byReference(FUNC-ISRT).byReference(PADFLPCB).byReference(PENDING-AUTH-DETAILS).call("CBLTDLI")
+  comment("        DISPLAY '***************************'", false)
+  comment("        DISPLAY ' AFTER CHILD GSAM IMS CALL'", false)
+  comment("        DISPLAY 'PADFL-DBDNAME : ' PADFL-DBDNAME", false)
+  comment("        DISPLAY 'PCB STATUS: ' PADFL-PCB-STATUS", false)
+  comment("        DISPLAY 'PADFL-PCB-PROCOPT : ' PADFL-PCB-PROCOPT", false)
+  comment("        DISPLAY '***************************'", false)
+  if (!(DataUtils::isBlank(PADFL-PCB-STATUS))) {
+    LoggerUtils::info("GSAM PARENT FAIL :", PADFL-PCB-STATUS)
+    LoggerUtils::info("KFB AREA IN GSAM:", PADFL-KEYFB)
+    callProcess _9999Abend()
+  }
+
+Process _4000FileClose()
+  comment("----------------------------------------------------------------*", true)
+  LoggerUtils::info("CLOSING THE FILE")
+  comment("     CLOSE OPFILE1.", false)
+  comment("", false)
+  comment("     IF WS-OUTFL1-STATUS =  SPACES OR '00'", false)
+  comment("      CONTINUE", false)
+  comment("     ELSE", false)
+  comment("      DISPLAY 'ERROR IN CLOSING 1ST FILE:'WS-OUTFL1-STATUS", false)
+  comment("     END-IF.", false)
+  comment("     CLOSE OPFILE2.", false)
+  comment("", false)
+  comment("     IF WS-OUTFL2-STATUS =  SPACES OR '00'", false)
+  comment("      CONTINUE", false)
+  comment("     ELSE", false)
+  comment("      DISPLAY 'ERROR IN CLOSING 2ND FILE:'WS-OUTFL2-STATUS", false)
+  comment("     END-IF.", false)
+
+Process _9999Abend()
+  comment("----------------------------------------------------------------*", true)
+  comment("----------------------------------------------------------------*", false)
+  LoggerUtils::info("DBUNLDGS ABENDING ...")
+  Context::returnCode = 16
+  if (Context::isMainProgram()) {
+    ExecutionController::stopRunUnit()
+  }
+  ExecutionController::stopProgram()

@@ -1,0 +1,46 @@
+{
+  "name": "COBTUPDT.cbl",
+  "relPath": "app/app-transaction-type-db2/cbl/COBTUPDT.cbl",
+  "nbLines": 237,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.512",
+    "endDate": "2026-02-05 17:39:01.436",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/app-transaction-type-db2/cbl/COBTUPDT.cbl.ds",
+      "cobol/dsl/app/app-transaction-type-db2/cbl/COBTUPDT.cbl.prepro",
+      "cobol/dsl/app/app-transaction-type-db2/cbl/COBTUPDT.cbl.stm"
+    ],
+    "tags": [
+      "HAS_SQL"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.581",
+    "status": "SUCCESS",
+    "outputs": [
+      "app-pom/app-entities/src/main/java/com/company/app/cobtupdt/business/context/CobtupdtConfiguration.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cobtupdt/business/context/CobtupdtContext.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cobtupdt/business/model/DcltransactionType.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cobtupdt/business/model/Flags.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cobtupdt/business/model/Sqlca.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cobtupdt/business/model/TrRecord.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cobtupdt/business/model/WorkingVariables.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cobtupdt/business/model/WsInfStatus.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cobtupdt/business/model/WsInputRec.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cobtupdt/business/model/WsMiscVars.java",
+      "app-pom/app-service/src/main/java/com/company/app/cobtupdt/service/CobtupdtProcess.java",
+      "app-pom/app-service/src/main/java/com/company/app/cobtupdt/service/impl/CobtupdtProcessImpl.java",
+      "app-pom/app-service/src/main/java/com/company/app/program/Cobtupdt.java",
+      "app-pom/app-service/src/main/resources/sql/COBTUPDT.sql"
+    ],
+    "tags": []
+  }
+}

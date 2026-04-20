@@ -1,0 +1,19 @@
+{
+  "name": "CBSTM03B.CBL",
+  "relPath": "app/cbl/CBSTM03B.CBL",
+  "nbLines": 230,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:02.196",
+    "endDate": "2026-02-05 17:39:04.366",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/cbl/CBSTM03B.CBL.ds",
+      "cobol/dsl/app/cbl/CBSTM03B.CBL.prepro",
+      "cobol/dsl/app/cbl/CBSTM03B.CBL.stm"
+    ],
+    "tags": []
+  }
+}

@@ -1,0 +1,119 @@
+options {
+	initDefaultByte : 0,
+	legacySystem : ZOS,
+	outDD : STDOUT,
+	dateFormatMode : ISO
+}
+
+# *************************************** *************************
+#  Program:     COBTUPDT.CBL                                      *
+#  Layer:       Business logic                                    *
+#  Function:    Update Transaction type based on user input       *
+# *****************************************************************
+#  Copyright Amazon.com, Inc. or its affiliates.
+#  All Rights Reserved.
+# 
+#  Licensed under the Apache License, Version 2.0 (the "License").
+#  You may not use this file except in compliance with the License.
+#  You may obtain a copy of the License at
+# 
+#     http://www.apache.org/licenses/LICENSE-2.0
+# 
+#  Unless required by applicable law or agreed to in writing,
+#  software distributed under the License is distributed on an
+#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+#  either express or implied. See the License for the specific
+#  language governing permissions and limitations under the License
+# *****************************************************************
+file TR-RECORD INPFILE
+	structure {
+		organization : recordSequential,
+		accessMode : sequential,
+		fileStatus : WS-INF-STATUS
+	}
+	{
+		WS-INPUT-VARS : {
+			INPUT-TYPE : alphanumeric(length : 1) default value " ",
+			INPUT-TR-NUMBER : alphanumeric(length : 2) default value " ",
+			INPUT-TR-DESC : alphanumeric(length : 50) default value " "
+		}
+	}
+
+working storage {
+	# 
+	#     $Header: sqlca5.cob 14-oct-98.15:55:33 apopat Exp $
+	# 
+	# ****************************************************************
+	#                                                                *
+	#                S  Q  L  C  A                                   *
+	#   (This file in ANSI format.  Do NOT bse it).                  *
+	#                                                                *
+	#  MODIFIED                                                      *
+	#    losborne   03/09/94 - COMP-5 version of SQLCA.              *
+	#    Clare      12/06/84 - Ch SQLCA to not be an EXTERNAL.       *
+	# ****************************************************************
+	SQLCA : {
+		SQLCAID : alphanumeric(length : 8),
+		SQLCABC : signed binary(integerSize : 9, fractionalSize : 0, truncType : "BIN", isLeading : false, isSeparate : false),
+		SQLCODE : signed binary(integerSize : 9, fractionalSize : 0, truncType : "BIN", isLeading : false, isSeparate : false),
+		SQLERRM : {
+			SQLERRML : signed binary(integerSize : 4, fractionalSize : 0, truncType : "BIN", isLeading : false, isSeparate : false),
+			SQLERRMC : alphanumeric(length : 70)
+		},
+		SQLERRP : alphanumeric(length : 8),
+		SQLERRD : array[6] of signed binary(integerSize : 9, fractionalSize : 0, truncType : "BIN", isLeading : false, isSeparate : false),
+		SQLWARN : {
+			SQLWARN0 : alphanumeric(length : 1),
+			SQLWARN1 : alphanumeric(length : 1),
+			SQLWARN2 : alphanumeric(length : 1),
+			SQLWARN3 : alphanumeric(length : 1),
+			SQLWARN4 : alphanumeric(length : 1),
+			SQLWARN5 : alphanumeric(length : 1),
+			SQLWARN6 : alphanumeric(length : 1),
+			SQLWARN7 : alphanumeric(length : 1)
+		},
+		SQLEXT : {
+			SQLWARN8 : alphanumeric(length : 1),
+			SQLWARN9 : alphanumeric(length : 1),
+			SQLWARNA : alphanumeric(length : 1),
+			SQLSTATE : alphanumeric(length : 5)
+		}
+	},
+	# ****************************************************************
+	#  COBOL DECLARATION FOR TABLE CARDDEMO.TRANSACTION_TYPE          *
+	# ****************************************************************
+	DCLTRANSACTION-TYPE : {
+		#     *************************************************************
+		#                        TR_TYPE
+		DCL-TR-TYPE : alphanumeric(length : 2),
+		#     *************************************************************
+		DCL-TR-DESCRIPTION : {
+			#                        TR_DESCRIPTION LENGTH
+			DCL-TR-DESCRIPTION-LEN : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+			#                        TR_DESCRIPTION
+			DCL-TR-DESCRIPTION-TEXT : alphanumeric(length : 50)
+		}
+	},
+	# ****************************************************************
+	#  THE NUMBER OF COLUMNS DESCRIBED BY THIS DECLARATION IS 2       *
+	# ****************************************************************
+	FLAGS : {
+		LASTREC : alphanumeric(length : 1) default value " "
+	},
+	WORKING-VARIABLES : {
+		WS-RETURN-MSG : alphanumeric(length : 80) default value " "
+	},
+	WS-MISC-VARS : {
+		WS-VAR-SQLCODE : numericEdited(picture : "----9")
+	},
+	WS-INF-STATUS : {
+		WS-INF-STAT1 : alphanumeric(length : 1),
+		WS-INF-STAT2 : alphanumeric(length : 1)
+	},
+	WS-INPUT-REC : {
+		INPUT-REC-TYPE : alphanumeric(length : 1) default value " ",
+		INPUT-REC-NUMBER : alphanumeric(length : 2) default value " ",
+		INPUT-REC-DESC : alphanumeric(length : 50) default value " "
+	}
+}
+

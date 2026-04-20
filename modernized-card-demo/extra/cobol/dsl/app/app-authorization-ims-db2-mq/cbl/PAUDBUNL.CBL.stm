@@ -1,0 +1,179 @@
+Module Paudbunl (entry: mainPara)
+Source: ""
+ProgramId: "PAUDBUNL" "DLITCBL"
+
+
+Process mainPara()
+  comment("PROGRAM-ID.PAUDBUNL.", true)
+  comment(" AUTHOR.     AWS.", true)
+  comment("", true)
+  callProcess mainPara1()
+  callProcess _1000Initialize()
+  while ((WS-END-OF-ROOT-SEG != "Y")) {
+    callProcess _2000FindNextAuthSummary()
+  }
+  callProcess _4000FileClose()
+  if (Context::isMainProgram()) {
+    ExecutionController::stopRunUnit()
+  }
+
+Process mainPara1()
+  multif (("DLITCBL" == Context::getUsedProgramIdentifier())) {
+    DataUtils::bind(PAUTBPCB, ArgUtils::get(0))
+    return
+  } else {
+    DataUtils::bind(PAUTBPCB, ArgUtils::get(0))
+  }
+  comment("*****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("*****************************************************************", false)
+  comment("", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                                          PGM-PCB-MASK.", false)
+  comment("----------------------------------------------------------------*", false)
+
+Process _1000Initialize()
+  comment("", true)
+  comment("----------------------------------------------------------------*", true)
+  comment("----------------------------------------------------------------*", false)
+  CURRENT-DATE = DateHelper::getFormattedDate("yyMMdd")
+  CURRENT-YYDDD = DateHelper::getFormattedDate("yyDDD")
+  comment("    ACCEPT PRM-INFO FROM SYSIN", false)
+  LoggerUtils::info("STARTING PROGRAM PAUDBUNL::")
+  LoggerUtils::info("*-------------------------------------*")
+  LoggerUtils::info("TODAYS DATE            :", CURRENT-DATE)
+  LoggerUtils::info(" ")
+  SequentialFile::open("OUTPUT", "OPFILE1")
+  if ((DataUtils::isBlank(WS-OUTFL1-STATUS) || (WS-OUTFL1-STATUS == "00"))) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR IN OPENING OPFILE1:", WS-OUTFL1-STATUS)
+    callProcess _9999Abend()
+  }
+  SequentialFile::open("OUTPUT", "OPFILE2")
+  if ((DataUtils::isBlank(WS-OUTFL2-STATUS) || (WS-OUTFL2-STATUS == "00"))) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR IN OPENING OPFILE2:", WS-OUTFL2-STATUS)
+    callProcess _9999Abend()
+  }
+
+Process _2000FindNextAuthSummary()
+  comment("", true)
+  comment("----------------------------------------------------------------*", true)
+  comment("----------------------------------------------------------------*", false)
+  comment("", false)
+  comment("     DISPLAY 'IN 2000 READ ROOT SEGMENT PARA'", false)
+  comment("              PAUT-PCB-STATUS", false)
+  DataUtils::initialize(PAUT-PCB-STATUS)
+  @CallBuilder.newInstance().byReference(FUNC-GN).byReference(PAUTBPCB).byReference(PENDING-AUTH-SUMMARY).byReference(ROOT-UNQUAL-SSA).call("CBLTDLI")
+  comment("     DISPLAY ' *******************************'", false)
+  comment("     DISPLAY ' AFTER THE ROOT SEG IMS CALL    '", false)
+  comment("     DISPLAY 'SEG LEVEL: ' PAUT-SEG-LEVEL", false)
+  comment("     DISPLAY 'PCB STATU: ' PAUT-PCB-STATUS", false)
+  comment("     DISPLAY 'SEG NAME   : ' PAUT-SEG-NAME", false)
+  comment("     DISPLAY ' *******************************'", false)
+  if (DataUtils::isBlank(PAUT-PCB-STATUS)) {
+    comment("             SET NOT-END-OF-AUTHDB TO TRUE", false)
+    WS-NO-SUMRY-READ = (WS-NO-SUMRY-READ + 1)
+    WS-AUTH-SMRY-PROC-CNT = (WS-AUTH-SMRY-PROC-CNT + 1)
+    OPFIL1-REC = PENDING-AUTH-SUMMARY
+    DataUtils::initialize(ROOT-SEG-KEY)
+    DataUtils::initialize(CHILD-SEG-REC)
+    DataUtils::setValue(PA-ACCT-ID, ROOT-SEG-KEY)
+    comment("             DISPLAY 'WRITING FIRST FILE'", false)
+    if (DataUtils::isNumeric(PA-ACCT-ID)) {
+      SequentialFile::write("OPFILE1.OPFIL1-REC")
+      DataUtils::initialize(WS-END-OF-CHILD-SEG)
+      while ((WS-END-OF-CHILD-SEG != "Y")) {
+        callProcess _3000FindNextAuthDtl()
+      }
+    }
+  }
+  if ((PAUT-PCB-STATUS == "GB")) {
+    END-OF-AUTHDB = true
+    WS-END-OF-ROOT-SEG = "Y"
+  }
+  if ((!(DataUtils::isBlank(PAUT-PCB-STATUS)) && (PAUT-PCB-STATUS != "GB"))) {
+    LoggerUtils::info("AUTH SUM  GN FAILED  :", PAUT-PCB-STATUS)
+    LoggerUtils::info("KEY FEEDBACK AREA    :", PAUT-KEYFB)
+    callProcess _9999Abend()
+  }
+
+Process _3000FindNextAuthDtl()
+  comment("", true)
+  comment("", true)
+  comment("----------------------------------------------------------------*", true)
+  comment("----------------------------------------------------------------*", false)
+  comment("", false)
+  comment("     DISPLAY 'IN 3000 READ CHILD SEGMENT PARA'", false)
+  @CallBuilder.newInstance().byReference(FUNC-GNP).byReference(PAUTBPCB).byReference(PENDING-AUTH-DETAILS).byReference(CHILD-UNQUAL-SSA).call("CBLTDLI")
+  comment("        DISPLAY '***************************'", false)
+  comment("        DISPLAY ' AFTER CHILD SEG IMS CALL  '", false)
+  comment("        DISPLAY 'PCB STATU: ' PAUT-PCB-STATUS", false)
+  comment("        DISPLAY 'SEG NAME   : ' PAUT-SEG-NAME", false)
+  comment("        DISPLAY '***************************'", false)
+  if (DataUtils::isBlank(PAUT-PCB-STATUS)) {
+    MORE-AUTHS = true
+    WS-NO-SUMRY-READ = (WS-NO-SUMRY-READ + 1)
+    WS-AUTH-SMRY-PROC-CNT = (WS-AUTH-SMRY-PROC-CNT + 1)
+    CHILD-SEG-REC = PENDING-AUTH-DETAILS
+    SequentialFile::write("OPFILE2.OPFIL2-REC")
+  }
+  if ((PAUT-PCB-STATUS == "GE")) {
+    comment("             SET NO-MORE-AUTHS    TO TRUE", false)
+    WS-END-OF-CHILD-SEG = "Y"
+    LoggerUtils::info("CHILD SEG FLAG GE : ", WS-END-OF-CHILD-SEG)
+  }
+  if ((!(DataUtils::isBlank(PAUT-PCB-STATUS)) && (PAUT-PCB-STATUS != "GE"))) {
+    LoggerUtils::info("GNP CALL FAILED  :", PAUT-PCB-STATUS)
+    LoggerUtils::info("KFB AREA IN CHILD:", PAUT-KEYFB)
+    callProcess _9999Abend()
+  }
+  DataUtils::initialize(PAUT-PCB-STATUS)
+
+Process _4000FileClose()
+  comment("", true)
+  comment("----------------------------------------------------------------*", true)
+  LoggerUtils::info("CLOSING THE FILE")
+  SequentialFile::close("OPFILE1")
+  if ((DataUtils::isBlank(WS-OUTFL1-STATUS) || (WS-OUTFL1-STATUS == "00"))) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR IN CLOSING 1ST FILE:", WS-OUTFL1-STATUS)
+  }
+  SequentialFile::close("OPFILE2")
+  if ((DataUtils::isBlank(WS-OUTFL2-STATUS) || (WS-OUTFL2-STATUS == "00"))) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR IN CLOSING 2ND FILE:", WS-OUTFL2-STATUS)
+  }
+
+Process _9999Abend()
+  comment("----------------------------------------------------------------*", true)
+  comment("----------------------------------------------------------------*", false)
+  LoggerUtils::info("IMSUNLOD ABENDING ...")
+  Context::returnCode = 16
+  if (Context::isMainProgram()) {
+    ExecutionController::stopRunUnit()
+  }
+  ExecutionController::stopProgram()

@@ -1,0 +1,39 @@
+//TXT2PDF1 JOB (T,TEST),'TXT2PDF',MSGCLASS=X,CLASS=A,NOTIFY=&SYSUID
+<COMMENT>//*</COMMENT>
+<COMMENT>//******************************************************************</COMMENT>
+<COMMENT>//* Copyright Amazon.com, Inc. or its affiliates.</COMMENT>
+<COMMENT>//* All Rights Reserved.</COMMENT>
+<COMMENT>//*</COMMENT>
+<COMMENT>//* Licensed under the Apache License, Version 2.0 (the "License").</COMMENT>
+<COMMENT>//* You may not use this file except in compliance with the License.</COMMENT>
+<COMMENT>//* You may obtain a copy of the License at</COMMENT>
+<COMMENT>//*</COMMENT>
+<COMMENT>//*    http://www.apache.org/licenses/LICENSE-2.0</COMMENT>
+<COMMENT>//*</COMMENT>
+<COMMENT>//* Unless required by applicable law or agreed to in writing,</COMMENT>
+<COMMENT>//* software distributed under the License is distributed on an</COMMENT>
+<COMMENT>//* "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,</COMMENT>
+<COMMENT>//* either express or implied. See the License for the specific</COMMENT>
+<COMMENT>//* language governing permissions and limitations under the License</COMMENT>
+<COMMENT>//* *******************************************************************</COMMENT>
+<COMMENT>//*</COMMENT>
+<COMMENT>//* ********************************************************`***********</COMMENT>
+<COMMENT>//* CONVERT TEXT FILE TO A PDF FILE</COMMENT>
+<COMMENT>//* *******************************************************************</COMMENT>
+<COMMENT>//*</COMMENT>
+//TXT2PDF  EXEC PGM=IKJEFT1B,DYNAMNBR=50,  PARM=(''),  COND=(0,NE)
+<COMMENT>//*</COMMENT>
+//STEPLIB  DD DISP=SHR,         DSN=AWS.M2.LBD.TXT2PDF.LOAD
+<COMMENT>//*</COMMENT>
+//SYSEXEC  DD  DISP=SHR,DSN=AWS.M2.LBD.TXT2PDF.EXEC
+<COMMENT>//*</COMMENT>
+//INDD     DD  DISP=SHR,DSN=AWS.M2.CARDDEMO.STATEMNT.PS
+<COMMENT>//*</COMMENT>
+//SYSPRINT DD  SYSOUT=*
+//SYSTSPRT DD  SYSOUT=*
+//SYSTSIN  DD  *
+<EXTRA>
+ %TXT2PDF BROWSE Y IN DD:INDD +<END_JCL_LINE>
+ OUT 'AWS.M2.CARDDEMO.STATEMNT.PS.PDF'<END_JCL_LINE>
+</EXTRA>
+<COMMENT>//*</COMMENT>

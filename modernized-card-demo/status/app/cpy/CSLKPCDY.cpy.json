@@ -1,0 +1,23 @@
+{
+  "name": "CSLKPCDY.cpy",
+  "relPath": "app/cpy/CSLKPCDY.cpy",
+  "nbLines": 1318,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": []
+  }
+}

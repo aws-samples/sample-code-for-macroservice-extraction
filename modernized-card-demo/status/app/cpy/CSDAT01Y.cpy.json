@@ -1,0 +1,23 @@
+{
+  "name": "CSDAT01Y.cpy",
+  "relPath": "app/cpy/CSDAT01Y.cpy",
+  "nbLines": 58,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": []
+  }
+}

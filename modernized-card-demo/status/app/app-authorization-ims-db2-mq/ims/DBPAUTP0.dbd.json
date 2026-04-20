@@ -1,0 +1,31 @@
+{
+  "name": "DBPAUTP0.dbd",
+  "relPath": "app/app-authorization-ims-db2-mq/ims/DBPAUTP0.dbd",
+  "nbLines": 41,
+  "language": "IMS-DBD",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.028",
+    "endDate": "2026-02-05 17:38:56.177",
+    "status": "SUCCESS",
+    "outputs": [
+      "ims-dbd/app/app-authorization-ims-db2-mq/ims/DBPAUTP0.dbd.yml",
+      "ims-dbd/database/indexes/DBPAUTP0.dbd.index.sql",
+      "ims-dbd/database/tables-drop/DBPAUTP0.dbd.table.sql",
+      "ims-dbd/database/tables/DBPAUTP0.dbd.table.sql",
+      "ims-dbd/database/views/DBPAUTP0.dbd.view.sql"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.626",
+    "endDate": "2026-02-05 17:40:29.615",
+    "status": "SUCCESS",
+    "outputs": [],
+    "tags": []
+  }
+}

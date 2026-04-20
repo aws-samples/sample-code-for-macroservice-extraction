@@ -1,0 +1,17 @@
+{
+  "name": "COTRTUP.bms",
+  "relPath": "app/app-transaction-type-db2/bms/COTRTUP.bms",
+  "nbLines": 137,
+  "language": "BMS",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.501",
+    "endDate": "2026-02-05 17:38:56.534",
+    "status": "SUCCESS",
+    "outputs": [
+      "bms/app/app-transaction-type-db2/bms/COTRTUP.bms.json"
+    ],
+    "tags": []
+  }
+}

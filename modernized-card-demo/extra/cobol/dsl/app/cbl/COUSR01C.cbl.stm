@@ -1,0 +1,214 @@
+Module Cousr01c (entry: mainPara)
+Source: ""
+ProgramId: "COUSR01C"
+
+
+Process mainPara()
+  comment("PROGRAM-ID.COUSR01C.", true)
+  comment(" AUTHOR.     AWS.", true)
+  comment("", true)
+  DataUtils::bind(DFHEIBLK, ArgUtils::get(0))
+  DataUtils::bind(DFHCOMMAREA, ArgUtils::get(1))
+  comment("*****************************************************************", false)
+  comment(" Program     : COUSR01C.CBL", false)
+  comment(" Application : CardDemo", false)
+  comment(" Type        : CICS COBOL Program", false)
+  comment(" Function    : Add a new Regular/Admin user to USRSEC file", false)
+  comment("*****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("*****************************************************************", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                     WORKING STORAGE SECTION", false)
+  comment("----------------------------------------------------------------*", false)
+  comment(" No background transparency", false)
+  comment("COPY DFHATTR.", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                        LINKAGE SECTION", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                      PROCEDURE DIVISION", false)
+  comment("----------------------------------------------------------------*", false)
+  ERR-FLG-OFF = true
+  DataUtils::setToBlank(WS-MESSAGE)
+  DataUtils::setToBlank(ERRMSGO)
+  if ((EIBCALEN == 0)) {
+    CDEMO-TO-PROGRAM = "COSGN00C"
+    callProcess returnToPrevScreen()
+  } else {
+    CARDDEMO-COMMAREA = DFHCOMMAREA[0:EIBCALEN]
+    if (!(CDEMO-PGM-REENTER)) {
+      CDEMO-PGM-REENTER = true
+      COUSR1AO = #LOW_VALUE
+      FNAMEL = -1
+      callProcess sendUsraddScreen()
+    } else {
+      callProcess receiveUsraddScreen()
+      multif ((EIBAID == DFHENTER)) {
+        callProcess processEnterKey()
+      } else if ((EIBAID == DFHPF3)) {
+        CDEMO-TO-PROGRAM = "COADM01C"
+        callProcess returnToPrevScreen()
+      } else if ((EIBAID == DFHPF4)) {
+        callProcess clearCurrentScreen()
+      } else {
+        WS-ERR-FLG = "Y"
+        FNAMEL = -1
+        WS-MESSAGE = CCDA-MSG-INVALID-KEY
+        callProcess sendUsraddScreen()
+      }
+    }
+  }
+  @ReturnBuilder.newInstance().withTransID(WS-TRANID).withCommarea(CARDDEMO-COMMAREA).execute().handleException()
+
+Process processEnterKey()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      PROCESS-ENTER-KEY", true)
+  comment("----------------------------------------------------------------*", true)
+  multif ((DataUtils::isBlank(FNAMEI) || DataUtils::isLowValue(FNAMEI))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "First Name can NOT be empty..."
+    FNAMEL = -1
+    callProcess sendUsraddScreen()
+  } else if ((DataUtils::isBlank(LNAMEI) || DataUtils::isLowValue(LNAMEI))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Last Name can NOT be empty..."
+    LNAMEL = -1
+    callProcess sendUsraddScreen()
+  } else if ((DataUtils::isBlank(USERIDI) || DataUtils::isLowValue(USERIDI))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "User ID can NOT be empty..."
+    USERIDL = -1
+    callProcess sendUsraddScreen()
+  } else if ((DataUtils::isBlank(PASSWDI) || DataUtils::isLowValue(PASSWDI))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Password can NOT be empty..."
+    PASSWDL = -1
+    callProcess sendUsraddScreen()
+  } else if ((DataUtils::isBlank(USRTYPEI) || DataUtils::isLowValue(USRTYPEI))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "User Type can NOT be empty..."
+    USRTYPEL = -1
+    callProcess sendUsraddScreen()
+  } else {
+    FNAMEL = -1
+    comment("Do nothing", false)
+  }
+  if (!(ERR-FLG-ON)) {
+    DataUtils::setValue(USERIDI, SEC-USR-ID)
+    DataUtils::setValue(FNAMEI, SEC-USR-FNAME)
+    DataUtils::setValue(LNAMEI, SEC-USR-LNAME)
+    DataUtils::setValue(PASSWDI, SEC-USR-PWD)
+    DataUtils::setValue(USRTYPEI, SEC-USR-TYPE)
+    callProcess writeUserSecFile()
+  }
+
+Process returnToPrevScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      RETURN-TO-PREV-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  if ((DataUtils::isLowValue(CDEMO-TO-PROGRAM) || DataUtils::isBlank(CDEMO-TO-PROGRAM))) {
+    CDEMO-TO-PROGRAM = "COSGN00C"
+  }
+  DataUtils::setValue(WS-TRANID, CDEMO-FROM-TRANID)
+  DataUtils::setValue(WS-PGMNAME, CDEMO-FROM-PROGRAM)
+  comment("    MOVE WS-USER-ID   TO CDEMO-USER-ID", false)
+  comment("    MOVE SEC-USR-TYPE TO CDEMO-USER-TYPE", false)
+  DataUtils::setToZeroes(CDEMO-PGM-CONTEXT)
+  @XCTLBuilder.newInstance().withProgram(CDEMO-TO-PROGRAM).withNonParentCommarea(CARDDEMO-COMMAREA).execute().handleException()
+
+Process sendUsraddScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      SEND-USRADD-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  callProcess populateHeaderInfo()
+  ERRMSGO = WS-MESSAGE
+  @SendMapBuilder.newInstance().withMap("COUSR1A").withMapset("COUSR01").withData(COUSR1AO).withErase().withCursor().execute().handleException()
+
+Process receiveUsraddScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      RECEIVE-USRADD-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  @ReceiveMapBuilder.newInstance().withMap("COUSR1A").withMapset("COUSR01").into(COUSR1AI).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+
+Process populateHeaderInfo()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      POPULATE-HEADER-INFO", true)
+  comment("----------------------------------------------------------------*", true)
+  WS-CURDATE-DATA = DateHelper::getFormattedDate("yyyyMMddHHmmssSSZZZ")
+  DataUtils::setValue(CCDA-TITLE01, TITLE01O)
+  DataUtils::setValue(CCDA-TITLE02, TITLE02O)
+  DataUtils::setValue(WS-TRANID, TRNNAMEO)
+  DataUtils::setValue(WS-PGMNAME, PGMNAMEO)
+  WS-CURDATE-MM = WS-CURDATE-MONTH
+  WS-CURDATE-DD = WS-CURDATE-DAY
+  WS-CURDATE-YY = WS-DATE-TIME.WS-CURDATE-DATA.WS-CURDATE.WS-CURDATE-YEAR[2:2]
+  CURDATEO = WS-CURDATE-MM-DD-YY
+  WS-CURTIME-HH = WS-CURTIME-HOURS
+  WS-CURTIME-MM = WS-CURTIME-MINUTE
+  WS-CURTIME-SS = WS-CURTIME-SECOND
+  CURTIMEO = WS-CURTIME-HH-MM-SS
+
+Process writeUserSecFile()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      WRITE-USER-SEC-FILE", true)
+  comment("----------------------------------------------------------------*", true)
+  @JicsFileBuilder.newInstance(WS-USRSEC-FILE).write(false).from(SEC-USER-DATA).length(DataUtils::sizeOf(SEC-USER-DATA)).recordIndentificationField(SEC-USR-ID).keyLength(DataUtils::sizeOf(SEC-USR-ID), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    callProcess initializeAllFields()
+    DataUtils::setToBlank(WS-MESSAGE)
+    DataUtils::setValue(DFHGREEN, ERRMSGC)
+    @StringConcatenationBuilder.newInstance(WS-MESSAGE).addDelimitedBySize("User ").addDelimitedByLiteral(SEC-USR-ID, " ").addDelimitedBySize(" has been added ...").end()
+    callProcess sendUsraddScreen()
+  } else if (((WS-RESP-CD == Jics::responseCode("DUPKEY")) || (WS-RESP-CD == Jics::responseCode("DUPREC")))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "User ID already exist..."
+    USERIDL = -1
+    callProcess sendUsraddScreen()
+  } else {
+    comment("            DISPLAY 'RESP:' WS-RESP-CD 'REAS:' WS-REAS-CD", false)
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Unable to Add User..."
+    FNAMEL = -1
+    callProcess sendUsraddScreen()
+  }
+
+Process clearCurrentScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      CLEAR-CURRENT-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  callProcess initializeAllFields()
+  callProcess sendUsraddScreen()
+
+Process initializeAllFields()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      INITIALIZE-ALL-FIELDS", true)
+  comment("----------------------------------------------------------------*", true)
+  FNAMEL = -1
+  DataUtils::setToBlank(USERIDI)
+  DataUtils::setToBlank(FNAMEI)
+  DataUtils::setToBlank(LNAMEI)
+  DataUtils::setToBlank(PASSWDI)
+  DataUtils::setToBlank(USRTYPEI)
+  DataUtils::setToBlank(WS-MESSAGE)
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:12:34 CDT", false)

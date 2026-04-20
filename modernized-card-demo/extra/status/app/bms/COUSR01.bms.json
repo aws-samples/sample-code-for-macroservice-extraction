@@ -1,0 +1,17 @@
+{
+  "name": "COUSR01.bms",
+  "relPath": "app/bms/COUSR01.bms",
+  "nbLines": 164,
+  "language": "BMS",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:57.077",
+    "endDate": "2026-02-05 17:38:57.084",
+    "status": "SUCCESS",
+    "outputs": [
+      "bms/app/bms/COUSR01.bms.json"
+    ],
+    "tags": []
+  }
+}

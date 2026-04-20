@@ -1,0 +1,90 @@
+options {
+	initDefaultByte : 0,
+	legacySystem : ZOS,
+	outDD : STDOUT,
+	dateFormatMode : ISO
+}
+
+# *****************************************************************
+#  Program     : CBACT02C.CBL
+#  Application : CardDemo
+#  Type        : BATCH COBOL Program
+#  Function    : Read and print card data file.
+# *****************************************************************
+#  Copyright Amazon.com, Inc. or its affiliates.
+#  All Rights Reserved.
+# 
+#  Licensed under the Apache License, Version 2.0 (the "License").
+#  You may not use this file except in compliance with the License.
+#  You may obtain a copy of the License at
+# 
+#     http://www.apache.org/licenses/LICENSE-2.0
+# 
+#  Unless required by applicable law or agreed to in writing,
+#  software distributed under the License is distributed on an
+#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+#  either express or implied. See the License for the specific
+#  language governing permissions and limitations under the License
+# *****************************************************************
+# 
+file CARDFILE-FILE CARDFILE
+	structure {
+		organization : indexed,
+		accessMode : sequential,
+		recordKey : FD-CARD-NUM,
+		fileStatus : CARDFILE-STATUS
+	}
+	{
+		FD-CARDFILE-REC : {
+			FD-CARD-NUM : alphanumeric(length : 16),
+			FD-CARD-DATA : alphanumeric(length : 134)
+		}
+	}
+
+working storage {
+	# ****************************************************************
+	# ****************************************************************
+	#     Data-structure for card entity (RECLN 150)
+	# ****************************************************************
+	CARD-RECORD : {
+		CARD-NUM : alphanumeric(length : 16),
+		CARD-ACCT-ID : zoned(integerSize : 11, fractionalSize : 0),
+		CARD-CVV-CD : zoned(integerSize : 3, fractionalSize : 0),
+		CARD-EMBOSSED-NAME : alphanumeric(length : 50),
+		CARD-EXPIRAION-DATE : alphanumeric(length : 10),
+		CARD-ACTIVE-STATUS : alphanumeric(length : 1),
+		alphanumeric(length : 59)
+	},
+	# 
+	#  Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:16:00 CDT
+	# 
+	CARDFILE-STATUS : {
+		CARDFILE-STAT1 : alphanumeric(length : 1),
+		CARDFILE-STAT2 : alphanumeric(length : 1)
+	},
+	IO-STATUS : {
+		IO-STAT1 : alphanumeric(length : 1),
+		IO-STAT2 : alphanumeric(length : 1)
+	},
+	GROUP1 : {
+		union {
+			TWO-BYTES-BINARY : binary(integerSize : 4, fractionalSize : 0, truncType : "STD"),
+			TWO-BYTES-ALPHA : {
+				TWO-BYTES-LEFT : alphanumeric(length : 1),
+				TWO-BYTES-RIGHT : alphanumeric(length : 1)
+			}
+		}
+	},
+	IO-STATUS-04 : {
+		IO-STATUS-0401 : zoned(integerSize : 1, fractionalSize : 0) default value 0,
+		IO-STATUS-0403 : zoned(integerSize : 3, fractionalSize : 0) default value 0
+	},
+	APPL-RESULT : signed binary(integerSize : 9, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false) {
+		APPL-AOK : true if in { 0 },
+		APPL-EOF : true if in { 16 }
+	},
+	END-OF-FILE : alphanumeric(length : 1) default value "N",
+	ABCODE : signed binary(integerSize : 9, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+	TIMING : signed binary(integerSize : 9, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false)
+}
+

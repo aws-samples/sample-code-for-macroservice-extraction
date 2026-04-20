@@ -1,0 +1,60 @@
+{
+  "name": "COACTVWC.cbl",
+  "relPath": "app/cbl/COACTVWC.cbl",
+  "nbLines": 941,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:03.192",
+    "endDate": "2026-02-05 17:39:25.093",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/cbl/COACTVWC.cbl.ds",
+      "cobol/dsl/app/cbl/COACTVWC.cbl.prepro",
+      "cobol/dsl/app/cbl/COACTVWC.cbl.stm"
+    ],
+    "tags": [
+      "HAS_CICS",
+      "HAS_STATEMACHINES"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.535",
+    "status": "SUCCESS",
+    "outputs": [
+      "app-pom/app-entities/src/main/java/com/company/app/coactvwc/business/context/CoactvwcConfiguration.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactvwc/business/context/CoactvwcContext.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactvwc/business/model/AbendData.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactvwc/business/model/AccountRecord.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactvwc/business/model/CardRecord.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactvwc/business/model/CardXrefRecord.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactvwc/business/model/CarddemoCommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactvwc/business/model/CcWorkAreas.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactvwc/business/model/CcdaCommonMessages.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactvwc/business/model/CcdaScreenTitle.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactvwc/business/model/CustomerRecord.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactvwc/business/model/Dfhaid.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactvwc/business/model/Dfhbmsca.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactvwc/business/model/Dfhcommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactvwc/business/model/Dfheiblk.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactvwc/business/model/Group1.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactvwc/business/model/SecUserData.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactvwc/business/model/WsCommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactvwc/business/model/WsDateTime.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactvwc/business/model/WsLiterals.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactvwc/business/model/WsMiscStorage.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactvwc/business/model/WsThisProgcommarea.java",
+      "app-pom/app-service/src/main/java/com/company/app/coactvwc/service/CoactvwcProcess.java",
+      "app-pom/app-service/src/main/java/com/company/app/coactvwc/service/impl/CoactvwcProcessImpl.java",
+      "app-pom/app-service/src/main/java/com/company/app/coactvwc/statemachine/CoactvwcProcedureDivisionStateMachineController.java",
+      "app-pom/app-service/src/main/java/com/company/app/coactvwc/statemachine/CoactvwcProcedureDivisionStateMachineService.java",
+      "app-pom/app-service/src/main/java/com/company/app/program/Coactvwc.java"
+    ],
+    "tags": []
+  }
+}

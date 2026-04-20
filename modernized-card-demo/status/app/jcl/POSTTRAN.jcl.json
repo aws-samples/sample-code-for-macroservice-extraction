@@ -1,0 +1,28 @@
+{
+  "name": "POSTTRAN.jcl",
+  "relPath": "app/jcl/POSTTRAN.jcl",
+  "nbLines": 45,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:30.397",
+    "endDate": "2026-02-05 17:39:30.836",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/jcl/POSTTRAN.jcl.groovy",
+      "jcl/prepro/app/jcl/POSTTRAN.jcl.prepro"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.484",
+    "status": "SUCCESS",
+    "outputs": [],
+    "tags": []
+  }
+}

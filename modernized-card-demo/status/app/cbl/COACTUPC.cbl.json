@@ -1,0 +1,68 @@
+{
+  "name": "COACTUPC.cbl",
+  "relPath": "app/cbl/COACTUPC.cbl",
+  "nbLines": 4236,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:02.863",
+    "endDate": "2026-02-05 17:39:44.124",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/cbl/COACTUPC.cbl.ds",
+      "cobol/dsl/app/cbl/COACTUPC.cbl.prepro",
+      "cobol/dsl/app/cbl/COACTUPC.cbl.stm"
+    ],
+    "tags": [
+      "HAS_CICS",
+      "HAS_STATEMACHINES"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.512",
+    "status": "SUCCESS",
+    "outputs": [
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/context/CoactupcConfiguration.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/context/CoactupcContext.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/AbendData.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/AccountRecord.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/CardXrefRecord.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/CarddemoCommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/CcWorkAreas.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/CcdaCommonMessages.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/CcdaScreenTitle.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/CustomerRecord.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/Dfhaid.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/Dfhbmsca.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/Dfhcommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/Dfheiblk.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/Group1.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/LitAllAlphaFrom.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/LitAllAlphanumFrom.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/LitAllNumFrom.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/LitAlphaSpacesTo.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/LitAlphanumSpacesTo.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/LitNumSpacesTo.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/SecUserData.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/UsStateCodeToEdit.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/UsStateZipcodeToEdit.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/WsCommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/WsDateTime.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/WsLiterals.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/WsMiscStorage.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/WsThisProgcommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coactupc/business/model/WsUsPhoneAreaCodeToEdit.java",
+      "app-pom/app-service/src/main/java/com/company/app/coactupc/service/CoactupcProcess.java",
+      "app-pom/app-service/src/main/java/com/company/app/coactupc/service/impl/CoactupcProcessImpl.java",
+      "app-pom/app-service/src/main/java/com/company/app/coactupc/statemachine/CoactupcProcedureDivisionStateMachineController.java",
+      "app-pom/app-service/src/main/java/com/company/app/coactupc/statemachine/CoactupcProcedureDivisionStateMachineService.java",
+      "app-pom/app-service/src/main/java/com/company/app/program/Coactupc.java"
+    ],
+    "tags": []
+  }
+}

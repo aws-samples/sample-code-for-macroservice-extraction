@@ -1,0 +1,18 @@
+{
+  "name": "LOADPADB.JCL",
+  "relPath": "app/app-authorization-ims-db2-mq/jcl/LOADPADB.JCL",
+  "nbLines": 51,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.156",
+    "endDate": "2026-02-05 17:38:56.874",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/app-authorization-ims-db2-mq/jcl/LOADPADB.JCL.groovy",
+      "jcl/prepro/app/app-authorization-ims-db2-mq/jcl/LOADPADB.JCL.prepro"
+    ],
+    "tags": []
+  }
+}

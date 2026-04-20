@@ -1,0 +1,220 @@
+Module Cbpaup0c (entry: mainPara)
+Source: ""
+ProgramId: "CBPAUP0C"
+
+
+Process mainPara()
+  comment("PROGRAM-ID.CBPAUP0C.", true)
+  comment(" AUTHOR.     AWS.", true)
+  comment("", true)
+  comment("", true)
+  comment("----------------------------------------------------------------*", true)
+  DataUtils::bind(IO-PCB-MASK, ArgUtils::get(0))
+  DataUtils::bind(PGM-PCB-MASK, ArgUtils::get(1))
+  comment("*****************************************************************", false)
+  comment(" Program     : CBPAUP0C.CBL", false)
+  comment(" Application : CardDemo - Authorization Module", false)
+  comment(" Type        : BATCH COBOL IMS Program", false)
+  comment(" Function    : Delete Expired Pending Authoriation Messages", false)
+  comment("*****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("*****************************************************************", false)
+  comment("", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("----------------------------------------------------------------*", false)
+  callProcess _1000Initialize()
+  callProcess _2000FindNextAuthSummary()
+  while (!((ERR-FLG-ON || END-OF-AUTHDB))) {
+    callProcess _3000FindNextAuthDtl()
+    while (!(NO-MORE-AUTHS)) {
+      callProcess _4000CheckIfExpired()
+      if (QUALIFIED-FOR-DELETE) {
+        callProcess _5000DeleteAuthDtl()
+      }
+      callProcess _3000FindNextAuthDtl()
+    }
+    if (((PA-APPROVED-AUTH-CNT <= 0) && (PA-APPROVED-AUTH-CNT <= 0))) {
+      callProcess _6000DeleteAuthSummary()
+    }
+    if ((WS-AUTH-SMRY-PROC-CNT > P-CHKP-FREQ)) {
+      callProcess _9000TakeCheckpoint()
+      WS-AUTH-SMRY-PROC-CNT = 0
+    }
+    callProcess _2000FindNextAuthSummary()
+  }
+  callProcess _9000TakeCheckpoint()
+  LoggerUtils::info(" ")
+  LoggerUtils::info("*-------------------------------------*")
+  LoggerUtils::info("# TOTAL SUMMARY READ  :", WS-NO-SUMRY-READ)
+  LoggerUtils::info("# SUMMARY REC DELETED :", WS-NO-SUMRY-DELETED)
+  LoggerUtils::info("# TOTAL DETAILS READ  :", WS-NO-DTL-READ)
+  LoggerUtils::info("# DETAILS REC DELETED :", WS-NO-DTL-DELETED)
+  LoggerUtils::info("*-------------------------------------*")
+  LoggerUtils::info(" ")
+  if (Context::isMainProgram()) {
+    ExecutionController::stopRunUnit()
+  }
+
+Process _1000Initialize()
+  comment("", true)
+  comment("----------------------------------------------------------------*", true)
+  comment("----------------------------------------------------------------*", false)
+  CURRENT-DATE = DateHelper::getFormattedDate("yyMMdd")
+  CURRENT-YYDDD = DateHelper::getFormattedDate("yyDDD")
+  InputDeviceHelper::writeInto(PRM-INFO)
+  LoggerUtils::info("STARTING PROGRAM CBPAUP0C::")
+  LoggerUtils::info("*-------------------------------------*")
+  LoggerUtils::info("CBPAUP0C PARM RECEIVED :", PRM-INFO)
+  LoggerUtils::info("TODAYS DATE            :", CURRENT-YYDDD)
+  LoggerUtils::info(" ")
+  if (DataUtils::isNumeric(P-EXPIRY-DAYS)) {
+    WS-EXPIRY-DAYS = P-EXPIRY-DAYS
+  } else {
+    WS-EXPIRY-DAYS = 5
+  }
+  if (((DataUtils::isBlank(P-CHKP-FREQ) || (P-CHKP-FREQ == "0")) || DataUtils::isLowValue(P-CHKP-FREQ))) {
+    P-CHKP-FREQ = "5"
+  }
+  if (((DataUtils::isBlank(P-CHKP-DIS-FREQ) || (P-CHKP-DIS-FREQ == "0")) || DataUtils::isLowValue(P-CHKP-DIS-FREQ))) {
+    P-CHKP-DIS-FREQ = "10"
+  }
+  if ((P-DEBUG-FLAG != "Y")) {
+    P-DEBUG-FLAG = "N"
+  }
+
+Process _2000FindNextAuthSummary()
+  comment("", true)
+  comment("----------------------------------------------------------------*", true)
+  comment("----------------------------------------------------------------*", false)
+  if (DEBUG-ON) {
+    LoggerUtils::info("DEBUG: AUTH SMRY READ : ", WS-NO-SUMRY-READ)
+  }
+  @CallBuilder.newInstance().byValue("1").byValue("GN  ").byReference(DIB-MASK).byReference(PENDING-AUTH-SUMMARY).byValue(DliUtils::value(PAUT-PCB-NUM)).byValue(@SSABuilder.newInstance().segmentName("PAUTSUM0").segmentArea(PENDING-AUTH-SUMMARY).build()).call("CBLTDLI")
+  multif ((DIBSTAT == "  ")) {
+    NOT-END-OF-AUTHDB = true
+    WS-NO-SUMRY-READ = (WS-NO-SUMRY-READ + 1)
+    WS-AUTH-SMRY-PROC-CNT = (WS-AUTH-SMRY-PROC-CNT + 1)
+    WS-CURR-APP-ID = PA-ACCT-ID
+  } else if ((DIBSTAT == "GB")) {
+    END-OF-AUTHDB = true
+  } else {
+    LoggerUtils::info("AUTH SUMMARY READ FAILED  :", DIBSTAT)
+    LoggerUtils::info("SUMMARY READ BEFORE ABEND :", WS-NO-SUMRY-READ)
+    callProcess _9999Abend()
+  }
+
+Process _3000FindNextAuthDtl()
+  comment("", true)
+  comment("", true)
+  comment("----------------------------------------------------------------*", true)
+  comment("----------------------------------------------------------------*", false)
+  if (DEBUG-ON) {
+    LoggerUtils::info("DEBUG: AUTH DTL READ : ", WS-NO-DTL-READ)
+  }
+  @CallBuilder.newInstance().byValue("1").byValue("GNP ").byReference(DIB-MASK).byReference(PENDING-AUTH-DETAILS).byValue(DliUtils::value(PAUT-PCB-NUM)).byValue(@SSABuilder.newInstance().segmentName("PAUTDTL1").segmentArea(PENDING-AUTH-DETAILS).build()).call("CBLTDLI")
+  multif ((DIBSTAT == "  ")) {
+    MORE-AUTHS = true
+    WS-NO-DTL-READ = (WS-NO-DTL-READ + 1)
+  } else if (((DIBSTAT == "GE") || (DIBSTAT == "GB"))) {
+    NO-MORE-AUTHS = true
+  } else {
+    LoggerUtils::info("AUTH DETAIL READ FAILED  :", DIBSTAT)
+    LoggerUtils::info("SUMMARY AUTH APP ID      :", PA-ACCT-ID)
+    LoggerUtils::info("DETAIL READ BEFORE ABEND :", WS-NO-DTL-READ)
+    callProcess _9999Abend()
+  }
+
+Process _4000CheckIfExpired()
+  comment("", true)
+  comment("----------------------------------------------------------------*", true)
+  comment("----------------------------------------------------------------*", false)
+  WS-AUTH-DATE = (99999 - PA-AUTH-DATE-9C)
+  WS-DAY-DIFF = (CURRENT-YYDDD - WS-AUTH-DATE)
+  if ((WS-DAY-DIFF >= WS-EXPIRY-DAYS)) {
+    QUALIFIED-FOR-DELETE = true
+    if ((PA-AUTH-RESP-CODE == "00")) {
+      PA-APPROVED-AUTH-CNT = (PA-APPROVED-AUTH-CNT - 1)
+      PA-APPROVED-AUTH-AMT = (PA-APPROVED-AUTH-AMT - PA-APPROVED-AMT)
+    } else {
+      PA-DECLINED-AUTH-CNT = (PA-DECLINED-AUTH-CNT - 1)
+      PA-DECLINED-AUTH-AMT = (PA-DECLINED-AUTH-AMT - PA-TRANSACTION-AMT)
+    }
+  } else {
+    NOT-QUALIFIED-FOR-DELETE = true
+  }
+
+Process _5000DeleteAuthDtl()
+  comment("", true)
+  comment("----------------------------------------------------------------*", true)
+  comment("----------------------------------------------------------------*", false)
+  if (DEBUG-ON) {
+    LoggerUtils::info("DEBUG: AUTH DTL DLET : ", PA-ACCT-ID)
+  }
+  @CallBuilder.newInstance().byValue("1").byValue("DLET").byReference(DIB-MASK).byReference(PENDING-AUTH-DETAILS).byValue(DliUtils::value(PAUT-PCB-NUM)).byValue(@SSABuilder.newInstance().segmentName("PAUTDTL1").build()).call("CBLTDLI")
+  if (DataUtils::isBlank(DIBSTAT)) {
+    WS-NO-DTL-DELETED = (WS-NO-DTL-DELETED + 1)
+  } else {
+    LoggerUtils::info("AUTH DETAIL DELETE FAILED :", DIBSTAT)
+    LoggerUtils::info("AUTH APP ID               :", PA-ACCT-ID)
+    callProcess _9999Abend()
+  }
+
+Process _6000DeleteAuthSummary()
+  comment("", true)
+  comment("----------------------------------------------------------------*", true)
+  comment("----------------------------------------------------------------*", false)
+  if (DEBUG-ON) {
+    LoggerUtils::info("DEBUG: AUTH SMRY DLET : ", PA-ACCT-ID)
+  }
+  @CallBuilder.newInstance().byValue("1").byValue("DLET").byReference(DIB-MASK).byReference(PENDING-AUTH-SUMMARY).byValue(DliUtils::value(PAUT-PCB-NUM)).byValue(@SSABuilder.newInstance().segmentName("PAUTSUM0").build()).call("CBLTDLI")
+  if (DataUtils::isBlank(DIBSTAT)) {
+    WS-NO-SUMRY-DELETED = (WS-NO-SUMRY-DELETED + 1)
+  } else {
+    LoggerUtils::info("AUTH SUMMARY DELETE FAILED :", DIBSTAT)
+    LoggerUtils::info("AUTH APP ID                :", PA-ACCT-ID)
+    callProcess _9999Abend()
+  }
+
+Process _9000TakeCheckpoint()
+  comment("", true)
+  comment("----------------------------------------------------------------*", true)
+  comment("----------------------------------------------------------------*", false)
+  @CallBuilder.newInstance().byValue("1").byValue("CHKP").byReference(DIB-MASK).byValue("WK-CHKPT-ID").call("CBLTDLI")
+  if (DataUtils::isBlank(DIBSTAT)) {
+    WS-NO-CHKP = (WS-NO-CHKP + 1)
+    if ((WS-NO-CHKP >= P-CHKP-DIS-FREQ)) {
+      WS-NO-CHKP = 0
+      LoggerUtils::info("CHKP SUCCESS: AUTH COUNT - ", WS-NO-SUMRY-READ, ", APP ID - ", WS-CURR-APP-ID)
+    }
+  } else {
+    LoggerUtils::info("CHKP FAILED: DIBSTAT - ", DIBSTAT, ", REC COUNT - ", WS-NO-SUMRY-READ, ", APP ID - ", WS-CURR-APP-ID)
+    callProcess _9999Abend()
+  }
+
+Process _9999Abend()
+  comment("", true)
+  comment("----------------------------------------------------------------*", true)
+  comment("----------------------------------------------------------------*", false)
+  LoggerUtils::info("CBPAUP0C ABENDING ...")
+  Context::returnCode = 16
+  if (Context::isMainProgram()) {
+    ExecutionController::stopRunUnit()
+  }
+  ExecutionController::stopProgram()

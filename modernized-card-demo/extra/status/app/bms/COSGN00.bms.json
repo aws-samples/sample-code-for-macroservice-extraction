@@ -1,0 +1,17 @@
+{
+  "name": "COSGN00.bms",
+  "relPath": "app/bms/COSGN00.bms",
+  "nbLines": 210,
+  "language": "BMS",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:57.024",
+    "endDate": "2026-02-05 17:38:57.044",
+    "status": "SUCCESS",
+    "outputs": [
+      "bms/app/bms/COSGN00.bms.json"
+    ],
+    "tags": []
+  }
+}

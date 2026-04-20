@@ -1,0 +1,18 @@
+{
+  "name": "DEFGDGB.jcl",
+  "relPath": "app/jcl/DEFGDGB.jcl",
+  "nbLines": 63,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:29.033",
+    "endDate": "2026-02-05 17:39:29.058",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/jcl/DEFGDGB.jcl.groovy",
+      "jcl/prepro/app/jcl/DEFGDGB.jcl.prepro"
+    ],
+    "tags": []
+  }
+}

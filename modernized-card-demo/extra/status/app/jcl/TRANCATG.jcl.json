@@ -1,0 +1,18 @@
+{
+  "name": "TRANCATG.jcl",
+  "relPath": "app/jcl/TRANCATG.jcl",
+  "nbLines": 65,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:31.257",
+    "endDate": "2026-02-05 17:39:31.380",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/jcl/TRANCATG.jcl.groovy",
+      "jcl/prepro/app/jcl/TRANCATG.jcl.prepro"
+    ],
+    "tags": []
+  }
+}

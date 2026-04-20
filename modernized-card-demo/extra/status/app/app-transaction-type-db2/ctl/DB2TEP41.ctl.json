@@ -1,0 +1,15 @@
+{
+  "name": "DB2TEP41.ctl",
+  "relPath": "app/app-transaction-type-db2/ctl/DB2TEP41.ctl",
+  "nbLines": 18,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

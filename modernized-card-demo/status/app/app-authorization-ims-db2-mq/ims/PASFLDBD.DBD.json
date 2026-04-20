@@ -1,0 +1,27 @@
+{
+  "name": "PASFLDBD.DBD",
+  "relPath": "app/app-authorization-ims-db2-mq/ims/PASFLDBD.DBD",
+  "nbLines": 30,
+  "language": "IMS-DBD",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.028",
+    "endDate": "2026-02-05 17:38:56.152",
+    "status": "SUCCESS",
+    "outputs": [
+      "ims-dbd/app/app-authorization-ims-db2-mq/ims/PASFLDBD.DBD.yml"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.626",
+    "endDate": "2026-02-05 17:40:29.617",
+    "status": "SUCCESS",
+    "outputs": [],
+    "tags": []
+  }
+}

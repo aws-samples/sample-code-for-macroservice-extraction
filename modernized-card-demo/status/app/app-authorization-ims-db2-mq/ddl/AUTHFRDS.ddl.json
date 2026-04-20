@@ -1,0 +1,31 @@
+{
+  "name": "AUTHFRDS.ddl",
+  "relPath": "app/app-authorization-ims-db2-mq/ddl/AUTHFRDS.ddl",
+  "nbLines": 28,
+  "language": "SQL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:28.174",
+    "endDate": "2026-02-05 17:39:28.679",
+    "status": "SUCCESS",
+    "outputs": [
+      "database/primary-keys-drop/AUTHFRDS.pk.sql",
+      "database/primary-keys/AUTHFRDS.pk.sql",
+      "database/tables-drop/AUTHFRDS.table.sql",
+      "database/tables-truncate/AUTHFRDS.table.sql",
+      "database/tables/AUTHFRDS.table.sql",
+      "database/tablespaces-drop/AUTHFRDS.tablespace.sql",
+      "database/tablespaces/AUTHFRDS.tablespace.sql"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": []
+  }
+}

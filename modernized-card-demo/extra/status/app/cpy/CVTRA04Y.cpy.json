@@ -1,0 +1,15 @@
+{
+  "name": "CVTRA04Y.cpy",
+  "relPath": "app/cpy/CVTRA04Y.cpy",
+  "nbLines": 12,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "COTRTUP.cpy",
+  "relPath": "app/app-transaction-type-db2/cpy-bms/COTRTUP.cpy",
+  "nbLines": 200,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": []
+  }
+}

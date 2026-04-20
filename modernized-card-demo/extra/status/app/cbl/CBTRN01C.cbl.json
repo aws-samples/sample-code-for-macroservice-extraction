@@ -1,0 +1,19 @@
+{
+  "name": "CBTRN01C.cbl",
+  "relPath": "app/cbl/CBTRN01C.cbl",
+  "nbLines": 494,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:02.245",
+    "endDate": "2026-02-05 17:39:08.573",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/cbl/CBTRN01C.cbl.ds",
+      "cobol/dsl/app/cbl/CBTRN01C.cbl.prepro",
+      "cobol/dsl/app/cbl/CBTRN01C.cbl.stm"
+    ],
+    "tags": []
+  }
+}

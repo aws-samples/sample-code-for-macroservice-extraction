@@ -1,0 +1,25 @@
+{
+  "name": "CARDDEMO.CSD",
+  "relPath": "app/csd/CARDDEMO.CSD",
+  "nbLines": 505,
+  "language": "CSD Commands",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:26.871",
+    "endDate": "2026-02-05 17:39:26.880",
+    "status": "SUCCESS",
+    "outputs": [
+      "csd commands/prepro/app/csd/CARDDEMO.CSD.prepro"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": []
+  }
+}

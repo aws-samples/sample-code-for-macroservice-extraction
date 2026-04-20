@@ -1,0 +1,50 @@
+{
+  "name": "CORPT00C.cbl",
+  "relPath": "app/cbl/CORPT00C.cbl",
+  "nbLines": 649,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:13.865",
+    "endDate": "2026-02-05 17:39:32.770",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/cbl/CORPT00C.cbl.ds",
+      "cobol/dsl/app/cbl/CORPT00C.cbl.prepro",
+      "cobol/dsl/app/cbl/CORPT00C.cbl.stm"
+    ],
+    "tags": [
+      "HAS_CICS"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.529",
+    "status": "SUCCESS",
+    "outputs": [
+      "app-pom/app-entities/src/main/java/com/company/app/corpt00c/business/context/Corpt00cConfiguration.java",
+      "app-pom/app-entities/src/main/java/com/company/app/corpt00c/business/context/Corpt00cContext.java",
+      "app-pom/app-entities/src/main/java/com/company/app/corpt00c/business/model/CarddemoCommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/corpt00c/business/model/CcdaCommonMessages.java",
+      "app-pom/app-entities/src/main/java/com/company/app/corpt00c/business/model/CcdaScreenTitle.java",
+      "app-pom/app-entities/src/main/java/com/company/app/corpt00c/business/model/CsutldtcParm.java",
+      "app-pom/app-entities/src/main/java/com/company/app/corpt00c/business/model/Dfhaid.java",
+      "app-pom/app-entities/src/main/java/com/company/app/corpt00c/business/model/Dfhbmsca.java",
+      "app-pom/app-entities/src/main/java/com/company/app/corpt00c/business/model/Dfhcommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/corpt00c/business/model/Dfheiblk.java",
+      "app-pom/app-entities/src/main/java/com/company/app/corpt00c/business/model/Group1.java",
+      "app-pom/app-entities/src/main/java/com/company/app/corpt00c/business/model/JobData.java",
+      "app-pom/app-entities/src/main/java/com/company/app/corpt00c/business/model/TranRecord.java",
+      "app-pom/app-entities/src/main/java/com/company/app/corpt00c/business/model/WsDateTime.java",
+      "app-pom/app-entities/src/main/java/com/company/app/corpt00c/business/model/WsVariables.java",
+      "app-pom/app-service/src/main/java/com/company/app/corpt00c/service/Corpt00cProcess.java",
+      "app-pom/app-service/src/main/java/com/company/app/corpt00c/service/impl/Corpt00cProcessImpl.java",
+      "app-pom/app-service/src/main/java/com/company/app/program/Corpt00c.java"
+    ],
+    "tags": []
+  }
+}

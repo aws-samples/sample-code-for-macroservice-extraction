@@ -1,0 +1,48 @@
+{
+  "name": "COUSR02C.cbl",
+  "relPath": "app/cbl/COUSR02C.cbl",
+  "nbLines": 414,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:25.346",
+    "endDate": "2026-02-05 17:39:34.011",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/cbl/COUSR02C.cbl.ds",
+      "cobol/dsl/app/cbl/COUSR02C.cbl.prepro",
+      "cobol/dsl/app/cbl/COUSR02C.cbl.stm"
+    ],
+    "tags": [
+      "HAS_CICS"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.522",
+    "status": "SUCCESS",
+    "outputs": [
+      "app-pom/app-entities/src/main/java/com/company/app/cousr02c/business/context/Cousr02cConfiguration.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cousr02c/business/context/Cousr02cContext.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cousr02c/business/model/CarddemoCommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cousr02c/business/model/CcdaCommonMessages.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cousr02c/business/model/CcdaScreenTitle.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cousr02c/business/model/Dfhaid.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cousr02c/business/model/Dfhbmsca.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cousr02c/business/model/Dfhcommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cousr02c/business/model/Dfheiblk.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cousr02c/business/model/Group1.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cousr02c/business/model/SecUserData.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cousr02c/business/model/WsDateTime.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cousr02c/business/model/WsVariables.java",
+      "app-pom/app-service/src/main/java/com/company/app/cousr02c/service/Cousr02cProcess.java",
+      "app-pom/app-service/src/main/java/com/company/app/cousr02c/service/impl/Cousr02cProcessImpl.java",
+      "app-pom/app-service/src/main/java/com/company/app/program/Cousr02c.java"
+    ],
+    "tags": []
+  }
+}

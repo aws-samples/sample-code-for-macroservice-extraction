@@ -1,0 +1,18 @@
+{
+  "name": "OPENFIL.jcl",
+  "relPath": "app/jcl/OPENFIL.jcl",
+  "nbLines": 34,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:30.384",
+    "endDate": "2026-02-05 17:39:30.396",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/jcl/OPENFIL.jcl.groovy",
+      "jcl/prepro/app/jcl/OPENFIL.jcl.prepro"
+    ],
+    "tags": []
+  }
+}

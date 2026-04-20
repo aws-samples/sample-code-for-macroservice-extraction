@@ -1,0 +1,3397 @@
+// Number of states: 15
+// Number of state machines: 1
+Module Coactupc (entry: coactupc)
+Source: ""
+ProgramId: "COACTUPC"
+
+StateMachine procedureDivision
+  ActiveContinuationMode: multiple
+  Initial: _0000_MAIN_1
+  Final: FINAL
+  States: _0000_MAIN_1, FINAL
+  CompositeState _0000_MAIN_1
+    Initial: _0000_MAIN
+    Final: LOCAL_FINAL
+    States: _0000_MAIN, _2000_DECIDE_ACTION, _9600_WRITE_PROCESSING, _9600_WRITE_PROCESSING_EXIT, _9700_CHECK_CHANGE_IN_REC, _9700_CHECK_CHANGE_IN_REC_EXIT, ABEND_ROUTINE, _0000_MAIN_CASEBRANCH, _2000_DECIDE_ACTION_POSTIF, _2000_DECIDE_ACTION_CASEBRANCH, _2000_DECIDE_ACTION_CASEBRANCH_1, _0000_MAIN_POST__2000DECIDEACTION_THRU__2000DECIDEACTIONEXIT, _2000_DECIDE_ACTION_POST__9600WRITEPROCESSING_THRU__9600WRITEPROCESSINGEXIT, _9600_WRITE_PROCESSING_POST__9700CHECKCHANGEINREC_THRU__9700CHECKCHANGEINRECEXIT, LOCAL_FINAL
+    SignalHandlers: ABEND_ROUTINE
+
+Process coactupc()
+  runStateMachine procedureDivision
+
+StateProcess _0000Main on entering _0000_MAIN
+  comment("PROGRAM-ID.COACTUPC.", true)
+  comment(" DATE-WRITTEN.", true)
+  comment("     July 2022.", true)
+  comment(" DATE-COMPILED.", true)
+  comment("     Today.", true)
+  comment("", true)
+  registerSignalHandler ABEND_ROUTINE for "ABEND_1_VIRTUAL_SIGNAL"
+  DataUtils::bind(DFHEIBLK, ArgUtils::get(0))
+  DataUtils::bind(DFHCOMMAREA, ArgUtils::get(1))
+  comment("*************************************** *************************", false)
+  comment(" Program:     COACTUPC.CBL                                     *", false)
+  comment(" Layer:       Business logic                                   *", false)
+  comment(" Function:    Accept and process ACCOUNT UPDATE                *", false)
+  comment("*****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("*****************************************************************", false)
+  activateSignalHandler "!ABEND" on "ABEND_1_VIRTUAL_SIGNAL" 
+  @HandleAbendBuilder.newInstance().execute().handleException()
+  DataUtils::initialize(CC-WORK-AREA)
+  DataUtils::initialize(WS-MISC-STORAGE)
+  DataUtils::initialize(WS-COMMAREA)
+  comment("****************************************************************", false)
+  comment(" Store our context", false)
+  comment("****************************************************************", false)
+  DataUtils::setValue(LIT-THISTRANID, WS-TRANID)
+  comment("****************************************************************", false)
+  comment(" Ensure error message is cleared                               *", false)
+  comment("****************************************************************", false)
+  WS-RETURN-MSG-OFF = true
+  comment("****************************************************************", false)
+  comment(" Store passed data if  any                *", false)
+  comment("****************************************************************", false)
+  if (((EIBCALEN == 0) || ((CDEMO-FROM-PROGRAM == LIT-MENUPGM) && !(CDEMO-PGM-REENTER)))) {
+    DataUtils::initialize(CARDDEMO-COMMAREA)
+    DataUtils::initialize(WS-THIS-PROGCOMMAREA)
+    CDEMO-PGM-ENTER = true
+    ACUP-DETAILS-NOT-FETCHED = true
+  } else {
+    CARDDEMO-COMMAREA = DFHCOMMAREA[0:DataUtils::sizeOf(CARDDEMO-COMMAREA)]
+    WS-THIS-PROGCOMMAREA = DFHCOMMAREA[DataUtils::minusOne((DataUtils::sizeOf(CARDDEMO-COMMAREA) + 1)):DataUtils::sizeOf(WS-THIS-PROGCOMMAREA)]
+  }
+  comment("****************************************************************", false)
+  comment(" Remap PFkeys as needed.", false)
+  comment(" Store the Mapped PF Key", false)
+  comment("****************************************************************", false)
+  callProcess yyyyStorePfkey()
+  comment("****************************************************************", false)
+  comment(" Check the AID to see if its valid at this point               *", false)
+  comment(" F3 - Exit", false)
+  comment(" Enter show screen again", false)
+  comment("****************************************************************", false)
+  PFK-INVALID = true
+  if ((((CCARD-AID-ENTER || CCARD-AID-PFK03) || (CCARD-AID-PFK05 && ACUP-CHANGES-OK-NOT-CONFIRMED)) || (CCARD-AID-PFK12 && !(ACUP-DETAILS-NOT-FETCHED)))) {
+    PFK-VALID = true
+  }
+  if (PFK-INVALID) {
+    CCARD-AID-ENTER = true
+  }
+  comment("****************************************************************", false)
+  comment(" Decide what to do based on inputs received", false)
+  comment("****************************************************************", false)
+  multif (CCARD-AID-PFK03) {
+    comment("****************************************************************", false)
+    comment("       USER PRESSES PF03 TO EXIT", false)
+    comment("  OR   USER IS DONE WITH UPDATE", false)
+    comment("            XCTL TO CALLING PROGRAM OR MAIN MENU", false)
+    comment("****************************************************************", false)
+    CCARD-AID-PFK03 = true
+    if ((DataUtils::isLowValue(CDEMO-FROM-TRANID) || DataUtils::isBlank(CDEMO-FROM-TRANID))) {
+      DataUtils::setValue(LIT-MENUTRANID, CDEMO-TO-TRANID)
+    } else {
+      DataUtils::setValue(CDEMO-FROM-TRANID, CDEMO-TO-TRANID)
+    }
+    if ((DataUtils::isLowValue(CDEMO-FROM-PROGRAM) || DataUtils::isBlank(CDEMO-FROM-PROGRAM))) {
+      DataUtils::setValue(LIT-MENUPGM, CDEMO-TO-PROGRAM)
+    } else {
+      DataUtils::setValue(CDEMO-FROM-PROGRAM, CDEMO-TO-PROGRAM)
+    }
+    DataUtils::setValue(LIT-THISTRANID, CDEMO-FROM-TRANID)
+    DataUtils::setValue(LIT-THISPGM, CDEMO-FROM-PROGRAM)
+    CDEMO-USRTYP-USER = true
+    CDEMO-PGM-ENTER = true
+    CDEMO-LAST-MAPSET = LIT-THISMAPSET
+    DataUtils::setValue(LIT-THISMAP, CDEMO-LAST-MAP)
+    @JicsSyncpointBuilder.newInstance().commit().execute().handleException()
+    @XCTLBuilder.newInstance().withProgram(CDEMO-TO-PROGRAM).withNonParentCommarea(CARDDEMO-COMMAREA).execute().handleException()
+  } else if (((ACUP-DETAILS-NOT-FETCHED && CDEMO-PGM-ENTER) || ((CDEMO-FROM-PROGRAM == LIT-MENUPGM) && !(CDEMO-PGM-REENTER)))) {
+    DataUtils::initialize(WS-THIS-PROGCOMMAREA)
+    callProcess _3000SendMap()
+    CDEMO-PGM-REENTER = true
+    ACUP-DETAILS-NOT-FETCHED = true
+    callProcess commonReturn()
+  } else if ((ACUP-CHANGES-OKAYED-AND-DONE || ACUP-CHANGES-FAILED)) {
+    DataUtils::initialize(WS-THIS-PROGCOMMAREA)
+    DataUtils::initialize(WS-MISC-STORAGE)
+    DataUtils::initialize(CDEMO-ACCT-ID)
+    CDEMO-PGM-ENTER = true
+    callProcess _3000SendMap()
+    CDEMO-PGM-REENTER = true
+    ACUP-DETAILS-NOT-FETCHED = true
+    callProcess commonReturn()
+  } else {
+    sendEvent _0000_MAIN_CASEBRANCH
+  }
+
+StateProcess _0000MainCasebranch on entering _0000_MAIN_CASEBRANCH
+  callProcess _1000ProcessInputs()
+  addContinuationEvent _0000_MAIN_POST__2000DECIDEACTION_THRU__2000DECIDEACTIONEXIT for "END_OF__2000_DECIDE_ACTION_POSTIF"
+  sendEvent _2000_DECIDE_ACTION
+
+StateProcess _0000MainPost2000decideactionThru2000decideactionexit on entering _0000_MAIN_POST__2000DECIDEACTION_THRU__2000DECIDEACTIONEXIT
+  callProcess _3000SendMap()
+  callProcess commonReturn()
+
+Process commonReturn()
+  DataUtils::setValue(WS-RETURN-MSG, CCARD-ERROR-MSG)
+  WS-COMMAREA = CARDDEMO-COMMAREA
+  WS-COMMAREA[DataUtils::minusOne((DataUtils::sizeOf(CARDDEMO-COMMAREA) + 1)):DataUtils::sizeOf(WS-THIS-PROGCOMMAREA)] = WS-THIS-PROGCOMMAREA
+  @ReturnBuilder.newInstance().withTransID(LIT-THISTRANID).withCommarea(WS-COMMAREA).withLength(DataUtils::sizeOf(WS-COMMAREA)).execute().handleException()
+
+Process _1000ProcessInputs()
+  callProcess _1100ReceiveMap()
+  callProcess _1200EditMapInputs()
+  DataUtils::setValue(WS-RETURN-MSG, CCARD-ERROR-MSG)
+  DataUtils::setValue(LIT-THISPGM, CCARD-NEXT-PROG)
+  CCARD-NEXT-MAPSET = LIT-THISMAPSET
+  DataUtils::setValue(LIT-THISMAP, CCARD-NEXT-MAP)
+
+Process _1100ReceiveMap()
+  @ReceiveMapBuilder.newInstance().withMap(LIT-THISMAP).withMapset(LIT-THISMAPSET).into(CACTUPAI).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  DataUtils::initialize(ACUP-NEW-DETAILS)
+  comment("****************************************************************", false)
+  comment("    Account Master data", false)
+  comment("****************************************************************", false)
+  if (((ACCTSIDI == "*") || DataUtils::isBlank(ACCTSIDI))) {
+    CC-ACCT-ID = #LOW_VALUE
+    ACUP-NEW-ACCT-ID-X = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACCTSIDI, CC-ACCT-ID)
+    DataUtils::setValue(ACCTSIDI, ACUP-NEW-ACCT-ID-X)
+  }
+  if (ACUP-DETAILS-NOT-FETCHED) {
+    return
+  }
+  comment(" Active Status", false)
+  if (((ACSTTUSI == "*") || DataUtils::isBlank(ACSTTUSI))) {
+    ACUP-NEW-ACTIVE-STATUS = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACSTTUSI, ACUP-NEW-ACTIVE-STATUS)
+  }
+  comment(" Credit Limit", false)
+  if (((ACRDLIMI == "*") || DataUtils::isBlank(ACRDLIMI))) {
+    ACUP-NEW-CREDIT-LIMIT-X = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACRDLIMI, ACUP-NEW-CREDIT-LIMIT-X)
+    if ((NumberUtils::testNumvalC(ACUP-NEW-CREDIT-LIMIT-X) == 0)) {
+      ACUP-NEW-CREDIT-LIMIT-N = NumberUtils::convert(ACRDLIMI)
+    } else {
+      comment("Do nothing", false)
+    }
+  }
+  comment(" Cash Limit", false)
+  if (((ACSHLIMI == "*") || DataUtils::isBlank(ACSHLIMI))) {
+    ACUP-NEW-CASH-CREDIT-LIMIT-X = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACSHLIMI, ACUP-NEW-CASH-CREDIT-LIMIT-X)
+    if ((NumberUtils::testNumvalC(ACUP-NEW-CASH-CREDIT-LIMIT-X) == 0)) {
+      ACUP-NEW-CASH-CREDIT-LIMIT-N = NumberUtils::convert(ACSHLIMI)
+    } else {
+      comment("Do nothing", false)
+    }
+  }
+  comment(" Current Balance", false)
+  if (((ACURBALI == "*") || DataUtils::isBlank(ACURBALI))) {
+    ACUP-NEW-CURR-BAL-X = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACURBALI, ACUP-NEW-CURR-BAL-X)
+    if ((NumberUtils::testNumvalC(ACUP-NEW-CURR-BAL-X) == 0)) {
+      ACUP-NEW-CURR-BAL-N = NumberUtils::convert(ACUP-NEW-CURR-BAL-X)
+    } else {
+      comment("Do nothing", false)
+    }
+  }
+  comment("Current Cycle Credit", false)
+  if (((ACRCYCRI == "*") || DataUtils::isBlank(ACRCYCRI))) {
+    ACUP-NEW-CURR-CYC-CREDIT-X = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACRCYCRI, ACUP-NEW-CURR-CYC-CREDIT-X)
+    if ((NumberUtils::testNumvalC(ACUP-NEW-CURR-CYC-CREDIT-X) == 0)) {
+      ACUP-NEW-CURR-CYC-CREDIT-N = NumberUtils::convert(ACRCYCRI)
+    } else {
+      comment("Do nothing", false)
+    }
+  }
+  comment("Current Cycle Debit", false)
+  if (((ACRCYDBI == "*") || DataUtils::isBlank(ACRCYDBI))) {
+    ACUP-NEW-CURR-CYC-DEBIT-X = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACRCYDBI, ACUP-NEW-CURR-CYC-DEBIT-X)
+    if ((NumberUtils::testNumvalC(ACUP-NEW-CURR-CYC-DEBIT-X) == 0)) {
+      ACUP-NEW-CURR-CYC-DEBIT-N = NumberUtils::convert(ACRCYDBI)
+    } else {
+      comment("Do nothing", false)
+    }
+  }
+  comment("Open date", false)
+  if (((OPNYEARI == "*") || DataUtils::isBlank(OPNYEARI))) {
+    ACUP-NEW-OPEN-YEAR = #LOW_VALUE
+  } else {
+    DataUtils::setValue(OPNYEARI, ACUP-NEW-OPEN-YEAR)
+  }
+  if (((OPNMONI == "*") || DataUtils::isBlank(OPNMONI))) {
+    ACUP-NEW-OPEN-MON = #LOW_VALUE
+  } else {
+    DataUtils::setValue(OPNMONI, ACUP-NEW-OPEN-MON)
+  }
+  if (((OPNDAYI == "*") || DataUtils::isBlank(OPNDAYI))) {
+    ACUP-NEW-OPEN-DAY = #LOW_VALUE
+  } else {
+    DataUtils::setValue(OPNDAYI, ACUP-NEW-OPEN-DAY)
+  }
+  comment("Expiry date", false)
+  if (((EXPYEARI == "*") || DataUtils::isBlank(EXPYEARI))) {
+    ACUP-NEW-EXP-YEAR = #LOW_VALUE
+  } else {
+    DataUtils::setValue(EXPYEARI, ACUP-NEW-EXP-YEAR)
+  }
+  if (((EXPMONI == "*") || DataUtils::isBlank(EXPMONI))) {
+    ACUP-NEW-EXP-MON = #LOW_VALUE
+  } else {
+    DataUtils::setValue(EXPMONI, ACUP-NEW-EXP-MON)
+  }
+  if (((EXPDAYI == "*") || DataUtils::isBlank(EXPDAYI))) {
+    ACUP-NEW-EXP-DAY = #LOW_VALUE
+  } else {
+    DataUtils::setValue(EXPDAYI, ACUP-NEW-EXP-DAY)
+  }
+  comment("Reissue date", false)
+  if (((RISYEARI == "*") || DataUtils::isBlank(RISYEARI))) {
+    ACUP-NEW-REISSUE-YEAR = #LOW_VALUE
+  } else {
+    DataUtils::setValue(RISYEARI, ACUP-NEW-REISSUE-YEAR)
+  }
+  if (((RISMONI == "*") || DataUtils::isBlank(RISMONI))) {
+    ACUP-NEW-REISSUE-MON = #LOW_VALUE
+  } else {
+    DataUtils::setValue(RISMONI, ACUP-NEW-REISSUE-MON)
+  }
+  if (((RISDAYI == "*") || DataUtils::isBlank(RISDAYI))) {
+    ACUP-NEW-REISSUE-DAY = #LOW_VALUE
+  } else {
+    DataUtils::setValue(RISDAYI, ACUP-NEW-REISSUE-DAY)
+  }
+  comment("Account Group", false)
+  if (((AADDGRPI == "*") || DataUtils::isBlank(AADDGRPI))) {
+    ACUP-NEW-GROUP-ID = #LOW_VALUE
+  } else {
+    DataUtils::setValue(AADDGRPI, ACUP-NEW-GROUP-ID)
+  }
+  comment("****************************************************************", false)
+  comment("    Customer Master data", false)
+  comment("****************************************************************", false)
+  comment("Customer Id (actually not editable)", false)
+  if (((ACSTNUMI == "*") || DataUtils::isBlank(ACSTNUMI))) {
+    ACUP-NEW-CUST-ID-X = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACSTNUMI, ACUP-NEW-CUST-ID-X)
+  }
+  comment("Social Security Number", false)
+  if (((ACTSSN1I == "*") || DataUtils::isBlank(ACTSSN1I))) {
+    ACUP-NEW-CUST-SSN-1 = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACTSSN1I, ACUP-NEW-CUST-SSN-1)
+  }
+  if (((ACTSSN2I == "*") || DataUtils::isBlank(ACTSSN2I))) {
+    ACUP-NEW-CUST-SSN-2 = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACTSSN2I, ACUP-NEW-CUST-SSN-2)
+  }
+  if (((ACTSSN3I == "*") || DataUtils::isBlank(ACTSSN3I))) {
+    ACUP-NEW-CUST-SSN-3 = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACTSSN3I, ACUP-NEW-CUST-SSN-3)
+  }
+  comment("Date of birth", false)
+  if (((DOBYEARI == "*") || DataUtils::isBlank(DOBYEARI))) {
+    ACUP-NEW-CUST-DOB-YEAR = #LOW_VALUE
+  } else {
+    DataUtils::setValue(DOBYEARI, ACUP-NEW-CUST-DOB-YEAR)
+  }
+  if (((DOBMONI == "*") || DataUtils::isBlank(DOBMONI))) {
+    ACUP-NEW-CUST-DOB-MON = #LOW_VALUE
+  } else {
+    DataUtils::setValue(DOBMONI, ACUP-NEW-CUST-DOB-MON)
+  }
+  if (((DOBDAYI == "*") || DataUtils::isBlank(DOBDAYI))) {
+    ACUP-NEW-CUST-DOB-DAY = #LOW_VALUE
+  } else {
+    DataUtils::setValue(DOBDAYI, ACUP-NEW-CUST-DOB-DAY)
+  }
+  comment("FICO", false)
+  if (((ACSTFCOI == "*") || DataUtils::isBlank(ACSTFCOI))) {
+    ACUP-NEW-CUST-FICO-SCORE-X = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACSTFCOI, ACUP-NEW-CUST-FICO-SCORE-X)
+  }
+  comment("First Name", false)
+  if (((ACSFNAMI == "*") || DataUtils::isBlank(ACSFNAMI))) {
+    ACUP-NEW-CUST-FIRST-NAME = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACSFNAMI, ACUP-NEW-CUST-FIRST-NAME)
+  }
+  comment("Middle Name", false)
+  if (((ACSMNAMI == "*") || DataUtils::isBlank(ACSMNAMI))) {
+    ACUP-NEW-CUST-MIDDLE-NAME = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACSMNAMI, ACUP-NEW-CUST-MIDDLE-NAME)
+  }
+  comment("Last Name", false)
+  if (((ACSLNAMI == "*") || DataUtils::isBlank(ACSLNAMI))) {
+    ACUP-NEW-CUST-LAST-NAME = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACSLNAMI, ACUP-NEW-CUST-LAST-NAME)
+  }
+  comment("Address", false)
+  if (((ACSADL1I == "*") || DataUtils::isBlank(ACSADL1I))) {
+    ACUP-NEW-CUST-ADDR-LINE-1 = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACSADL1I, ACUP-NEW-CUST-ADDR-LINE-1)
+  }
+  if (((ACSADL2I == "*") || DataUtils::isBlank(ACSADL2I))) {
+    ACUP-NEW-CUST-ADDR-LINE-2 = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACSADL2I, ACUP-NEW-CUST-ADDR-LINE-2)
+  }
+  if (((ACSCITYI == "*") || DataUtils::isBlank(ACSCITYI))) {
+    ACUP-NEW-CUST-ADDR-LINE-3 = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACSCITYI, ACUP-NEW-CUST-ADDR-LINE-3)
+  }
+  if (((ACSSTTEI == "*") || DataUtils::isBlank(ACSSTTEI))) {
+    ACUP-NEW-CUST-ADDR-STATE-CD = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACSSTTEI, ACUP-NEW-CUST-ADDR-STATE-CD)
+  }
+  if (((ACSCTRYI == "*") || DataUtils::isBlank(ACSCTRYI))) {
+    ACUP-NEW-CUST-ADDR-COUNTRY-CD = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACSCTRYI, ACUP-NEW-CUST-ADDR-COUNTRY-CD)
+  }
+  if (((ACSZIPCI == "*") || DataUtils::isBlank(ACSZIPCI))) {
+    ACUP-NEW-CUST-ADDR-ZIP = #LOW_VALUE
+  } else {
+    ACUP-NEW-CUST-ADDR-ZIP = ACSZIPCI
+  }
+  if (((ACSPH1AI == "*") || DataUtils::isBlank(ACSPH1AI))) {
+    ACUP-NEW-CUST-PHONE-NUM-1A = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACSPH1AI, ACUP-NEW-CUST-PHONE-NUM-1A)
+  }
+  if (((ACSPH1BI == "*") || DataUtils::isBlank(ACSPH1BI))) {
+    ACUP-NEW-CUST-PHONE-NUM-1B = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACSPH1BI, ACUP-NEW-CUST-PHONE-NUM-1B)
+  }
+  if (((ACSPH1CI == "*") || DataUtils::isBlank(ACSPH1CI))) {
+    ACUP-NEW-CUST-PHONE-NUM-1C = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACSPH1CI, ACUP-NEW-CUST-PHONE-NUM-1C)
+  }
+  if (((ACSPH2AI == "*") || DataUtils::isBlank(ACSPH2AI))) {
+    ACUP-NEW-CUST-PHONE-NUM-2A = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACSPH2AI, ACUP-NEW-CUST-PHONE-NUM-2A)
+  }
+  if (((ACSPH2BI == "*") || DataUtils::isBlank(ACSPH2BI))) {
+    ACUP-NEW-CUST-PHONE-NUM-2B = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACSPH2BI, ACUP-NEW-CUST-PHONE-NUM-2B)
+  }
+  if (((ACSPH2CI == "*") || DataUtils::isBlank(ACSPH2CI))) {
+    ACUP-NEW-CUST-PHONE-NUM-2C = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACSPH2CI, ACUP-NEW-CUST-PHONE-NUM-2C)
+  }
+  comment("Government Id", false)
+  if (((ACSGOVTI == "*") || DataUtils::isBlank(ACSGOVTI))) {
+    ACUP-NEW-CUST-GOVT-ISSUED-ID = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACSGOVTI, ACUP-NEW-CUST-GOVT-ISSUED-ID)
+  }
+  comment("EFT Code", false)
+  if (((ACSEFTCI == "*") || DataUtils::isBlank(ACSEFTCI))) {
+    ACUP-NEW-CUST-EFT-ACCOUNT-ID = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACSEFTCI, ACUP-NEW-CUST-EFT-ACCOUNT-ID)
+  }
+  comment("Primary Holder Indicator", false)
+  if (((ACSPFLGI == "*") || DataUtils::isBlank(ACSPFLGI))) {
+    ACUP-NEW-CUST-PRI-HOLDER-IND = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACSPFLGI, ACUP-NEW-CUST-PRI-HOLDER-IND)
+  }
+
+Process _1200EditMapInputs()
+  INPUT-OK = true
+  if (ACUP-DETAILS-NOT-FETCHED) {
+    comment("        VALIDATE THE SEARCH KEYS", false)
+    callProcess _1210EditAccount()
+    ACUP-OLD-ACCT-DATA = #LOW_VALUE
+    comment("       IF THE SEARCH CONDITIONS HAVE PROBLEMS FLAG THEM", false)
+    if (FLG-ACCTFILTER-BLANK) {
+      NO-SEARCH-CRITERIA-RECEIVED = true
+    }
+    comment("       AT THIS STAGE. NO DETAILS FETCHED. NOTHING MORE TO EDIT.", false)
+    return
+  } else {
+    comment("Do nothing", false)
+  }
+  comment("    SEARCH KEYS ALREADY VALIDATED AND DATA FETCHED", false)
+  FOUND-ACCOUNT-DATA = true
+  FOUND-ACCT-IN-MASTER = true
+  FLG-ACCTFILTER-ISVALID = true
+  FOUND-CUST-IN-MASTER = true
+  FLG-CUSTFILTER-ISVALID = true
+  callProcess _1205CompareOldNew()
+  if (((NO-CHANGES-FOUND || ACUP-CHANGES-OK-NOT-CONFIRMED) || ACUP-CHANGES-OKAYED-AND-DONE)) {
+    WS-NON-KEY-FLAGS = #LOW_VALUE
+    return
+  }
+  ACUP-CHANGES-NOT-OK = true
+  WS-EDIT-VARIABLE-NAME = "Account Status"
+  DataUtils::setValue(ACUP-NEW-ACTIVE-STATUS, WS-EDIT-YES-NO)
+  callProcess _1220EditYesno()
+  DataUtils::setValue(WS-EDIT-YES-NO, WS-EDIT-ACCT-STATUS)
+  WS-EDIT-VARIABLE-NAME = "Open Date"
+  WS-EDIT-DATE-CCYYMMDD = ACUP-NEW-OPEN-DATE
+  callProcess editDateCcyymmdd()
+  WS-EDIT-OPEN-DATE-FLGS = WS-EDIT-DATE-FLGS
+  WS-EDIT-VARIABLE-NAME = "Credit Limit"
+  DataUtils::setValue(ACUP-NEW-CREDIT-LIMIT-X, WS-EDIT-SIGNED-NUMBER-9V2-X)
+  callProcess _1250EditSigned9v2()
+  DataUtils::setValue(WS-FLG-SIGNED-NUMBER-EDIT, WS-EDIT-CREDIT-LIMIT)
+  WS-EDIT-VARIABLE-NAME = "Expiry Date"
+  WS-EDIT-DATE-CCYYMMDD = ACUP-NEW-EXPIRAION-DATE
+  callProcess editDateCcyymmdd()
+  WS-EXPIRY-DATE-FLGS = WS-EDIT-DATE-FLGS
+  WS-EDIT-VARIABLE-NAME = "Cash Credit Limit"
+  DataUtils::setValue(ACUP-NEW-CASH-CREDIT-LIMIT-X, WS-EDIT-SIGNED-NUMBER-9V2-X)
+  callProcess _1250EditSigned9v2()
+  DataUtils::setValue(WS-FLG-SIGNED-NUMBER-EDIT, WS-EDIT-CASH-CREDIT-LIMIT)
+  WS-EDIT-VARIABLE-NAME = "Reissue Date"
+  WS-EDIT-DATE-CCYYMMDD = ACUP-NEW-REISSUE-DATE
+  callProcess editDateCcyymmdd()
+  WS-EDIT-REISSUE-DATE-FLGS = WS-EDIT-DATE-FLGS
+  WS-EDIT-VARIABLE-NAME = "Current Balance"
+  DataUtils::setValue(ACUP-NEW-CURR-BAL-X, WS-EDIT-SIGNED-NUMBER-9V2-X)
+  callProcess _1250EditSigned9v2()
+  DataUtils::setValue(WS-FLG-SIGNED-NUMBER-EDIT, WS-EDIT-CURR-BAL)
+  WS-EDIT-VARIABLE-NAME = "Current Cycle Credit Limit"
+  DataUtils::setValue(ACUP-NEW-CURR-CYC-CREDIT-X, WS-EDIT-SIGNED-NUMBER-9V2-X)
+  callProcess _1250EditSigned9v2()
+  DataUtils::setValue(WS-FLG-SIGNED-NUMBER-EDIT, WS-EDIT-CURR-CYC-CREDIT)
+  WS-EDIT-VARIABLE-NAME = "Current Cycle Debit Limit"
+  DataUtils::setValue(ACUP-NEW-CURR-CYC-DEBIT-X, WS-EDIT-SIGNED-NUMBER-9V2-X)
+  callProcess _1250EditSigned9v2()
+  DataUtils::setValue(WS-FLG-SIGNED-NUMBER-EDIT, WS-EDIT-CURR-CYC-DEBIT)
+  WS-EDIT-VARIABLE-NAME = "SSN"
+  callProcess _1265EditUsSsn()
+  WS-EDIT-VARIABLE-NAME = "Date of Birth"
+  WS-EDIT-DATE-CCYYMMDD = ACUP-NEW-CUST-DOB-YYYY-MM-DD
+  callProcess editDateCcyymmdd()
+  WS-EDIT-DT-OF-BIRTH-FLGS = WS-EDIT-DATE-FLGS
+  if (WS-EDIT-DT-OF-BIRTH-ISVALID) {
+    callProcess editDateOfBirth()
+    WS-EDIT-DT-OF-BIRTH-FLGS = WS-EDIT-DATE-FLGS
+  }
+  WS-EDIT-VARIABLE-NAME = "FICO Score"
+  WS-EDIT-ALPHANUM-ONLY = ACUP-NEW-CUST-FICO-SCORE-X
+  WS-EDIT-ALPHANUM-LENGTH = 3
+  callProcess _1245EditNumReqd()
+  DataUtils::setValue(WS-EDIT-ALPHANUM-ONLY-FLAGS, WS-EDIT-FICO-SCORE-FLGS)
+  if (FLG-FICO-SCORE-ISVALID) {
+    callProcess _1275EditFicoScore()
+  }
+  comment("****************************************************************", false)
+  comment("    Edit names", false)
+  comment("****************************************************************", false)
+  WS-EDIT-VARIABLE-NAME = "First Name"
+  WS-EDIT-ALPHANUM-ONLY = ACUP-NEW-CUST-FIRST-NAME
+  WS-EDIT-ALPHANUM-LENGTH = 25
+  callProcess _1225EditAlphaReqd()
+  DataUtils::setValue(WS-EDIT-ALPHA-ONLY-FLAGS, WS-EDIT-FIRST-NAME-FLGS)
+  WS-EDIT-VARIABLE-NAME = "Middle Name"
+  WS-EDIT-ALPHANUM-ONLY = ACUP-NEW-CUST-MIDDLE-NAME
+  WS-EDIT-ALPHANUM-LENGTH = 25
+  callProcess _1235EditAlphaOpt()
+  DataUtils::setValue(WS-EDIT-ALPHA-ONLY-FLAGS, WS-EDIT-MIDDLE-NAME-FLGS)
+  WS-EDIT-VARIABLE-NAME = "Last Name"
+  WS-EDIT-ALPHANUM-ONLY = ACUP-NEW-CUST-LAST-NAME
+  WS-EDIT-ALPHANUM-LENGTH = 25
+  callProcess _1225EditAlphaReqd()
+  DataUtils::setValue(WS-EDIT-ALPHA-ONLY-FLAGS, WS-EDIT-LAST-NAME-FLGS)
+  WS-EDIT-VARIABLE-NAME = "Address Line 1"
+  WS-EDIT-ALPHANUM-ONLY = ACUP-NEW-CUST-ADDR-LINE-1
+  WS-EDIT-ALPHANUM-LENGTH = 50
+  callProcess _1215EditMandatory()
+  DataUtils::setValue(WS-EDIT-MANDATORY-FLAGS, WS-EDIT-ADDRESS-LINE-1-FLGS)
+  WS-EDIT-VARIABLE-NAME = "State"
+  WS-EDIT-ALPHANUM-ONLY = ACUP-NEW-CUST-ADDR-STATE-CD
+  WS-EDIT-ALPHANUM-LENGTH = 2
+  callProcess _1225EditAlphaReqd()
+  DataUtils::setValue(WS-EDIT-ALPHA-ONLY-FLAGS, WS-EDIT-STATE-FLGS)
+  if (FLG-ALPHA-ISVALID) {
+    callProcess _1270EditUsStateCd()
+  }
+  WS-EDIT-VARIABLE-NAME = "Zip"
+  WS-EDIT-ALPHANUM-ONLY = ACUP-NEW-CUST-ADDR-ZIP
+  WS-EDIT-ALPHANUM-LENGTH = 5
+  callProcess _1245EditNumReqd()
+  DataUtils::setValue(WS-EDIT-ALPHANUM-ONLY-FLAGS, WS-EDIT-ZIPCODE-FLGS)
+  comment("    Address Line 2 is optional", false)
+  comment("    MOVE 'Address Line 2'         TO WS-EDIT-VARIABLE-NAME", false)
+  WS-EDIT-VARIABLE-NAME = "City"
+  WS-EDIT-ALPHANUM-ONLY = ACUP-NEW-CUST-ADDR-LINE-3
+  WS-EDIT-ALPHANUM-LENGTH = 50
+  callProcess _1225EditAlphaReqd()
+  DataUtils::setValue(WS-EDIT-ALPHA-ONLY-FLAGS, WS-EDIT-CITY-FLGS)
+  WS-EDIT-VARIABLE-NAME = "Country"
+  WS-EDIT-ALPHANUM-ONLY = ACUP-NEW-CUST-ADDR-COUNTRY-CD
+  WS-EDIT-ALPHANUM-LENGTH = 3
+  callProcess _1225EditAlphaReqd()
+  DataUtils::setValue(WS-EDIT-ALPHA-ONLY-FLAGS, WS-EDIT-COUNTRY-FLGS)
+  WS-EDIT-VARIABLE-NAME = "Phone Number 1"
+  DataUtils::setValue(ACUP-NEW-CUST-PHONE-NUM-1, WS-EDIT-US-PHONE-NUM)
+  callProcess _1260EditUsPhoneNum()
+  WS-EDIT-PHONE-NUM-1-FLGS = WS-EDIT-US-PHONE-NUM-FLGS
+  WS-EDIT-VARIABLE-NAME = "Phone Number 2"
+  DataUtils::setValue(ACUP-NEW-CUST-PHONE-NUM-2, WS-EDIT-US-PHONE-NUM)
+  callProcess _1260EditUsPhoneNum()
+  WS-EDIT-PHONE-NUM-2-FLGS = WS-EDIT-US-PHONE-NUM-FLGS
+  WS-EDIT-VARIABLE-NAME = "EFT Account Id"
+  WS-EDIT-ALPHANUM-ONLY = ACUP-NEW-CUST-EFT-ACCOUNT-ID
+  WS-EDIT-ALPHANUM-LENGTH = 10
+  callProcess _1245EditNumReqd()
+  DataUtils::setValue(WS-EDIT-ALPHANUM-ONLY-FLAGS, WS-EFT-ACCOUNT-ID-FLGS)
+  WS-EDIT-VARIABLE-NAME = "Primary Card Holder"
+  DataUtils::setValue(ACUP-NEW-CUST-PRI-HOLDER-IND, WS-EDIT-YES-NO)
+  callProcess _1220EditYesno()
+  DataUtils::setValue(WS-EDIT-YES-NO, WS-EDIT-PRI-CARDHOLDER)
+  comment("    Cross field edits begin here", false)
+  if ((FLG-STATE-ISVALID && FLG-ZIPCODE-ISVALID)) {
+    callProcess _1280EditUsStateZipCd()
+  }
+  if (INPUT-ERROR) {
+    comment("Do nothing", false)
+  } else {
+    ACUP-CHANGES-OK-NOT-CONFIRMED = true
+  }
+
+Process _1205CompareOldNew()
+  NO-CHANGES-FOUND = true
+  if ((((((((((((ACUP-NEW-ACCT-ID-X == ACUP-OLD-ACCT-ID-X) && (StringUtils::upperCase(ACUP-NEW-ACTIVE-STATUS) == StringUtils::upperCase(ACUP-OLD-ACTIVE-STATUS))) && (ACUP-NEW-CURR-BAL == ACUP-OLD-CURR-BAL)) && (ACUP-NEW-CREDIT-LIMIT == ACUP-OLD-CREDIT-LIMIT)) && (ACUP-NEW-CASH-CREDIT-LIMIT == ACUP-OLD-CASH-CREDIT-LIMIT)) && (ACUP-NEW-OPEN-DATE == ACUP-OLD-OPEN-DATE)) && (ACUP-NEW-EXPIRAION-DATE == ACUP-OLD-EXPIRAION-DATE)) && (ACUP-NEW-REISSUE-DATE == ACUP-OLD-REISSUE-DATE)) && (ACUP-NEW-CURR-CYC-CREDIT == ACUP-OLD-CURR-CYC-CREDIT)) && (ACUP-NEW-CURR-CYC-DEBIT == ACUP-OLD-CURR-CYC-DEBIT)) && (StringUtils::upperCase(StringUtils::trim(ACUP-NEW-GROUP-ID)) == StringUtils::upperCase(StringUtils::trim(ACUP-OLD-GROUP-ID))))) {
+    comment("Do nothing", false)
+  } else {
+    CHANGE-HAS-OCCURRED = true
+    return
+  }
+  if (((((((((((((((((((((((StringUtils::upperCase(StringUtils::trim(ACUP-NEW-CUST-ID-X)) == StringUtils::upperCase(StringUtils::trim(ACUP-OLD-CUST-ID-X))) && (StringUtils::upperCase(StringUtils::trim(ACUP-NEW-CUST-FIRST-NAME)) == StringUtils::upperCase(StringUtils::trim(ACUP-OLD-CUST-FIRST-NAME)))) && (StringUtils::upperCase(StringUtils::trim(ACUP-NEW-CUST-MIDDLE-NAME)) == StringUtils::upperCase(StringUtils::trim(ACUP-OLD-CUST-MIDDLE-NAME)))) && (StringUtils::upperCase(StringUtils::trim(ACUP-NEW-CUST-LAST-NAME)) == StringUtils::upperCase(StringUtils::trim(ACUP-OLD-CUST-LAST-NAME)))) && (StringUtils::upperCase(StringUtils::trim(ACUP-NEW-CUST-ADDR-LINE-1)) == StringUtils::upperCase(StringUtils::trim(ACUP-OLD-CUST-ADDR-LINE-1)))) && (StringUtils::upperCase(StringUtils::trim(ACUP-NEW-CUST-ADDR-LINE-2)) == StringUtils::upperCase(StringUtils::trim(ACUP-OLD-CUST-ADDR-LINE-2)))) && (StringUtils::upperCase(StringUtils::trim(ACUP-NEW-CUST-ADDR-LINE-3)) == StringUtils::upperCase(StringUtils::trim(ACUP-OLD-CUST-ADDR-LINE-3)))) && (StringUtils::upperCase(StringUtils::trim(ACUP-NEW-CUST-ADDR-STATE-CD)) == StringUtils::upperCase(StringUtils::trim(ACUP-OLD-CUST-ADDR-STATE-CD)))) && (StringUtils::upperCase(StringUtils::trim(ACUP-NEW-CUST-ADDR-COUNTRY-CD)) == StringUtils::upperCase(StringUtils::trim(ACUP-OLD-CUST-ADDR-COUNTRY-CD)))) && (StringUtils::upperCase(StringUtils::trim(ACUP-NEW-CUST-ADDR-ZIP)) == StringUtils::upperCase(StringUtils::trim(ACUP-OLD-CUST-ADDR-ZIP)))) && (ACUP-NEW-CUST-PHONE-NUM-1A == ACUP-OLD-CUST-PHONE-NUM-1A)) && (ACUP-NEW-CUST-PHONE-NUM-1B == ACUP-OLD-CUST-PHONE-NUM-1B)) && (ACUP-NEW-CUST-PHONE-NUM-1C == ACUP-OLD-CUST-PHONE-NUM-1C)) && (ACUP-NEW-CUST-PHONE-NUM-2A == ACUP-OLD-CUST-PHONE-NUM-2A)) && (ACUP-NEW-CUST-PHONE-NUM-2B == ACUP-OLD-CUST-PHONE-NUM-2B)) && (ACUP-NEW-CUST-PHONE-NUM-2C == ACUP-OLD-CUST-PHONE-NUM-2C)) && (ACUP-NEW-CUST-SSN-X == ACUP-OLD-CUST-SSN-X)) && (StringUtils::upperCase(StringUtils::trim(ACUP-NEW-CUST-GOVT-ISSUED-ID)) == StringUtils::upperCase(StringUtils::trim(ACUP-OLD-CUST-GOVT-ISSUED-ID)))) && (ACUP-NEW-CUST-DOB-YYYY-MM-DD == ACUP-OLD-CUST-DOB-YYYY-MM-DD)) && (ACUP-NEW-CUST-EFT-ACCOUNT-ID == ACUP-OLD-CUST-EFT-ACCOUNT-ID)) && (StringUtils::upperCase(StringUtils::trim(ACUP-NEW-CUST-PRI-HOLDER-IND)) == StringUtils::upperCase(StringUtils::trim(ACUP-OLD-CUST-PRI-HOLDER-IND)))) && (ACUP-NEW-CUST-FICO-SCORE-X == ACUP-OLD-CUST-FICO-SCORE-X))) {
+    NO-CHANGES-DETECTED = true
+  } else {
+    CHANGE-HAS-OCCURRED = true
+    return
+  }
+
+Process _1210EditAccount()
+  comment("", true)
+  FLG-ACCTFILTER-NOT-OK = true
+  comment("    Not supplied", false)
+  if ((DataUtils::isLowValue(CC-ACCT-ID) || DataUtils::isBlank(CC-ACCT-ID))) {
+    INPUT-ERROR = true
+    FLG-ACCTFILTER-BLANK = true
+    if (WS-RETURN-MSG-OFF) {
+      WS-PROMPT-FOR-ACCT = true
+    }
+    DataUtils::setToZeroes(CDEMO-ACCT-ID)
+    DataUtils::setToZeroes(ACUP-NEW-ACCT-ID)
+    return
+  }
+  comment("    Not numeric", false)
+  comment("    Not 11 characters", false)
+  ACUP-NEW-ACCT-ID = CC-ACCT-ID
+  if ((!(DataUtils::isNumeric(CC-ACCT-ID)) || (CC-ACCT-ID-N == 0))) {
+    INPUT-ERROR = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize("Account Number if supplied must be a 11 digit").addDelimitedBySize(" Non-Zero Number").end()
+    }
+    DataUtils::setToZeroes(CDEMO-ACCT-ID)
+    return
+  } else {
+    CDEMO-ACCT-ID = CC-ACCT-ID
+    FLG-ACCTFILTER-ISVALID = true
+  }
+
+Process _1215EditMandatory()
+  comment("    Initialize", false)
+  FLG-MANDATORY-NOT-OK = true
+  comment("    Not supplied", false)
+  if (((DataUtils::isLowValue(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH]) || DataUtils::isBlank(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH])) || (StringUtils::length(StringUtils::trim(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH])) == 0))) {
+    INPUT-ERROR = true
+    FLG-MANDATORY-BLANK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" must be supplied.").end()
+    }
+    return
+  }
+  FLG-MANDATORY-ISVALID = true
+
+Process _1220EditYesno()
+  comment("    Must be Y or N", false)
+  comment("    SET FLG-YES-NO-NOT-OK         TO TRUE", false)
+  comment("", false)
+  comment("    Not supplied", false)
+  if (((DataUtils::isLowValue(WS-EDIT-YES-NO) || DataUtils::isBlank(WS-EDIT-YES-NO)) || DataUtils::isZero(WS-EDIT-YES-NO))) {
+    INPUT-ERROR = true
+    FLG-YES-NO-BLANK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" must be supplied.").end()
+    }
+    return
+  }
+  if (FLG-YES-NO-ISVALID) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    FLG-YES-NO-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" must be Y or N.").end()
+    }
+    return
+  }
+
+Process _1225EditAlphaReqd()
+  comment("    Initialize", false)
+  FLG-ALPHA-NOT-OK = true
+  comment("    Not supplied", false)
+  if (((DataUtils::isLowValue(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH]) || DataUtils::isBlank(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH])) || (StringUtils::length(StringUtils::trim(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH])) == 0))) {
+    INPUT-ERROR = true
+    FLG-ALPHA-BLANK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" must be supplied.").end()
+    }
+    return
+  }
+  comment("    Only Alphabets and space allowed", false)
+  LIT-ALL-ALPHA-FROM = LIT-ALL-ALPHA-FROM-X
+  @InspectBuilder.newInstance(WS-EDIT-ALPHANUM-ONLY, 0, WS-EDIT-ALPHANUM-LENGTH).convert(LIT-ALL-ALPHA-FROM).to(LIT-ALPHA-SPACES-TO).apply()
+  if ((StringUtils::length(StringUtils::trim(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH])) == 0)) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    FLG-ALPHA-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" can have alphabets only.").end()
+    }
+    return
+  }
+  FLG-ALPHA-ISVALID = true
+
+Process _1230EditAlphanumReqd()
+  comment("    Initialize", false)
+  FLG-ALPHNANUM-NOT-OK = true
+  comment("    Not supplied", false)
+  if (((DataUtils::isLowValue(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH]) || DataUtils::isBlank(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH])) || (StringUtils::length(StringUtils::trim(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH])) == 0))) {
+    INPUT-ERROR = true
+    FLG-ALPHNANUM-BLANK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" must be supplied.").end()
+    }
+    comment("GotoStatement to _1230EditAlphanumReqdExit", false)
+  }
+  comment("    Only Alphabets,numbers and space allowed", false)
+  LIT-ALL-ALPHANUM-FROM = LIT-ALL-ALPHANUM-FROM-X
+  @InspectBuilder.newInstance(WS-EDIT-ALPHANUM-ONLY, 0, WS-EDIT-ALPHANUM-LENGTH).convert(LIT-ALL-ALPHANUM-FROM).to(LIT-ALPHANUM-SPACES-TO).apply()
+  if ((StringUtils::length(StringUtils::trim(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH])) == 0)) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    FLG-ALPHNANUM-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" can have numbers or alphabets only.").end()
+    }
+    comment("GotoStatement to _1230EditAlphanumReqdExit", false)
+  }
+  FLG-ALPHNANUM-ISVALID = true
+
+Process _1235EditAlphaOpt()
+  comment("    Initialize", false)
+  FLG-ALPHA-NOT-OK = true
+  comment("    Not supplied", false)
+  if (((DataUtils::isLowValue(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH]) || DataUtils::isBlank(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH])) || (StringUtils::length(StringUtils::trim(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH])) == 0))) {
+    FLG-ALPHA-ISVALID = true
+    return
+  } else {
+    comment("Do nothing", false)
+  }
+  comment("    Only Alphabets and space allowed", false)
+  LIT-ALL-ALPHA-FROM = LIT-ALL-ALPHA-FROM-X
+  @InspectBuilder.newInstance(WS-EDIT-ALPHANUM-ONLY, 0, WS-EDIT-ALPHANUM-LENGTH).convert(LIT-ALL-ALPHA-FROM).to(LIT-ALPHA-SPACES-TO).apply()
+  if ((StringUtils::length(StringUtils::trim(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH])) == 0)) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    FLG-ALPHA-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" can have alphabets only.").end()
+    }
+    return
+  }
+  FLG-ALPHA-ISVALID = true
+
+Process _1240EditAlphanumOpt()
+  comment("    Initialize", false)
+  FLG-ALPHNANUM-NOT-OK = true
+  comment("    Not supplied, but ok as optional", false)
+  if (((DataUtils::isLowValue(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH]) || DataUtils::isBlank(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH])) || (StringUtils::length(StringUtils::trim(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH])) == 0))) {
+    FLG-ALPHNANUM-ISVALID = true
+    comment("GotoStatement to _1240EditAlphanumOptExit", false)
+  } else {
+    comment("Do nothing", false)
+  }
+  comment("    Only Alphabets and space allowed", false)
+  LIT-ALL-ALPHANUM-FROM = LIT-ALL-ALPHANUM-FROM-X
+  @InspectBuilder.newInstance(WS-EDIT-ALPHANUM-ONLY, 0, WS-EDIT-ALPHANUM-LENGTH).convert(LIT-ALL-ALPHANUM-FROM).to(LIT-ALPHANUM-SPACES-TO).apply()
+  if ((StringUtils::length(StringUtils::trim(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH])) == 0)) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    FLG-ALPHNANUM-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" can have numbers or alphabets only.").end()
+    }
+    comment("GotoStatement to _1240EditAlphanumOptExit", false)
+  }
+  FLG-ALPHNANUM-ISVALID = true
+
+Process _1245EditNumReqd()
+  comment("    Initialize", false)
+  FLG-ALPHNANUM-NOT-OK = true
+  comment("    Not supplied", false)
+  if (((DataUtils::isLowValue(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH]) || DataUtils::isBlank(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH])) || (StringUtils::length(StringUtils::trim(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH])) == 0))) {
+    INPUT-ERROR = true
+    FLG-ALPHNANUM-BLANK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" must be supplied.").end()
+    }
+    return
+  }
+  comment("    Only all numeric allowed", false)
+  if (DataUtils::isNumeric(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH])) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    FLG-ALPHNANUM-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" must be all numeric.").end()
+    }
+    return
+  }
+  comment("    Must not be zero", false)
+  if ((NumberUtils::convert(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH]) == 0)) {
+    INPUT-ERROR = true
+    FLG-ALPHNANUM-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" must not be zero.").end()
+    }
+    return
+  } else {
+    comment("Do nothing", false)
+  }
+  FLG-ALPHNANUM-ISVALID = true
+
+Process _1250EditSigned9v2()
+  FLG-SIGNED-NUMBER-NOT-OK = true
+  comment("    Not supplied", false)
+  if ((DataUtils::isLowValue(WS-EDIT-SIGNED-NUMBER-9V2-X) || DataUtils::isBlank(WS-EDIT-SIGNED-NUMBER-9V2-X))) {
+    INPUT-ERROR = true
+    FLG-SIGNED-NUMBER-BLANK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" must be supplied.").end()
+    }
+    return
+  } else {
+    comment("Do nothing", false)
+  }
+  if ((NumberUtils::testNumvalC(WS-EDIT-SIGNED-NUMBER-9V2-X) == 0)) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    FLG-SIGNED-NUMBER-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" is not valid").end()
+    }
+    return
+  }
+  comment("    If we got here all edits were cleared", false)
+  FLG-SIGNED-NUMBER-ISVALID = true
+
+Process _1260EditUsPhoneNum()
+  comment("    The database stores date in X(15) format (999)999-9999", false)
+  comment("                                             1234567890123", false)
+  comment("    So we take the X(15) input into WS-EDIT-US-PHONE-NUM", false)
+  comment("    and edit it", false)
+  WS-EDIT-US-PHONE-IS-INVALID = true
+  comment("    Not mandatory to enter a phone number", false)
+  if ((((DataUtils::isBlank(WS-EDIT-US-PHONE-NUMA) || DataUtils::isLowValue(WS-EDIT-US-PHONE-NUMA)) && (DataUtils::isBlank(WS-EDIT-US-PHONE-NUMB) || DataUtils::isLowValue(WS-EDIT-US-PHONE-NUMB))) && (DataUtils::isBlank(WS-EDIT-US-PHONE-NUMA) || DataUtils::isLowValue(WS-EDIT-US-PHONE-NUMC)))) {
+    WS-EDIT-US-PHONE-IS-VALID = true
+    return
+  } else {
+    comment("Do nothing", false)
+  }
+  callProcess editAreaCode()
+
+Process editAreaCode()
+  callProcess editAreaCode1()
+  if ((DataUtils::isBlank(WS-EDIT-US-PHONE-NUMC) || DataUtils::isLowValue(WS-EDIT-US-PHONE-NUMC))) {
+    INPUT-ERROR = true
+    FLG-EDIT-US-PHONEC-BLANK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(": Line number code must be supplied.").end()
+    }
+    return
+  } else {
+    comment("Do nothing", false)
+  }
+  if (DataUtils::isNumeric(WS-EDIT-US-PHONE-NUMC)) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    FLG-EDIT-US-PHONEC-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(": Line number code must be A 4 digit number.").end()
+    }
+    return
+  }
+  if ((WS-EDIT-US-PHONE-NUMC-N == 0)) {
+    INPUT-ERROR = true
+    FLG-EDIT-US-PHONEC-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(": Line number code cannot be zero").end()
+    }
+    return
+  } else {
+    comment("Do nothing", false)
+  }
+  FLG-EDIT-US-PHONEC-ISVALID = true
+
+Process editAreaCode1()
+  callProcess editAreaCode2()
+  if ((DataUtils::isBlank(WS-EDIT-US-PHONE-NUMB) || DataUtils::isLowValue(WS-EDIT-US-PHONE-NUMB))) {
+    INPUT-ERROR = true
+    FLG-EDIT-US-PHONEB-BLANK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(": Prefix code must be supplied.").end()
+    }
+    return
+  } else {
+    comment("Do nothing", false)
+  }
+  if (DataUtils::isNumeric(WS-EDIT-US-PHONE-NUMB)) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    FLG-EDIT-US-PHONEB-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(": Prefix code must be A 3 digit number.").end()
+    }
+    return
+  }
+  if ((WS-EDIT-US-PHONE-NUMB-N == 0)) {
+    INPUT-ERROR = true
+    FLG-EDIT-US-PHONEB-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(": Prefix code cannot be zero").end()
+    }
+    return
+  } else {
+    comment("Do nothing", false)
+  }
+  FLG-EDIT-US-PHONEB-ISVALID = true
+
+Process editAreaCode2()
+  if ((DataUtils::isBlank(WS-EDIT-US-PHONE-NUMA) || DataUtils::isLowValue(WS-EDIT-US-PHONE-NUMA))) {
+    INPUT-ERROR = true
+    FLG-EDIT-US-PHONEA-BLANK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(": Area code must be supplied.").end()
+    }
+    return
+  } else {
+    comment("Do nothing", false)
+  }
+  if (DataUtils::isNumeric(WS-EDIT-US-PHONE-NUMA)) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    FLG-EDIT-US-PHONEA-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(": Area code must be A 3 digit number.").end()
+    }
+    return
+  }
+  if ((WS-EDIT-US-PHONE-NUMA-N == 0)) {
+    INPUT-ERROR = true
+    FLG-EDIT-US-PHONEA-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(": Area code cannot be zero").end()
+    }
+    return
+  } else {
+    comment("Do nothing", false)
+  }
+  WS-US-PHONE-AREA-CODE-TO-EDIT = StringUtils::trim(WS-EDIT-US-PHONE-NUMA)
+  if (VALID-GENERAL-PURP-CODE) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    FLG-EDIT-US-PHONEA-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(": Not valid North America general purpose area code").end()
+    }
+    return
+  }
+  FLG-EDIT-US-PHONEA-ISVALID = true
+
+Process _1265EditUsSsn()
+  comment("Format xxx-xx-xxxx", false)
+  comment("Part1 :should have 3 digits", false)
+  comment("Part2 :should have 2 digits and it should be from 01 to 99", false)
+  comment("Part3 should have 4 digits from 0001 to 9999.", false)
+  comment("****************************************************************", false)
+  comment("    Edit SSN Part 1", false)
+  comment("****************************************************************", false)
+  WS-EDIT-VARIABLE-NAME = "SSN: First 3 chars"
+  WS-EDIT-ALPHANUM-ONLY = ACUP-NEW-CUST-SSN-1
+  WS-EDIT-ALPHANUM-LENGTH = 3
+  callProcess _1245EditNumReqd()
+  DataUtils::setValue(WS-EDIT-ALPHANUM-ONLY-FLAGS, WS-EDIT-US-SSN-PART1-FLGS)
+  comment("Part1 :should not be 000, 666, or between 900 and 999", false)
+  if (FLG-EDIT-US-SSN-PART1-ISVALID) {
+    DataUtils::setValue(ACUP-NEW-CUST-SSN-1, WS-EDIT-US-SSN-PART1)
+    if (INVALID-SSN-PART1) {
+      INPUT-ERROR = true
+      FLG-EDIT-US-SSN-PART1-NOT-OK = true
+      if (WS-RETURN-MSG-OFF) {
+        @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(": should not be 000, 666, or between 900 and 999").end()
+      } else {
+        comment("Do nothing", false)
+      }
+    }
+    comment("****************************************************************", false)
+    comment("    Edit SSN Part 2", false)
+    comment("****************************************************************", false)
+    WS-EDIT-VARIABLE-NAME = "SSN 4th & 5th chars"
+    WS-EDIT-ALPHANUM-ONLY = ACUP-NEW-CUST-SSN-2
+    WS-EDIT-ALPHANUM-LENGTH = 2
+    callProcess _1245EditNumReqd()
+    DataUtils::setValue(WS-EDIT-ALPHANUM-ONLY-FLAGS, WS-EDIT-US-SSN-PART2-FLGS)
+    comment("****************************************************************", false)
+    comment("    Edit SSN Part 3", false)
+    comment("****************************************************************", false)
+    WS-EDIT-VARIABLE-NAME = "SSN Last 4 chars"
+    WS-EDIT-ALPHANUM-ONLY = ACUP-NEW-CUST-SSN-3
+    WS-EDIT-ALPHANUM-LENGTH = 4
+    callProcess _1245EditNumReqd()
+    DataUtils::setValue(WS-EDIT-ALPHANUM-ONLY-FLAGS, WS-EDIT-US-SSN-PART3-FLGS)
+  }
+
+Process _1270EditUsStateCd()
+  DataUtils::setValue(ACUP-NEW-CUST-ADDR-STATE-CD, US-STATE-CODE-TO-EDIT)
+  if (VALID-US-STATE-CODE) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    FLG-STATE-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(": is not a valid state code").end()
+    }
+    return
+  }
+
+Process _1275EditFicoScore()
+  if (FICO-RANGE-IS-VALID) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    FLG-FICO-SCORE-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(": should be between 300 and 850").end()
+    }
+    return
+  }
+
+Process _1280EditUsStateZipCd()
+  comment("A crude zip code edit based on data from USPS web site", true)
+  @StringConcatenationBuilder.newInstance(US-STATE-AND-FIRST-ZIP2).addDelimitedBySize(ACUP-NEW-CUST-ADDR-STATE-CD).addDelimitedBySize(WS-THIS-PROGCOMMAREA.ACUP-NEW-DETAILS.ACUP-NEW-CUST-DATA.ACUP-NEW-CUST-ADDR-ZIP[0:2]).end()
+  if (VALID-US-STATE-ZIP-CD2-COMBO) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    FLG-STATE-NOT-OK = true
+    FLG-ZIPCODE-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize("Invalid zip code for state").end()
+    }
+    return
+  }
+
+StateProcess _2000DecideAction on entering _2000_DECIDE_ACTION
+  multif ((ACUP-DETAILS-NOT-FETCHED || CCARD-AID-PFK12)) {
+    comment("****************************************************************", false)
+    comment("       NO DETAILS SHOWN.", false)
+    comment("       SO GET THEM AND SETUP DETAIL EDIT SCREEN", false)
+    comment("****************************************************************", false)
+    if (FLG-ACCTFILTER-ISVALID) {
+      WS-RETURN-MSG-OFF = true
+      callProcess _9000ReadAcct()
+      if (FOUND-CUST-IN-MASTER) {
+        ACUP-SHOW-DETAILS = true
+      }
+    }
+    comment("****************************************************************", false)
+    comment("       DETAILS SHOWN", false)
+    comment("       CHECK CHANGES AND ASK CONFIRMATION IF GOOD", false)
+    comment("****************************************************************", false)
+  } else if (ACUP-SHOW-DETAILS) {
+    if ((INPUT-ERROR || NO-CHANGES-DETECTED)) {
+      comment("Do nothing", false)
+    } else {
+      ACUP-CHANGES-OK-NOT-CONFIRMED = true
+    }
+    comment("****************************************************************", false)
+    comment("       DETAILS SHOWN", false)
+    comment("       BUT INPUT EDIT ERRORS FOUND", false)
+    comment("****************************************************************", false)
+  } else if (ACUP-CHANGES-NOT-OK) {
+    comment("Do nothing", false)
+    comment("****************************************************************", false)
+    comment("       DETAILS EDITED , FOUND OK, CONFIRM SAVE REQUESTED", false)
+    comment("       CONFIRMATION GIVEN.SO SAVE THE CHANGES", false)
+    comment("****************************************************************", false)
+  } else if ((ACUP-CHANGES-OK-NOT-CONFIRMED && CCARD-AID-PFK05)) {
+    sendEvent _2000_DECIDE_ACTION_CASEBRANCH
+  } else if (ACUP-CHANGES-OK-NOT-CONFIRMED) {
+    comment("Do nothing", false)
+    comment("****************************************************************", false)
+    comment("       SHOW CONFIRMATION. GO BACK TO SQUARE 1", false)
+    comment("****************************************************************", false)
+  } else if (ACUP-CHANGES-OKAYED-AND-DONE) {
+    ACUP-SHOW-DETAILS = true
+    if ((DataUtils::isLowValue(CDEMO-FROM-TRANID) || DataUtils::isBlank(CDEMO-FROM-TRANID))) {
+      DataUtils::setToZeroes(CDEMO-ACCT-ID)
+      DataUtils::setToZeroes(CDEMO-CARD-NUM)
+      CDEMO-ACCT-STATUS = #LOW_VALUE
+    }
+  } else {
+    sendEvent _2000_DECIDE_ACTION_CASEBRANCH_1
+  }
+  sendEvent _2000_DECIDE_ACTION_POSTIF
+
+StateProcess _2000DecideActionCasebranch on entering _2000_DECIDE_ACTION_CASEBRANCH
+  addContinuationEvent _2000_DECIDE_ACTION_POST__9600WRITEPROCESSING_THRU__9600WRITEPROCESSINGEXIT for "END_OF__9600_WRITE_PROCESSING_EXIT"
+  sendEvent _9600_WRITE_PROCESSING
+
+StateProcess _2000DecideActionPost9600writeprocessingThru9600writeprocessingexit on entering _2000_DECIDE_ACTION_POST__9600WRITEPROCESSING_THRU__9600WRITEPROCESSINGEXIT
+  multif (COULD-NOT-LOCK-ACCT-FOR-UPDATE) {
+    ACUP-CHANGES-OKAYED-LOCK-ERROR = true
+  } else if (LOCKED-BUT-UPDATE-FAILED) {
+    ACUP-CHANGES-OKAYED-BUT-FAILED = true
+  } else if (DATA-WAS-CHANGED-BEFORE-UPDATE) {
+    ACUP-SHOW-DETAILS = true
+  } else {
+    ACUP-CHANGES-OKAYED-AND-DONE = true
+  }
+  comment("****************************************************************", false)
+  comment("       DETAILS EDITED , FOUND OK, CONFIRM SAVE REQUESTED", false)
+  comment("       CONFIRMATION NOT GIVEN. SO SHOW DETAILS AGAIN", false)
+  comment("****************************************************************", false)
+  sendEvent _2000_DECIDE_ACTION_POSTIF
+
+StateProcess _2000DecideActionCasebranch1 on entering _2000_DECIDE_ACTION_CASEBRANCH_1
+  DataUtils::setValue(LIT-THISPGM, ABEND-CULPRIT)
+  ABEND-CODE = "0001"
+  DataUtils::setToBlank(ABEND-REASON)
+  ABEND-MSG = "UNEXPECTED DATA SCENARIO"
+  addContinuationEvent _2000_DECIDE_ACTION_POSTIF for "END_OF_ABEND_ROUTINE"
+  sendEvent ABEND_ROUTINE
+
+StateProcess _2000DecideActionPostif on entering _2000_DECIDE_ACTION_POSTIF
+  sendContinuationEventIfActive "END_OF__2000_DECIDE_ACTION_POSTIF"
+
+Process _3000SendMap()
+  callProcess _3100ScreenInit()
+  callProcess _3200SetupScreenVars()
+  callProcess _3250SetupInfomsg()
+  callProcess _3300SetupScreenAttrs()
+  callProcess _3390SetupInfomsgAttrs()
+  callProcess _3400SendScreen()
+
+Process _3100ScreenInit()
+  CACTUPAO = #LOW_VALUE
+  WS-CURDATE-DATA = DateHelper::getFormattedDate("yyyyMMddHHmmssSSZZZ")
+  DataUtils::setValue(CCDA-TITLE01, TITLE01O)
+  DataUtils::setValue(CCDA-TITLE02, TITLE02O)
+  DataUtils::setValue(LIT-THISTRANID, TRNNAMEO)
+  DataUtils::setValue(LIT-THISPGM, PGMNAMEO)
+  WS-CURDATE-DATA = DateHelper::getFormattedDate("yyyyMMddHHmmssSSZZZ")
+  WS-CURDATE-MM = WS-CURDATE-MONTH
+  WS-CURDATE-DD = WS-CURDATE-DAY
+  WS-CURDATE-YY = WS-DATE-TIME.WS-CURDATE-DATA.WS-CURDATE.WS-CURDATE-YEAR[2:2]
+  CURDATEO = WS-CURDATE-MM-DD-YY
+  WS-CURTIME-HH = WS-CURTIME-HOURS
+  WS-CURTIME-MM = WS-CURTIME-MINUTE
+  WS-CURTIME-SS = WS-CURTIME-SECOND
+  CURTIMEO = WS-CURTIME-HH-MM-SS
+
+Process _3200SetupScreenVars()
+  comment("    INITIALIZE SEARCH CRITERIA", false)
+  if (CDEMO-PGM-ENTER) {
+    comment("Do nothing", false)
+  } else {
+    if (((CC-ACCT-ID-N == 0) && FLG-ACCTFILTER-ISVALID)) {
+      ACCTSIDO = #LOW_VALUE
+    } else {
+      DataUtils::setValue(CC-ACCT-ID, ACCTSIDO)
+    }
+    multif ((ACUP-DETAILS-NOT-FETCHED || (CC-ACCT-ID-N == 0))) {
+      callProcess _3201ShowInitialValues()
+    } else if (ACUP-SHOW-DETAILS) {
+      callProcess _3202ShowOriginalValues()
+    } else if (ACUP-CHANGES-MADE) {
+      callProcess _3203ShowUpdatedValues()
+    } else {
+      callProcess _3202ShowOriginalValues()
+    }
+  }
+
+Process _3201ShowInitialValues()
+  ACSTTUSO = #LOW_VALUE
+  ACRDLIMO = #LOW_VALUE
+  ACURBALO = #LOW_VALUE
+  ACSHLIMO = #LOW_VALUE
+  ACRCYCRO = #LOW_VALUE
+  ACRCYDBO = #LOW_VALUE
+  OPNYEARO = #LOW_VALUE
+  OPNMONO = #LOW_VALUE
+  OPNDAYO = #LOW_VALUE
+  EXPYEARO = #LOW_VALUE
+  EXPMONO = #LOW_VALUE
+  EXPDAYO = #LOW_VALUE
+  RISYEARO = #LOW_VALUE
+  RISMONO = #LOW_VALUE
+  RISDAYO = #LOW_VALUE
+  AADDGRPO = #LOW_VALUE
+  ACSTNUMO = #LOW_VALUE
+  ACTSSN1O = #LOW_VALUE
+  ACTSSN2O = #LOW_VALUE
+  ACTSSN3O = #LOW_VALUE
+  ACSTFCOO = #LOW_VALUE
+  DOBYEARO = #LOW_VALUE
+  DOBMONO = #LOW_VALUE
+  DOBDAYO = #LOW_VALUE
+  ACSFNAMO = #LOW_VALUE
+  ACSMNAMO = #LOW_VALUE
+  ACSLNAMO = #LOW_VALUE
+  ACSADL1O = #LOW_VALUE
+  ACSADL2O = #LOW_VALUE
+  ACSCITYO = #LOW_VALUE
+  ACSSTTEO = #LOW_VALUE
+  ACSZIPCO = #LOW_VALUE
+  ACSCTRYO = #LOW_VALUE
+  ACSPH1AO = #LOW_VALUE
+  ACSPH1BO = #LOW_VALUE
+  ACSPH1CO = #LOW_VALUE
+  ACSPH2AO = #LOW_VALUE
+  ACSPH2BO = #LOW_VALUE
+  ACSPH2CO = #LOW_VALUE
+  ACSGOVTO = #LOW_VALUE
+  ACSEFTCO = #LOW_VALUE
+  ACSPFLGO = #LOW_VALUE
+  comment("Account Limits", false)
+  comment("Account Dates", false)
+  comment("Customer data", false)
+  comment("Customer address and contact info", false)
+  comment("Customer other good stuff", false)
+
+Process _3202ShowOriginalValues()
+  WS-NON-KEY-FLAGS = #LOW_VALUE
+  PROMPT-FOR-CHANGES = true
+  if ((FOUND-ACCT-IN-MASTER || FOUND-CUST-IN-MASTER)) {
+    DataUtils::setValue(ACUP-OLD-ACTIVE-STATUS, ACSTTUSO)
+    WS-EDIT-CURRENCY-9-2-F = ACUP-OLD-CURR-BAL-N
+    ACURBALO = WS-EDIT-CURRENCY-9-2-F
+    WS-EDIT-CURRENCY-9-2-F = ACUP-OLD-CREDIT-LIMIT-N
+    ACRDLIMO = WS-EDIT-CURRENCY-9-2-F
+    WS-EDIT-CURRENCY-9-2-F = ACUP-OLD-CASH-CREDIT-LIMIT-N
+    ACSHLIMO = WS-EDIT-CURRENCY-9-2-F
+    WS-EDIT-CURRENCY-9-2-F = ACUP-OLD-CURR-CYC-CREDIT-N
+    ACRCYCRO = WS-EDIT-CURRENCY-9-2-F
+    WS-EDIT-CURRENCY-9-2-F = ACUP-OLD-CURR-CYC-DEBIT-N
+    ACRCYDBO = WS-EDIT-CURRENCY-9-2-F
+    DataUtils::setValue(ACUP-OLD-OPEN-YEAR, OPNYEARO)
+    DataUtils::setValue(ACUP-OLD-OPEN-MON, OPNMONO)
+    DataUtils::setValue(ACUP-OLD-OPEN-DAY, OPNDAYO)
+    DataUtils::setValue(ACUP-OLD-EXP-YEAR, EXPYEARO)
+    DataUtils::setValue(ACUP-OLD-EXP-MON, EXPMONO)
+    DataUtils::setValue(ACUP-OLD-EXP-DAY, EXPDAYO)
+    DataUtils::setValue(ACUP-OLD-REISSUE-YEAR, RISYEARO)
+    DataUtils::setValue(ACUP-OLD-REISSUE-MON, RISMONO)
+    DataUtils::setValue(ACUP-OLD-REISSUE-DAY, RISDAYO)
+    DataUtils::setValue(ACUP-OLD-GROUP-ID, AADDGRPO)
+  }
+  if (FOUND-CUST-IN-MASTER) {
+    DataUtils::setValue(ACUP-OLD-CUST-ID-X, ACSTNUMO)
+    ACTSSN1O = WS-THIS-PROGCOMMAREA.ACUP-OLD-DETAILS.ACUP-OLD-CUST-DATA.ACUP-OLD-CUST-SSN-X[0:3]
+    ACTSSN2O = WS-THIS-PROGCOMMAREA.ACUP-OLD-DETAILS.ACUP-OLD-CUST-DATA.ACUP-OLD-CUST-SSN-X[3:2]
+    ACTSSN3O = WS-THIS-PROGCOMMAREA.ACUP-OLD-DETAILS.ACUP-OLD-CUST-DATA.ACUP-OLD-CUST-SSN-X[5:4]
+    DataUtils::setValue(ACUP-OLD-CUST-FICO-SCORE-X, ACSTFCOO)
+    DataUtils::setValue(ACUP-OLD-CUST-DOB-YEAR, DOBYEARO)
+    DataUtils::setValue(ACUP-OLD-CUST-DOB-MON, DOBMONO)
+    DataUtils::setValue(ACUP-OLD-CUST-DOB-DAY, DOBDAYO)
+    DataUtils::setValue(ACUP-OLD-CUST-FIRST-NAME, ACSFNAMO)
+    DataUtils::setValue(ACUP-OLD-CUST-MIDDLE-NAME, ACSMNAMO)
+    DataUtils::setValue(ACUP-OLD-CUST-LAST-NAME, ACSLNAMO)
+    DataUtils::setValue(ACUP-OLD-CUST-ADDR-LINE-1, ACSADL1O)
+    DataUtils::setValue(ACUP-OLD-CUST-ADDR-LINE-2, ACSADL2O)
+    DataUtils::setValue(ACUP-OLD-CUST-ADDR-LINE-3, ACSCITYO)
+    DataUtils::setValue(ACUP-OLD-CUST-ADDR-STATE-CD, ACSSTTEO)
+    ACSZIPCO = ACUP-OLD-CUST-ADDR-ZIP
+    DataUtils::setValue(ACUP-OLD-CUST-ADDR-COUNTRY-CD, ACSCTRYO)
+    ACSPH1AO = WS-THIS-PROGCOMMAREA.ACUP-OLD-DETAILS.ACUP-OLD-CUST-DATA.ACUP-OLD-CUST-PHONE-NUM-1[1:3]
+    ACSPH1BO = WS-THIS-PROGCOMMAREA.ACUP-OLD-DETAILS.ACUP-OLD-CUST-DATA.ACUP-OLD-CUST-PHONE-NUM-1[5:3]
+    ACSPH1CO = WS-THIS-PROGCOMMAREA.ACUP-OLD-DETAILS.ACUP-OLD-CUST-DATA.ACUP-OLD-CUST-PHONE-NUM-1[9:4]
+    ACSPH2AO = WS-THIS-PROGCOMMAREA.ACUP-OLD-DETAILS.ACUP-OLD-CUST-DATA.ACUP-OLD-CUST-PHONE-NUM-2[1:3]
+    ACSPH2BO = WS-THIS-PROGCOMMAREA.ACUP-OLD-DETAILS.ACUP-OLD-CUST-DATA.ACUP-OLD-CUST-PHONE-NUM-2[5:3]
+    ACSPH2CO = WS-THIS-PROGCOMMAREA.ACUP-OLD-DETAILS.ACUP-OLD-CUST-DATA.ACUP-OLD-CUST-PHONE-NUM-2[9:4]
+    DataUtils::setValue(ACUP-OLD-CUST-GOVT-ISSUED-ID, ACSGOVTO)
+    DataUtils::setValue(ACUP-OLD-CUST-EFT-ACCOUNT-ID, ACSEFTCO)
+    DataUtils::setValue(ACUP-OLD-CUST-PRI-HOLDER-IND, ACSPFLGO)
+  }
+
+Process _3203ShowUpdatedValues()
+  DataUtils::setValue(ACUP-NEW-ACTIVE-STATUS, ACSTTUSO)
+  if (FLG-CRED-LIMIT-ISVALID) {
+    WS-EDIT-CURRENCY-9-2-F = ACUP-NEW-CREDIT-LIMIT-N
+    ACRDLIMO = WS-EDIT-CURRENCY-9-2-F
+  } else {
+    DataUtils::setValue(ACUP-NEW-CREDIT-LIMIT-X, ACRDLIMO)
+  }
+  if (FLG-CASH-CREDIT-LIMIT-ISVALID) {
+    WS-EDIT-CURRENCY-9-2-F = ACUP-NEW-CASH-CREDIT-LIMIT-N
+    ACSHLIMO = WS-EDIT-CURRENCY-9-2-F
+  } else {
+    DataUtils::setValue(ACUP-NEW-CASH-CREDIT-LIMIT-X, ACSHLIMO)
+  }
+  if (FLG-CURR-BAL-ISVALID) {
+    WS-EDIT-CURRENCY-9-2-F = ACUP-NEW-CURR-BAL-N
+    ACURBALO = WS-EDIT-CURRENCY-9-2-F
+  } else {
+    DataUtils::setValue(ACUP-NEW-CURR-BAL-X, ACURBALO)
+  }
+  if (FLG-CURR-CYC-CREDIT-ISVALID) {
+    WS-EDIT-CURRENCY-9-2-F = ACUP-NEW-CURR-CYC-CREDIT-N
+    ACRCYCRO = WS-EDIT-CURRENCY-9-2-F
+  } else {
+    DataUtils::setValue(ACUP-NEW-CURR-CYC-CREDIT-X, ACRCYCRO)
+  }
+  if (FLG-CURR-CYC-DEBIT-ISVALID) {
+    WS-EDIT-CURRENCY-9-2-F = ACUP-NEW-CURR-CYC-DEBIT-N
+    ACRCYDBO = WS-EDIT-CURRENCY-9-2-F
+  } else {
+    DataUtils::setValue(ACUP-NEW-CURR-CYC-DEBIT-X, ACRCYDBO)
+  }
+  DataUtils::setValue(ACUP-NEW-OPEN-YEAR, OPNYEARO)
+  DataUtils::setValue(ACUP-NEW-OPEN-MON, OPNMONO)
+  DataUtils::setValue(ACUP-NEW-OPEN-DAY, OPNDAYO)
+  DataUtils::setValue(ACUP-NEW-EXP-YEAR, EXPYEARO)
+  DataUtils::setValue(ACUP-NEW-EXP-MON, EXPMONO)
+  DataUtils::setValue(ACUP-NEW-EXP-DAY, EXPDAYO)
+  DataUtils::setValue(ACUP-NEW-REISSUE-YEAR, RISYEARO)
+  DataUtils::setValue(ACUP-NEW-REISSUE-MON, RISMONO)
+  DataUtils::setValue(ACUP-NEW-REISSUE-DAY, RISDAYO)
+  DataUtils::setValue(ACUP-NEW-GROUP-ID, AADDGRPO)
+  DataUtils::setValue(ACUP-NEW-CUST-ID-X, ACSTNUMO)
+  DataUtils::setValue(ACUP-NEW-CUST-SSN-1, ACTSSN1O)
+  DataUtils::setValue(ACUP-NEW-CUST-SSN-2, ACTSSN2O)
+  DataUtils::setValue(ACUP-NEW-CUST-SSN-3, ACTSSN3O)
+  DataUtils::setValue(ACUP-NEW-CUST-FICO-SCORE-X, ACSTFCOO)
+  DataUtils::setValue(ACUP-NEW-CUST-DOB-YEAR, DOBYEARO)
+  DataUtils::setValue(ACUP-NEW-CUST-DOB-MON, DOBMONO)
+  DataUtils::setValue(ACUP-NEW-CUST-DOB-DAY, DOBDAYO)
+  DataUtils::setValue(ACUP-NEW-CUST-FIRST-NAME, ACSFNAMO)
+  DataUtils::setValue(ACUP-NEW-CUST-MIDDLE-NAME, ACSMNAMO)
+  DataUtils::setValue(ACUP-NEW-CUST-LAST-NAME, ACSLNAMO)
+  DataUtils::setValue(ACUP-NEW-CUST-ADDR-LINE-1, ACSADL1O)
+  DataUtils::setValue(ACUP-NEW-CUST-ADDR-LINE-2, ACSADL2O)
+  DataUtils::setValue(ACUP-NEW-CUST-ADDR-LINE-3, ACSCITYO)
+  DataUtils::setValue(ACUP-NEW-CUST-ADDR-STATE-CD, ACSSTTEO)
+  ACSZIPCO = ACUP-NEW-CUST-ADDR-ZIP
+  DataUtils::setValue(ACUP-NEW-CUST-ADDR-COUNTRY-CD, ACSCTRYO)
+  DataUtils::setValue(ACUP-NEW-CUST-PHONE-NUM-1A, ACSPH1AO)
+  DataUtils::setValue(ACUP-NEW-CUST-PHONE-NUM-1B, ACSPH1BO)
+  DataUtils::setValue(ACUP-NEW-CUST-PHONE-NUM-1C, ACSPH1CO)
+  DataUtils::setValue(ACUP-NEW-CUST-PHONE-NUM-2A, ACSPH2AO)
+  DataUtils::setValue(ACUP-NEW-CUST-PHONE-NUM-2B, ACSPH2BO)
+  DataUtils::setValue(ACUP-NEW-CUST-PHONE-NUM-2C, ACSPH2CO)
+  DataUtils::setValue(ACUP-NEW-CUST-GOVT-ISSUED-ID, ACSGOVTO)
+  DataUtils::setValue(ACUP-NEW-CUST-EFT-ACCOUNT-ID, ACSEFTCO)
+  DataUtils::setValue(ACUP-NEW-CUST-PRI-HOLDER-IND, ACSPFLGO)
+
+Process _3250SetupInfomsg()
+  comment("    SETUP INFORMATION MESSAGE", false)
+  multif (CDEMO-PGM-ENTER) {
+    PROMPT-FOR-SEARCH-KEYS = true
+  } else if (ACUP-DETAILS-NOT-FETCHED) {
+    PROMPT-FOR-SEARCH-KEYS = true
+  } else if (ACUP-SHOW-DETAILS) {
+    PROMPT-FOR-CHANGES = true
+  } else if (ACUP-CHANGES-NOT-OK) {
+    PROMPT-FOR-CHANGES = true
+  } else if (ACUP-CHANGES-OK-NOT-CONFIRMED) {
+    PROMPT-FOR-CONFIRMATION = true
+  } else if (ACUP-CHANGES-OKAYED-AND-DONE) {
+    CONFIRM-UPDATE-SUCCESS = true
+  } else if (ACUP-CHANGES-OKAYED-LOCK-ERROR) {
+    INFORM-FAILURE = true
+  } else if (ACUP-CHANGES-OKAYED-BUT-FAILED) {
+    INFORM-FAILURE = true
+  } else if (WS-NO-INFO-MESSAGE) {
+    PROMPT-FOR-SEARCH-KEYS = true
+  }
+  INFOMSGO = WS-INFO-MSG
+  ERRMSGO = WS-RETURN-MSG
+
+Process _3300SetupScreenAttrs()
+  comment("    PROTECT ALL FIELDS", false)
+  callProcess _3310ProtectAllAttrs()
+  comment("    UNPROTECT BASED ON CONTEXT", false)
+  multif (ACUP-DETAILS-NOT-FETCHED) {
+    comment("            Make Account Id editable", false)
+    DataUtils::setValue(DFHBMFSE, ACCTSIDA)
+  } else if ((ACUP-SHOW-DETAILS || ACUP-CHANGES-NOT-OK)) {
+    callProcess _3320UnprotectFewAttrs()
+  } else if ((ACUP-CHANGES-OK-NOT-CONFIRMED || ACUP-CHANGES-OKAYED-AND-DONE)) {
+    comment("Do nothing", false)
+  } else {
+    DataUtils::setValue(DFHBMFSE, ACCTSIDA)
+  }
+  comment("    POSITION CURSOR - ORDER BASED ON SCREEN LOCATION", false)
+  multif ((FOUND-ACCOUNT-DATA || NO-CHANGES-DETECTED)) {
+    ACSTTUSL = -1
+  } else if ((FLG-ACCTFILTER-NOT-OK || FLG-ACCTFILTER-BLANK)) {
+    ACCTSIDL = -1
+    comment("    Account Status", false)
+  } else if ((FLG-ACCT-STATUS-NOT-OK || FLG-ACCT-STATUS-BLANK)) {
+    ACSTTUSL = -1
+    comment("    Open Year", false)
+  } else if ((FLG-OPEN-YEAR-NOT-OK || FLG-OPEN-YEAR-BLANK)) {
+    OPNYEARL = -1
+    comment("    Open Month", false)
+  } else if ((FLG-OPEN-MONTH-NOT-OK || FLG-OPEN-MONTH-BLANK)) {
+    OPNMONL = -1
+    comment("    Open Day", false)
+  } else if ((FLG-OPEN-DAY-NOT-OK || FLG-OPEN-DAY-BLANK)) {
+    OPNDAYL = -1
+    comment("    Credit Limit", false)
+  } else if ((FLG-CRED-LIMIT-NOT-OK || FLG-CRED-LIMIT-BLANK)) {
+    ACRDLIML = -1
+    comment("    Expiry Year", false)
+  } else if ((FLG-EXPIRY-YEAR-NOT-OK || FLG-EXPIRY-YEAR-BLANK)) {
+    EXPYEARL = -1
+    comment("    Expiry Month", false)
+  } else if ((FLG-EXPIRY-MONTH-NOT-OK || FLG-EXPIRY-MONTH-BLANK)) {
+    EXPMONL = -1
+    comment("    Expiry Day", false)
+  } else if ((FLG-EXPIRY-DAY-NOT-OK || FLG-EXPIRY-DAY-BLANK)) {
+    EXPDAYL = -1
+    comment("    Cash credit limit", false)
+  } else if ((FLG-CASH-CREDIT-LIMIT-NOT-OK || FLG-CASH-CREDIT-LIMIT-BLANK)) {
+    ACSHLIML = -1
+    comment("    Reissue Year", false)
+  } else if ((FLG-REISSUE-YEAR-NOT-OK || FLG-REISSUE-YEAR-BLANK)) {
+    RISYEARL = -1
+    comment("    Expiry Month", false)
+  } else if ((FLG-REISSUE-MONTH-NOT-OK || FLG-REISSUE-MONTH-BLANK)) {
+    RISMONL = -1
+    comment("    Expiry Day", false)
+  } else if ((FLG-REISSUE-DAY-NOT-OK || FLG-REISSUE-DAY-BLANK)) {
+    RISDAYL = -1
+    comment("    Current Balance", false)
+  } else if ((FLG-CURR-BAL-NOT-OK || FLG-CURR-BAL-BLANK)) {
+    ACURBALL = -1
+    comment("    Current Cycle Credit", false)
+  } else if ((FLG-CURR-CYC-CREDIT-NOT-OK || FLG-CURR-CYC-CREDIT-BLANK)) {
+    ACRCYCRL = -1
+    comment("    Current Cycle Debit", false)
+  } else if ((FLG-CURR-CYC-DEBIT-NOT-OK || FLG-CURR-CYC-DEBIT-BLANK)) {
+    ACRCYDBL = -1
+    comment("    SSN Part 1", false)
+  } else if ((FLG-EDIT-US-SSN-PART1-NOT-OK || FLG-EDIT-US-SSN-PART1-BLANK)) {
+    ACTSSN1L = -1
+    comment("    SSN Part 2", false)
+  } else if ((FLG-EDIT-US-SSN-PART2-NOT-OK || FLG-EDIT-US-SSN-PART2-BLANK)) {
+    ACTSSN2L = -1
+    comment("    SSN Part 3", false)
+  } else if ((FLG-EDIT-US-SSN-PART3-NOT-OK || FLG-EDIT-US-SSN-PART3-BLANK)) {
+    ACTSSN3L = -1
+    comment("    Date of Birth Year", false)
+  } else if ((FLG-DT-OF-BIRTH-YEAR-NOT-OK || FLG-DT-OF-BIRTH-YEAR-BLANK)) {
+    DOBYEARL = -1
+    comment("    Date of Birth Month", false)
+  } else if ((FLG-DT-OF-BIRTH-MONTH-NOT-OK || FLG-DT-OF-BIRTH-MONTH-BLANK)) {
+    DOBMONL = -1
+    comment("    Date of Birth Day", false)
+  } else if ((FLG-DT-OF-BIRTH-DAY-NOT-OK || FLG-DT-OF-BIRTH-DAY-BLANK)) {
+    DOBDAYL = -1
+    comment("    FICO Score", false)
+  } else if ((FLG-FICO-SCORE-NOT-OK || FLG-FICO-SCORE-BLANK)) {
+    ACSTFCOL = -1
+    comment("    First Name", false)
+  } else if ((FLG-FIRST-NAME-NOT-OK || FLG-FIRST-NAME-BLANK)) {
+    ACSFNAML = -1
+    comment("    Middle Name", false)
+  } else if (FLG-MIDDLE-NAME-NOT-OK) {
+    ACSMNAML = -1
+    comment("    Last Name", false)
+  } else if ((FLG-LAST-NAME-NOT-OK || FLG-LAST-NAME-BLANK)) {
+    ACSLNAML = -1
+    comment("    Address Line 1", false)
+  } else if ((FLG-ADDRESS-LINE-1-NOT-OK || FLG-ADDRESS-LINE-1-BLANK)) {
+    ACSADL1L = -1
+    comment("    State (appears next to Line 2 on screen before city)", false)
+  } else if ((FLG-STATE-NOT-OK || FLG-STATE-BLANK)) {
+    ACSSTTEL = -1
+    comment("    Address Line 2 has no edits", false)
+    comment("    Zip code", false)
+  } else if ((FLG-ZIPCODE-NOT-OK || FLG-ZIPCODE-BLANK)) {
+    ACSZIPCL = -1
+    comment("    Address Line 3 (City)", false)
+  } else if ((FLG-CITY-NOT-OK || FLG-CITY-BLANK)) {
+    ACSCITYL = -1
+    comment("    Country edits.", false)
+  } else if ((FLG-COUNTRY-NOT-OK || FLG-COUNTRY-BLANK)) {
+    ACSCTRYL = -1
+    comment("    Phone 1", false)
+  } else if ((FLG-PHONE-NUM-1A-NOT-OK || FLG-PHONE-NUM-1A-BLANK)) {
+    ACSPH1AL = -1
+  } else if ((FLG-PHONE-NUM-1B-NOT-OK || FLG-PHONE-NUM-1B-BLANK)) {
+    ACSPH1BL = -1
+  } else if ((FLG-PHONE-NUM-1C-NOT-OK || FLG-PHONE-NUM-1C-BLANK)) {
+    ACSPH1CL = -1
+    comment("    Phone 2", false)
+  } else if ((FLG-PHONE-NUM-2A-NOT-OK || FLG-PHONE-NUM-2A-BLANK)) {
+    ACSPH2AL = -1
+  } else if ((FLG-PHONE-NUM-2B-NOT-OK || FLG-PHONE-NUM-2B-BLANK)) {
+    ACSPH2BL = -1
+  } else if ((FLG-PHONE-NUM-2C-NOT-OK || FLG-PHONE-NUM-2C-BLANK)) {
+    ACSPH2CL = -1
+    comment("    EFT Account Id", false)
+  } else if ((FLG-EFT-ACCOUNT-ID-NOT-OK || FLG-EFT-ACCOUNT-ID-BLANK)) {
+    ACSEFTCL = -1
+    comment("    Primary Card Holder", false)
+  } else if ((FLG-PRI-CARDHOLDER-NOT-OK || FLG-PRI-CARDHOLDER-BLANK)) {
+    ACSPFLGL = -1
+  } else {
+    ACCTSIDL = -1
+  }
+  comment("    SETUP COLOR", false)
+  if ((CDEMO-LAST-MAPSET == LIT-CCLISTMAPSET)) {
+    DataUtils::setValue(DFHDFCOL, ACCTSIDC)
+  }
+  comment("    Account Filter", false)
+  if (FLG-ACCTFILTER-NOT-OK) {
+    DataUtils::setValue(DFHRED, ACCTSIDC)
+  }
+  if ((FLG-ACCTFILTER-BLANK && CDEMO-PGM-REENTER)) {
+    ACCTSIDO = "*"
+    DataUtils::setValue(DFHRED, ACCTSIDC)
+  }
+  if (((ACUP-DETAILS-NOT-FETCHED || FLG-ACCTFILTER-BLANK) || FLG-ACCTFILTER-NOT-OK)) {
+    return
+  } else {
+    comment("Do nothing", false)
+  }
+  comment("****************************************************************", false)
+  comment("    Using Copy replacing to set attribs for remaining vars", false)
+  comment("    Write specific code only if rules differ", false)
+  comment("****************************************************************", false)
+  comment("    IF (FLG-ACCT-STATUS-NOT-OK", false)
+  comment("    OR  FLG-ACCT-STATUS-BLANK)", false)
+  comment("    AND CDEMO-PGM-REENTER", false)
+  comment("        MOVE DFHRED             TO ACSTTUSC OF CACTUPAO", false)
+  comment("        IF  FLG-ACCT-STATUS-BLANK", false)
+  comment("            MOVE '*'            TO ACSTTUSO OF CACTUPAO", false)
+  comment("        END-IF", false)
+  comment("    END-IF", false)
+  comment("    Account Status", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set ACCT-STATUS to red if in error and * if blankACSHLIM", false)
+  if (((FLG-ACCT-STATUS-NOT-OK || FLG-ACCT-STATUS-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACSTTUSC)
+    if (FLG-ACCT-STATUS-BLANK) {
+      ACSTTUSO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Open Year", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set OPEN-YEAR to red if in error and * if blankACSHLIM", false)
+  if (((FLG-OPEN-YEAR-NOT-OK || FLG-OPEN-YEAR-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, OPNYEARC)
+    if (FLG-OPEN-YEAR-BLANK) {
+      OPNYEARO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Open Month", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set OPEN-MONTH to red if in error and * if blankACSHLIM", false)
+  if (((FLG-OPEN-MONTH-NOT-OK || FLG-OPEN-MONTH-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, OPNMONC)
+    if (FLG-OPEN-MONTH-BLANK) {
+      OPNMONO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Open Day", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set OPEN-DAY to red if in error and * if blankACSHLIM", false)
+  if (((FLG-OPEN-DAY-NOT-OK || FLG-OPEN-DAY-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, OPNDAYC)
+    if (FLG-OPEN-DAY-BLANK) {
+      OPNDAYO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Credit Limit", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set CRED-LIMIT to red if in error and * if blankACSHLIM", false)
+  if (((FLG-CRED-LIMIT-NOT-OK || FLG-CRED-LIMIT-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACRDLIMC)
+    if (FLG-CRED-LIMIT-BLANK) {
+      ACRDLIMO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Expiry Year", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set EXPIRY-YEAR to red if in error and * if blankACSHLIM", false)
+  if (((FLG-EXPIRY-YEAR-NOT-OK || FLG-EXPIRY-YEAR-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, EXPYEARC)
+    if (FLG-EXPIRY-YEAR-BLANK) {
+      EXPYEARO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Expiry Month", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set EXPIRY-MONTH to red if in error and * if blankACSHLIM", false)
+  if (((FLG-EXPIRY-MONTH-NOT-OK || FLG-EXPIRY-MONTH-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, EXPMONC)
+    if (FLG-EXPIRY-MONTH-BLANK) {
+      EXPMONO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Expiry Day", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set EXPIRY-DAY to red if in error and * if blankACSHLIM", false)
+  if (((FLG-EXPIRY-DAY-NOT-OK || FLG-EXPIRY-DAY-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, EXPDAYC)
+    if (FLG-EXPIRY-DAY-BLANK) {
+      EXPDAYO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Cash Credit Limit", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set CASH-CREDIT-LIMIT to red if in error and * if blankACSHLIM", false)
+  if (((FLG-CASH-CREDIT-LIMIT-NOT-OK || FLG-CASH-CREDIT-LIMIT-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACSHLIMC)
+    if (FLG-CASH-CREDIT-LIMIT-BLANK) {
+      ACSHLIMO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Reissue Year", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set REISSUE-YEAR to red if in error and * if blankACSHLIM", false)
+  if (((FLG-REISSUE-YEAR-NOT-OK || FLG-REISSUE-YEAR-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, RISYEARC)
+    if (FLG-REISSUE-YEAR-BLANK) {
+      RISYEARO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Reissue Month", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set REISSUE-MONTH to red if in error and * if blankACSHLIM", false)
+  if (((FLG-REISSUE-MONTH-NOT-OK || FLG-REISSUE-MONTH-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, RISMONC)
+    if (FLG-REISSUE-MONTH-BLANK) {
+      RISMONO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Reissue Day", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set REISSUE-DAY to red if in error and * if blankACSHLIM", false)
+  if (((FLG-REISSUE-DAY-NOT-OK || FLG-REISSUE-DAY-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, RISDAYC)
+    if (FLG-REISSUE-DAY-BLANK) {
+      RISDAYO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Current Balance", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set CURR-BAL to red if in error and * if blankACSHLIM", false)
+  if (((FLG-CURR-BAL-NOT-OK || FLG-CURR-BAL-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACURBALC)
+    if (FLG-CURR-BAL-BLANK) {
+      ACURBALO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Current Cycle Credit", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set CURR-CYC-CREDIT to red if in error and * if blankACSHLIM", false)
+  if (((FLG-CURR-CYC-CREDIT-NOT-OK || FLG-CURR-CYC-CREDIT-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACRCYCRC)
+    if (FLG-CURR-CYC-CREDIT-BLANK) {
+      ACRCYCRO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Current Cycle Debit", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set CURR-CYC-DEBIT to red if in error and * if blankACSHLIM", false)
+  if (((FLG-CURR-CYC-DEBIT-NOT-OK || FLG-CURR-CYC-DEBIT-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACRCYDBC)
+    if (FLG-CURR-CYC-DEBIT-BLANK) {
+      ACRCYDBO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    SSN Part 1", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set EDIT-US-SSN-PART1 to red if in error and * if blankACSHLIM", false)
+  if (((FLG-EDIT-US-SSN-PART1-NOT-OK || FLG-EDIT-US-SSN-PART1-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACTSSN1C)
+    if (FLG-EDIT-US-SSN-PART1-BLANK) {
+      ACTSSN1O = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    SSN Part 2", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set EDIT-US-SSN-PART2 to red if in error and * if blankACSHLIM", false)
+  if (((FLG-EDIT-US-SSN-PART2-NOT-OK || FLG-EDIT-US-SSN-PART2-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACTSSN2C)
+    if (FLG-EDIT-US-SSN-PART2-BLANK) {
+      ACTSSN2O = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    SSN Part 3", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set EDIT-US-SSN-PART3 to red if in error and * if blankACSHLIM", false)
+  if (((FLG-EDIT-US-SSN-PART3-NOT-OK || FLG-EDIT-US-SSN-PART3-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACTSSN3C)
+    if (FLG-EDIT-US-SSN-PART3-BLANK) {
+      ACTSSN3O = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Date of Birth Year", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set DT-OF-BIRTH-YEAR to red if in error and * if blankACSHLIM", false)
+  if (((FLG-DT-OF-BIRTH-YEAR-NOT-OK || FLG-DT-OF-BIRTH-YEAR-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, DOBYEARC)
+    if (FLG-DT-OF-BIRTH-YEAR-BLANK) {
+      DOBYEARO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Date of Birth Month", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set DT-OF-BIRTH-MONTH to red if in error and * if blankACSHLIM", false)
+  if (((FLG-DT-OF-BIRTH-MONTH-NOT-OK || FLG-DT-OF-BIRTH-MONTH-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, DOBMONC)
+    if (FLG-DT-OF-BIRTH-MONTH-BLANK) {
+      DOBMONO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Date of Birth Day", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set DT-OF-BIRTH-DAY to red if in error and * if blankACSHLIM", false)
+  if (((FLG-DT-OF-BIRTH-DAY-NOT-OK || FLG-DT-OF-BIRTH-DAY-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, DOBDAYC)
+    if (FLG-DT-OF-BIRTH-DAY-BLANK) {
+      DOBDAYO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    FICO Score", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set FICO-SCORE to red if in error and * if blankACSHLIM", false)
+  if (((FLG-FICO-SCORE-NOT-OK || FLG-FICO-SCORE-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACSTFCOC)
+    if (FLG-FICO-SCORE-BLANK) {
+      ACSTFCOO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    First Name", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set FIRST-NAME to red if in error and * if blankACSHLIM", false)
+  if (((FLG-FIRST-NAME-NOT-OK || FLG-FIRST-NAME-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACSFNAMC)
+    if (FLG-FIRST-NAME-BLANK) {
+      ACSFNAMO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Middle Name (no edits coded)", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set MIDDLE-NAME to red if in error and * if blankACSHLIM", false)
+  if (((FLG-MIDDLE-NAME-NOT-OK || FLG-MIDDLE-NAME-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACSMNAMC)
+    if (FLG-MIDDLE-NAME-BLANK) {
+      ACSMNAMO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Last Name", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set LAST-NAME to red if in error and * if blankACSHLIM", false)
+  if (((FLG-LAST-NAME-NOT-OK || FLG-LAST-NAME-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACSLNAMC)
+    if (FLG-LAST-NAME-BLANK) {
+      ACSLNAMO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Address Line 1", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set ADDRESS-LINE-1 to red if in error and * if blankACSHLIM", false)
+  if (((FLG-ADDRESS-LINE-1-NOT-OK || FLG-ADDRESS-LINE-1-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACSADL1C)
+    if (FLG-ADDRESS-LINE-1-BLANK) {
+      ACSADL1O = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    State", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set STATE to red if in error and * if blankACSHLIM", false)
+  if (((FLG-STATE-NOT-OK || FLG-STATE-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACSSTTEC)
+    if (FLG-STATE-BLANK) {
+      ACSSTTEO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Address Line 2 (NO EDITS CODED AS YET)", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set ADDRESS-LINE-2 to red if in error and * if blankACSHLIM", false)
+  if (((FLG-ADDRESS-LINE-2-NOT-OK || FLG-ADDRESS-LINE-2-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACSADL2C)
+    if (FLG-ADDRESS-LINE-2-BLANK) {
+      ACSADL2O = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    State", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set ZIPCODE to red if in error and * if blankACSHLIM", false)
+  if (((FLG-ZIPCODE-NOT-OK || FLG-ZIPCODE-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACSZIPCC)
+    if (FLG-ZIPCODE-BLANK) {
+      ACSZIPCO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    City", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set CITY to red if in error and * if blankACSHLIM", false)
+  if (((FLG-CITY-NOT-OK || FLG-CITY-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACSCITYC)
+    if (FLG-CITY-BLANK) {
+      ACSCITYO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Country", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set COUNTRY to red if in error and * if blankACSHLIM", false)
+  if (((FLG-COUNTRY-NOT-OK || FLG-COUNTRY-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACSCTRYC)
+    if (FLG-COUNTRY-BLANK) {
+      ACSCTRYO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Phone 1 Area Code", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set PHONE-NUM-1A to red if in error and * if blankACSHLIM", false)
+  if (((FLG-PHONE-NUM-1A-NOT-OK || FLG-PHONE-NUM-1A-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACSPH1AC)
+    if (FLG-PHONE-NUM-1A-BLANK) {
+      ACSPH1AO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Phone 1 Prefix", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set PHONE-NUM-1B to red if in error and * if blankACSHLIM", false)
+  if (((FLG-PHONE-NUM-1B-NOT-OK || FLG-PHONE-NUM-1B-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACSPH1BC)
+    if (FLG-PHONE-NUM-1B-BLANK) {
+      ACSPH1BO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Phone 1 Line number", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set PHONE-NUM-1C to red if in error and * if blankACSHLIM", false)
+  if (((FLG-PHONE-NUM-1C-NOT-OK || FLG-PHONE-NUM-1C-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACSPH1CC)
+    if (FLG-PHONE-NUM-1C-BLANK) {
+      ACSPH1CO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Phone 2 Area Code", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set PHONE-NUM-2A to red if in error and * if blankACSHLIM", false)
+  if (((FLG-PHONE-NUM-2A-NOT-OK || FLG-PHONE-NUM-2A-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACSPH2AC)
+    if (FLG-PHONE-NUM-2A-BLANK) {
+      ACSPH2AO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Phone 2 Prefix", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set PHONE-NUM-2B to red if in error and * if blankACSHLIM", false)
+  if (((FLG-PHONE-NUM-2B-NOT-OK || FLG-PHONE-NUM-2B-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACSPH2BC)
+    if (FLG-PHONE-NUM-2B-BLANK) {
+      ACSPH2BO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Phone 2 Line number", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set PHONE-NUM-2C to red if in error and * if blankACSHLIM", false)
+  if (((FLG-PHONE-NUM-2C-NOT-OK || FLG-PHONE-NUM-2C-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACSPH2CC)
+    if (FLG-PHONE-NUM-2C-BLANK) {
+      ACSPH2CO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    EFT Account Id", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set PRI-CARDHOLDER to red if in error and * if blankACSHLIM", false)
+  if (((FLG-PRI-CARDHOLDER-NOT-OK || FLG-PRI-CARDHOLDER-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACSPFLGC)
+    if (FLG-PRI-CARDHOLDER-BLANK) {
+      ACSPFLGO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+  comment("", false)
+  comment("    Primary Card Holder", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set EFT-ACCOUNT-ID to red if in error and * if blankACSHLIM", false)
+  if (((FLG-EFT-ACCOUNT-ID-NOT-OK || FLG-EFT-ACCOUNT-ID-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, ACSEFTCC)
+    if (FLG-EFT-ACCOUNT-ID-BLANK) {
+      ACSEFTCO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+
+Process _3310ProtectAllAttrs()
+  DataUtils::setValue(DFHBMPRF, ACCTSIDA)
+  DataUtils::setValue(DFHBMPRF, ACSTTUSA)
+  DataUtils::setValue(DFHBMPRF, ACRDLIMA)
+  DataUtils::setValue(DFHBMPRF, ACSHLIMA)
+  DataUtils::setValue(DFHBMPRF, ACURBALA)
+  DataUtils::setValue(DFHBMPRF, ACRCYCRA)
+  DataUtils::setValue(DFHBMPRF, ACRCYDBA)
+  DataUtils::setValue(DFHBMPRF, OPNYEARA)
+  DataUtils::setValue(DFHBMPRF, OPNMONA)
+  DataUtils::setValue(DFHBMPRF, OPNDAYA)
+  DataUtils::setValue(DFHBMPRF, EXPYEARA)
+  DataUtils::setValue(DFHBMPRF, EXPMONA)
+  DataUtils::setValue(DFHBMPRF, EXPDAYA)
+  DataUtils::setValue(DFHBMPRF, RISYEARA)
+  DataUtils::setValue(DFHBMPRF, RISMONA)
+  DataUtils::setValue(DFHBMPRF, RISDAYA)
+  DataUtils::setValue(DFHBMPRF, AADDGRPA)
+  DataUtils::setValue(DFHBMPRF, ACSTNUMA)
+  DataUtils::setValue(DFHBMPRF, ACTSSN1A)
+  DataUtils::setValue(DFHBMPRF, ACTSSN2A)
+  DataUtils::setValue(DFHBMPRF, ACTSSN3A)
+  DataUtils::setValue(DFHBMPRF, ACSTFCOA)
+  DataUtils::setValue(DFHBMPRF, DOBYEARA)
+  DataUtils::setValue(DFHBMPRF, DOBMONA)
+  DataUtils::setValue(DFHBMPRF, DOBDAYA)
+  DataUtils::setValue(DFHBMPRF, ACSFNAMA)
+  DataUtils::setValue(DFHBMPRF, ACSMNAMA)
+  DataUtils::setValue(DFHBMPRF, ACSLNAMA)
+  DataUtils::setValue(DFHBMPRF, ACSADL1A)
+  DataUtils::setValue(DFHBMPRF, ACSADL2A)
+  DataUtils::setValue(DFHBMPRF, ACSCITYA)
+  DataUtils::setValue(DFHBMPRF, ACSSTTEA)
+  DataUtils::setValue(DFHBMPRF, ACSZIPCA)
+  DataUtils::setValue(DFHBMPRF, ACSCTRYA)
+  DataUtils::setValue(DFHBMPRF, ACSPH1AA)
+  DataUtils::setValue(DFHBMPRF, ACSPH1BA)
+  DataUtils::setValue(DFHBMPRF, ACSPH1CA)
+  DataUtils::setValue(DFHBMPRF, ACSPH2AA)
+  DataUtils::setValue(DFHBMPRF, ACSPH2BA)
+  DataUtils::setValue(DFHBMPRF, ACSPH2CA)
+  DataUtils::setValue(DFHBMPRF, ACSGOVTA)
+  DataUtils::setValue(DFHBMPRF, ACSEFTCA)
+  DataUtils::setValue(DFHBMPRF, ACSPFLGA)
+  DataUtils::setValue(DFHBMPRF, INFOMSGA)
+  comment("Account Limits", false)
+  comment("Account dates", false)
+  comment("Customer data", false)
+  comment("Date of Birth", false)
+  comment("Address", false)
+
+Process _3320UnprotectFewAttrs()
+  DataUtils::setValue(DFHBMFSE, ACSTTUSA)
+  DataUtils::setValue(DFHBMFSE, ACRDLIMA)
+  DataUtils::setValue(DFHBMFSE, ACSHLIMA)
+  DataUtils::setValue(DFHBMFSE, ACURBALA)
+  DataUtils::setValue(DFHBMFSE, ACRCYCRA)
+  DataUtils::setValue(DFHBMFSE, ACRCYDBA)
+  DataUtils::setValue(DFHBMFSE, OPNYEARA)
+  DataUtils::setValue(DFHBMFSE, OPNMONA)
+  DataUtils::setValue(DFHBMFSE, OPNDAYA)
+  DataUtils::setValue(DFHBMFSE, EXPYEARA)
+  DataUtils::setValue(DFHBMFSE, EXPMONA)
+  DataUtils::setValue(DFHBMFSE, EXPDAYA)
+  DataUtils::setValue(DFHBMFSE, RISYEARA)
+  DataUtils::setValue(DFHBMFSE, RISMONA)
+  DataUtils::setValue(DFHBMFSE, RISDAYA)
+  DataUtils::setValue(DFHBMFSE, DOBYEARA)
+  DataUtils::setValue(DFHBMFSE, DOBMONA)
+  DataUtils::setValue(DFHBMFSE, DOBDAYA)
+  DataUtils::setValue(DFHBMFSE, AADDGRPA)
+  comment("Account Limits", false)
+  comment("Account dates", false)
+  comment("Open Date", false)
+  comment("Expiry date", false)
+  comment("Reissue date", false)
+  comment("Date of Birth", false)
+  comment("Customer data", false)
+  DataUtils::setValue(DFHBMPRF, ACSTNUMA)
+  DataUtils::setValue(DFHBMFSE, ACTSSN1A)
+  DataUtils::setValue(DFHBMFSE, ACTSSN2A)
+  DataUtils::setValue(DFHBMFSE, ACTSSN3A)
+  DataUtils::setValue(DFHBMFSE, ACSTFCOA)
+  DataUtils::setValue(DFHBMFSE, ACSFNAMA)
+  DataUtils::setValue(DFHBMFSE, ACSMNAMA)
+  DataUtils::setValue(DFHBMFSE, ACSLNAMA)
+  DataUtils::setValue(DFHBMFSE, ACSADL1A)
+  DataUtils::setValue(DFHBMFSE, ACSADL2A)
+  DataUtils::setValue(DFHBMFSE, ACSCITYA)
+  DataUtils::setValue(DFHBMFSE, ACSSTTEA)
+  DataUtils::setValue(DFHBMFSE, ACSZIPCA)
+  comment("Address", false)
+  comment("Since most of the edits are USA specific protected country", false)
+  DataUtils::setValue(DFHBMPRF, ACSCTRYA)
+  DataUtils::setValue(DFHBMFSE, ACSPH1AA)
+  DataUtils::setValue(DFHBMFSE, ACSPH1BA)
+  DataUtils::setValue(DFHBMFSE, ACSPH1CA)
+  DataUtils::setValue(DFHBMFSE, ACSPH2AA)
+  DataUtils::setValue(DFHBMFSE, ACSPH2BA)
+  DataUtils::setValue(DFHBMFSE, ACSPH2CA)
+  DataUtils::setValue(DFHBMFSE, ACSGOVTA)
+  DataUtils::setValue(DFHBMFSE, ACSEFTCA)
+  DataUtils::setValue(DFHBMFSE, ACSPFLGA)
+  DataUtils::setValue(DFHBMPRF, INFOMSGA)
+
+Process _3390SetupInfomsgAttrs()
+  if (WS-NO-INFO-MESSAGE) {
+    DataUtils::setValue(DFHBMDAR, INFOMSGA)
+  } else {
+    DataUtils::setValue(DFHBMASB, INFOMSGA)
+  }
+  if ((ACUP-CHANGES-MADE && !(ACUP-CHANGES-OKAYED-AND-DONE))) {
+    DataUtils::setValue(DFHBMASB, FKEY12A)
+  }
+  if (PROMPT-FOR-CONFIRMATION) {
+    DataUtils::setValue(DFHBMASB, FKEY05A)
+    DataUtils::setValue(DFHBMASB, FKEY12A)
+  }
+
+Process _3400SendScreen()
+  CCARD-NEXT-MAPSET = LIT-THISMAPSET
+  DataUtils::setValue(LIT-THISMAP, CCARD-NEXT-MAP)
+  @SendMapBuilder.newInstance().withMap(CCARD-NEXT-MAP).withMapset(CCARD-NEXT-MAPSET).withData(CACTUPAO).withCursor().withErase().withFreeKB().execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+
+Process _9000ReadAcct()
+  DataUtils::initialize(ACUP-OLD-DETAILS)
+  WS-NO-INFO-MESSAGE = true
+  ACUP-OLD-ACCT-ID = CC-ACCT-ID
+  WS-CARD-RID-ACCT-ID = CC-ACCT-ID
+  callProcess _9200GetcardxrefByacct()
+  if (FLG-ACCTFILTER-NOT-OK) {
+    return
+  }
+  callProcess _9300GetacctdataByacct()
+  if (DID-NOT-FIND-ACCT-IN-ACCTDAT) {
+    return
+  }
+  WS-CARD-RID-CUST-ID = CDEMO-CUST-ID
+  callProcess _9400GetcustdataBycust()
+  if (DID-NOT-FIND-CUST-IN-CUSTDAT) {
+    return
+  }
+  callProcess _9500StoreFetchedData()
+
+Process _9200GetcardxrefByacct()
+  comment("    Read the Card file. Access via alternate index ACCTID", false)
+  @JicsFileBuilder.newInstance(LIT-CARDXREFNAME-ACCT-PATH).read().into(CARD-XREF-RECORD).length(DataUtils::sizeOf(CARD-XREF-RECORD)).recordIndentificationField(WS-CARD-RID-ACCT-ID-X).keyLength(DataUtils::sizeOf(WS-CARD-RID-ACCT-ID-X), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    CDEMO-CUST-ID = XREF-CUST-ID
+    CDEMO-CARD-NUM = XREF-CARD-NUM
+  } else if ((WS-RESP-CD == Jics::responseCode("NOTFND"))) {
+    INPUT-ERROR = true
+    FLG-ACCTFILTER-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      ERROR-RESP = WS-RESP-CD
+      ERROR-RESP2 = WS-REAS-CD
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize("Account:").addDelimitedBySize(WS-CARD-RID-ACCT-ID-X).addDelimitedBySize(" not found in").addDelimitedBySize(" Cross ref file.  Resp:").addDelimitedBySize(ERROR-RESP).addDelimitedBySize(" Reas:").addDelimitedBySize(ERROR-RESP2).end()
+    }
+  } else {
+    INPUT-ERROR = true
+    FLG-ACCTFILTER-NOT-OK = true
+    ERROR-OPNAME = "READ"
+    ERROR-FILE = LIT-CARDXREFNAME-ACCT-PATH
+    ERROR-RESP = WS-RESP-CD
+    ERROR-RESP2 = WS-REAS-CD
+    WS-RETURN-MSG = WS-FILE-ERROR-MESSAGE
+    comment("                                              WS-LONG-MSG", false)
+    comment("          PERFORM SEND-LONG-TEXT", false)
+  }
+
+Process _9300GetacctdataByacct()
+  @JicsFileBuilder.newInstance(LIT-ACCTFILENAME).read().into(ACCOUNT-RECORD).length(DataUtils::sizeOf(ACCOUNT-RECORD)).recordIndentificationField(WS-CARD-RID-ACCT-ID-X).keyLength(DataUtils::sizeOf(WS-CARD-RID-ACCT-ID-X), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    FOUND-ACCT-IN-MASTER = true
+  } else if ((WS-RESP-CD == Jics::responseCode("NOTFND"))) {
+    INPUT-ERROR = true
+    FLG-ACCTFILTER-NOT-OK = true
+    comment("           SET DID-NOT-FIND-ACCT-IN-ACCTDAT TO TRUE", false)
+    if (WS-RETURN-MSG-OFF) {
+      ERROR-RESP = WS-RESP-CD
+      ERROR-RESP2 = WS-REAS-CD
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize("Account:").addDelimitedBySize(WS-CARD-RID-ACCT-ID-X).addDelimitedBySize(" not found in").addDelimitedBySize(" Acct Master file.Resp:").addDelimitedBySize(ERROR-RESP).addDelimitedBySize(" Reas:").addDelimitedBySize(ERROR-RESP2).end()
+    }
+  } else {
+    INPUT-ERROR = true
+    FLG-ACCTFILTER-NOT-OK = true
+    ERROR-OPNAME = "READ"
+    ERROR-FILE = LIT-ACCTFILENAME
+    ERROR-RESP = WS-RESP-CD
+    ERROR-RESP2 = WS-REAS-CD
+    WS-RETURN-MSG = WS-FILE-ERROR-MESSAGE
+    comment("                                              WS-LONG-MSG", false)
+    comment("           PERFORM SEND-LONG-TEXT", false)
+  }
+
+Process _9400GetcustdataBycust()
+  @JicsFileBuilder.newInstance(LIT-CUSTFILENAME).read().into(CUSTOMER-RECORD).length(DataUtils::sizeOf(CUSTOMER-RECORD)).recordIndentificationField(WS-CARD-RID-CUST-ID-X).keyLength(DataUtils::sizeOf(WS-CARD-RID-CUST-ID-X), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    FOUND-CUST-IN-MASTER = true
+  } else if ((WS-RESP-CD == Jics::responseCode("NOTFND"))) {
+    INPUT-ERROR = true
+    FLG-CUSTFILTER-NOT-OK = true
+    comment("           SET DID-NOT-FIND-CUST-IN-CUSTDAT TO TRUE", false)
+    ERROR-RESP = WS-RESP-CD
+    ERROR-RESP2 = WS-REAS-CD
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize("CustId:").addDelimitedBySize(WS-CARD-RID-CUST-ID-X).addDelimitedBySize(" not found").addDelimitedBySize(" in customer master.Resp: ").addDelimitedBySize(ERROR-RESP).addDelimitedBySize(" REAS:").addDelimitedBySize(ERROR-RESP2).end()
+    }
+  } else {
+    INPUT-ERROR = true
+    FLG-CUSTFILTER-NOT-OK = true
+    ERROR-OPNAME = "READ"
+    ERROR-FILE = LIT-CUSTFILENAME
+    ERROR-RESP = WS-RESP-CD
+    ERROR-RESP2 = WS-REAS-CD
+    WS-RETURN-MSG = WS-FILE-ERROR-MESSAGE
+    comment("                                              WS-LONG-MSG", false)
+    comment("           PERFORM SEND-LONG-TEXT", false)
+  }
+
+Process _9500StoreFetchedData()
+  comment("    Store Context in Commarea", false)
+  CDEMO-ACCT-ID = ACCT-ID
+  CDEMO-CUST-ID = CUST-ID
+  DataUtils::setValue(CUST-FIRST-NAME, CDEMO-CUST-FNAME)
+  DataUtils::setValue(CUST-MIDDLE-NAME, CDEMO-CUST-MNAME)
+  DataUtils::setValue(CUST-LAST-NAME, CDEMO-CUST-LNAME)
+  DataUtils::setValue(ACCT-ACTIVE-STATUS, CDEMO-ACCT-STATUS)
+  CDEMO-CARD-NUM = XREF-CARD-NUM
+  DataUtils::initialize(ACUP-OLD-DETAILS)
+  comment("****************************************************************", false)
+  comment("    Account Master data", false)
+  comment("****************************************************************", false)
+  ACUP-OLD-ACCT-ID = ACCT-ID
+  comment(" Active Status", false)
+  DataUtils::setValue(ACCT-ACTIVE-STATUS, ACUP-OLD-ACTIVE-STATUS)
+  comment(" Current Balance", false)
+  ACUP-OLD-CURR-BAL-N = ACCT-CURR-BAL
+  comment(" Credit Limit", false)
+  ACUP-OLD-CREDIT-LIMIT-N = ACCT-CREDIT-LIMIT
+  comment(" Cash Limit", false)
+  ACUP-OLD-CASH-CREDIT-LIMIT-N = ACCT-CASH-CREDIT-LIMIT
+  comment(" Current Cycle Credit", false)
+  ACUP-OLD-CURR-CYC-CREDIT-N = ACCT-CURR-CYC-CREDIT
+  comment(" Current Cycle Debit", false)
+  ACUP-OLD-CURR-CYC-DEBIT-N = ACCT-CURR-CYC-DEBIT
+  comment(" Open date", false)
+  comment("    MOVE ACCT-OPEN-DATE           TO ACUP-OLD-OPEN-DATE", false)
+  ACUP-OLD-OPEN-YEAR = ACCOUNT-RECORD.ACCT-OPEN-DATE[0:4]
+  ACUP-OLD-OPEN-MON = ACCOUNT-RECORD.ACCT-OPEN-DATE[5:2]
+  ACUP-OLD-OPEN-DAY = ACCOUNT-RECORD.ACCT-OPEN-DATE[8:2]
+  comment(" Expiry date", false)
+  comment("    MOVE ACCT-EXPIRAION-DATE      TO ACUP-OLD-EXPIRAION-DATE", false)
+  ACUP-OLD-EXP-YEAR = ACCOUNT-RECORD.ACCT-EXPIRAION-DATE[0:4]
+  ACUP-OLD-EXP-MON = ACCOUNT-RECORD.ACCT-EXPIRAION-DATE[5:2]
+  ACUP-OLD-EXP-DAY = ACCOUNT-RECORD.ACCT-EXPIRAION-DATE[8:2]
+  comment(" Reissue date", false)
+  comment("    MOVE ACCT-REISSUE-DATE        TO ACUP-OLD-REISSUE-DATE", false)
+  ACUP-OLD-REISSUE-YEAR = ACCOUNT-RECORD.ACCT-REISSUE-DATE[0:4]
+  ACUP-OLD-REISSUE-MON = ACCOUNT-RECORD.ACCT-REISSUE-DATE[5:2]
+  ACUP-OLD-REISSUE-DAY = ACCOUNT-RECORD.ACCT-REISSUE-DATE[8:2]
+  comment(" Account Group", false)
+  DataUtils::setValue(ACCT-GROUP-ID, ACUP-OLD-GROUP-ID)
+  comment("****************************************************************", false)
+  comment("    Customer Master data", false)
+  comment("****************************************************************", false)
+  comment("Customer Id (actually not editable)", false)
+  ACUP-OLD-CUST-ID = CUST-ID
+  comment("Social Security Number", false)
+  ACUP-OLD-CUST-SSN = CUST-SSN
+  comment("Date of birth", false)
+  comment("    MOVE CUST-DOB-YYYY-MM-DD      TO ACUP-OLD-CUST-DOB-YYYY-MM-DD", false)
+  ACUP-OLD-CUST-DOB-YEAR = CUSTOMER-RECORD.CUST-DOB-YYYY-MM-DD[0:4]
+  ACUP-OLD-CUST-DOB-MON = CUSTOMER-RECORD.CUST-DOB-YYYY-MM-DD[5:2]
+  ACUP-OLD-CUST-DOB-DAY = CUSTOMER-RECORD.CUST-DOB-YYYY-MM-DD[8:2]
+  comment("FICO", false)
+  ACUP-OLD-CUST-FICO-SCORE = CUST-FICO-CREDIT-SCORE
+  comment("First Name", false)
+  DataUtils::setValue(CUST-FIRST-NAME, ACUP-OLD-CUST-FIRST-NAME)
+  comment("Middle Name", false)
+  DataUtils::setValue(CUST-MIDDLE-NAME, ACUP-OLD-CUST-MIDDLE-NAME)
+  comment("Last Name", false)
+  DataUtils::setValue(CUST-LAST-NAME, ACUP-OLD-CUST-LAST-NAME)
+  comment("Address", false)
+  DataUtils::setValue(CUST-ADDR-LINE-1, ACUP-OLD-CUST-ADDR-LINE-1)
+  DataUtils::setValue(CUST-ADDR-LINE-2, ACUP-OLD-CUST-ADDR-LINE-2)
+  DataUtils::setValue(CUST-ADDR-LINE-3, ACUP-OLD-CUST-ADDR-LINE-3)
+  DataUtils::setValue(CUST-ADDR-STATE-CD, ACUP-OLD-CUST-ADDR-STATE-CD)
+  DataUtils::setValue(CUST-ADDR-COUNTRY-CD, ACUP-OLD-CUST-ADDR-COUNTRY-CD)
+  DataUtils::setValue(CUST-ADDR-ZIP, ACUP-OLD-CUST-ADDR-ZIP)
+  DataUtils::setValue(CUST-PHONE-NUM-1, ACUP-OLD-CUST-PHONE-NUM-1)
+  DataUtils::setValue(CUST-PHONE-NUM-2, ACUP-OLD-CUST-PHONE-NUM-2)
+  comment("Government Id", false)
+  DataUtils::setValue(CUST-GOVT-ISSUED-ID, ACUP-OLD-CUST-GOVT-ISSUED-ID)
+  comment("EFT Code", false)
+  DataUtils::setValue(CUST-EFT-ACCOUNT-ID, ACUP-OLD-CUST-EFT-ACCOUNT-ID)
+  comment("Primary Holder Indicator", false)
+  DataUtils::setValue(CUST-PRI-CARD-HOLDER-IND, ACUP-OLD-CUST-PRI-HOLDER-IND)
+
+StateProcess _9600WriteProcessing on entering _9600_WRITE_PROCESSING
+  comment("    Read the account file for update", false)
+  WS-CARD-RID-ACCT-ID = CC-ACCT-ID
+  @JicsFileBuilder.newInstance(LIT-ACCTFILENAME).read().setIsolationLevel("UPDATE").updateNoToken().into(ACCOUNT-RECORD).length(DataUtils::sizeOf(ACCOUNT-RECORD)).recordIndentificationField(WS-CARD-RID-ACCT-ID-X).keyLength(DataUtils::sizeOf(WS-CARD-RID-ACCT-ID-X), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  comment("****************************************************************", false)
+  comment("    Could we lock the account record ?", false)
+  comment("****************************************************************", false)
+  if ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    if (WS-RETURN-MSG-OFF) {
+      COULD-NOT-LOCK-ACCT-FOR-UPDATE = true
+    }
+    sendEvent _9600_WRITE_PROCESSING_EXIT
+  }
+  comment("    Read the customer file for update", false)
+  WS-CARD-RID-CUST-ID = CDEMO-CUST-ID
+  @JicsFileBuilder.newInstance(LIT-CUSTFILENAME).read().setIsolationLevel("UPDATE").updateNoToken().into(CUSTOMER-RECORD).length(DataUtils::sizeOf(CUSTOMER-RECORD)).recordIndentificationField(WS-CARD-RID-CUST-ID-X).keyLength(DataUtils::sizeOf(WS-CARD-RID-CUST-ID-X), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  comment("****************************************************************", false)
+  comment("    Could we lock the customer record ?", false)
+  comment("****************************************************************", false)
+  if ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    if (WS-RETURN-MSG-OFF) {
+      COULD-NOT-LOCK-CUST-FOR-UPDATE = true
+    }
+    sendEvent _9600_WRITE_PROCESSING_EXIT
+  }
+  comment("****************************************************************", false)
+  comment("    Did someone change the record while we were out ?", false)
+  comment("****************************************************************", false)
+  addContinuationEvent _9600_WRITE_PROCESSING_POST__9700CHECKCHANGEINREC_THRU__9700CHECKCHANGEINRECEXIT for "END_OF__9700_CHECK_CHANGE_IN_REC_EXIT"
+  sendEvent _9700_CHECK_CHANGE_IN_REC
+
+StateProcess _9600WriteProcessingPost9700checkchangeinrecThru9700checkchangeinrecexit on entering _9600_WRITE_PROCESSING_POST__9700CHECKCHANGEINREC_THRU__9700CHECKCHANGEINRECEXIT
+  if (DATA-WAS-CHANGED-BEFORE-UPDATE) {
+    sendEvent _9600_WRITE_PROCESSING_EXIT
+  }
+  comment("****************************************************************", false)
+  comment(" Prepare the update", false)
+  comment("****************************************************************", false)
+  DataUtils::initialize(ACCT-UPDATE-RECORD)
+  comment("****************************************************************", false)
+  comment("    Account Master data", false)
+  comment("****************************************************************", false)
+  ACCT-UPDATE-ID = ACUP-NEW-ACCT-ID
+  comment(" Active Status", false)
+  DataUtils::setValue(ACUP-NEW-ACTIVE-STATUS, ACCT-UPDATE-ACTIVE-STATUS)
+  comment(" Current Balance", false)
+  ACCT-UPDATE-CURR-BAL = ACUP-NEW-CURR-BAL-N
+  comment(" Credit Limit", false)
+  ACCT-UPDATE-CREDIT-LIMIT = ACUP-NEW-CREDIT-LIMIT-N
+  comment(" Cash Limit", false)
+  ACCT-UPDATE-CASH-CREDIT-LIMIT = ACUP-NEW-CASH-CREDIT-LIMIT-N
+  comment(" Current Cycle Credit", false)
+  ACCT-UPDATE-CURR-CYC-CREDIT = ACUP-NEW-CURR-CYC-CREDIT-N
+  comment(" Current Cycle Debit", false)
+  ACCT-UPDATE-CURR-CYC-DEBIT = ACUP-NEW-CURR-CYC-DEBIT-N
+  comment(" Open date", false)
+  @StringConcatenationBuilder.newInstance(ACCT-UPDATE-OPEN-DATE).addDelimitedBySize(ACUP-NEW-OPEN-YEAR).addDelimitedBySize("-").addDelimitedBySize(ACUP-NEW-OPEN-MON).addDelimitedBySize("-").addDelimitedBySize(ACUP-NEW-OPEN-DAY).end()
+  comment(" Expiry date", false)
+  @StringConcatenationBuilder.newInstance(ACCT-UPDATE-EXPIRAION-DATE).addDelimitedBySize(ACUP-NEW-EXP-YEAR).addDelimitedBySize("-").addDelimitedBySize(ACUP-NEW-EXP-MON).addDelimitedBySize("-").addDelimitedBySize(ACUP-NEW-EXP-DAY).end()
+  comment(" Reissue date", false)
+  DataUtils::setValue(ACCT-REISSUE-DATE, ACCT-UPDATE-REISSUE-DATE)
+  @StringConcatenationBuilder.newInstance(ACCT-UPDATE-REISSUE-DATE).addDelimitedBySize(ACUP-NEW-REISSUE-YEAR).addDelimitedBySize("-").addDelimitedBySize(ACUP-NEW-REISSUE-MON).addDelimitedBySize("-").addDelimitedBySize(ACUP-NEW-REISSUE-DAY).end()
+  comment(" Account Group", false)
+  DataUtils::setValue(ACUP-NEW-GROUP-ID, ACCT-UPDATE-GROUP-ID)
+  comment("****************************************************************", false)
+  comment("    Customer data", false)
+  comment("****************************************************************", false)
+  DataUtils::initialize(CUST-UPDATE-RECORD)
+  CUST-UPDATE-ID = ACUP-NEW-CUST-ID
+  DataUtils::setValue(ACUP-NEW-CUST-FIRST-NAME, CUST-UPDATE-FIRST-NAME)
+  DataUtils::setValue(ACUP-NEW-CUST-MIDDLE-NAME, CUST-UPDATE-MIDDLE-NAME)
+  DataUtils::setValue(ACUP-NEW-CUST-LAST-NAME, CUST-UPDATE-LAST-NAME)
+  DataUtils::setValue(ACUP-NEW-CUST-ADDR-LINE-1, CUST-UPDATE-ADDR-LINE-1)
+  DataUtils::setValue(ACUP-NEW-CUST-ADDR-LINE-2, CUST-UPDATE-ADDR-LINE-2)
+  DataUtils::setValue(ACUP-NEW-CUST-ADDR-LINE-3, CUST-UPDATE-ADDR-LINE-3)
+  DataUtils::setValue(ACUP-NEW-CUST-ADDR-STATE-CD, CUST-UPDATE-ADDR-STATE-CD)
+  DataUtils::setValue(ACUP-NEW-CUST-ADDR-COUNTRY-CD, CUST-UPDATE-ADDR-COUNTRY-CD)
+  DataUtils::setValue(ACUP-NEW-CUST-ADDR-ZIP, CUST-UPDATE-ADDR-ZIP)
+  @StringConcatenationBuilder.newInstance(CUST-UPDATE-PHONE-NUM-1).addDelimitedBySize("(").addDelimitedBySize(ACUP-NEW-CUST-PHONE-NUM-1A).addDelimitedBySize(")").addDelimitedBySize(ACUP-NEW-CUST-PHONE-NUM-1B).addDelimitedBySize("-").addDelimitedBySize(ACUP-NEW-CUST-PHONE-NUM-1C).end()
+  @StringConcatenationBuilder.newInstance(CUST-UPDATE-PHONE-NUM-2).addDelimitedBySize("(").addDelimitedBySize(ACUP-NEW-CUST-PHONE-NUM-2A).addDelimitedBySize(")").addDelimitedBySize(ACUP-NEW-CUST-PHONE-NUM-2B).addDelimitedBySize("-").addDelimitedBySize(ACUP-NEW-CUST-PHONE-NUM-2C).end()
+  CUST-UPDATE-SSN = ACUP-NEW-CUST-SSN
+  DataUtils::setValue(ACUP-NEW-CUST-GOVT-ISSUED-ID, CUST-UPDATE-GOVT-ISSUED-ID)
+  @StringConcatenationBuilder.newInstance(CUST-UPDATE-DOB-YYYY-MM-DD).addDelimitedBySize(ACUP-NEW-CUST-DOB-YEAR).addDelimitedBySize("-").addDelimitedBySize(ACUP-NEW-CUST-DOB-MON).addDelimitedBySize("-").addDelimitedBySize(ACUP-NEW-CUST-DOB-DAY).end()
+  DataUtils::setValue(ACUP-NEW-CUST-EFT-ACCOUNT-ID, CUST-UPDATE-EFT-ACCOUNT-ID)
+  DataUtils::setValue(ACUP-NEW-CUST-PRI-HOLDER-IND, CUST-UPDATE-PRI-CARD-IND)
+  CUST-UPDATE-FICO-CREDIT-SCORE = ACUP-NEW-CUST-FICO-SCORE
+  comment("****************************************************************", false)
+  comment(" Update account *", false)
+  comment("****************************************************************", false)
+  @JicsFileBuilder.newInstance(LIT-ACCTFILENAME).rewrite().from(ACCT-UPDATE-RECORD).length(DataUtils::sizeOf(ACCT-UPDATE-RECORD)).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  comment("****************************************************************", false)
+  comment(" Did account update succeed ?  *", false)
+  comment("****************************************************************", false)
+  if ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    comment("Do nothing", false)
+  } else {
+    LOCKED-BUT-UPDATE-FAILED = true
+    sendEvent _9600_WRITE_PROCESSING_EXIT
+  }
+  comment("****************************************************************", false)
+  comment(" Update customer *", false)
+  comment("****************************************************************", false)
+  @JicsFileBuilder.newInstance(LIT-CUSTFILENAME).rewrite().from(CUST-UPDATE-RECORD).length(DataUtils::sizeOf(CUST-UPDATE-RECORD)).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  comment("****************************************************************", false)
+  comment(" Did customer update succeed ? *", false)
+  comment("****************************************************************", false)
+  if ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    comment("Do nothing", false)
+  } else {
+    LOCKED-BUT-UPDATE-FAILED = true
+    @JicsSyncpointBuilder.newInstance().rollback().execute().handleException()
+    sendEvent _9600_WRITE_PROCESSING_EXIT
+  }
+  sendEvent _9600_WRITE_PROCESSING_EXIT
+
+StateProcess _9600WriteProcessingExit on entering _9600_WRITE_PROCESSING_EXIT
+  sendContinuationEventIfActive "END_OF__9600_WRITE_PROCESSING_EXIT"
+
+StateProcess _9700CheckChangeInRec on entering _9700_CHECK_CHANGE_IN_REC
+  comment("****************************************************************", false)
+  comment("    Account Master data", false)
+  comment("****************************************************************", false)
+  if (((((((((((((((((ACCT-ACTIVE-STATUS == ACUP-OLD-ACTIVE-STATUS) && (ACCT-CURR-BAL == ACUP-OLD-CURR-BAL-N)) && (ACCT-CREDIT-LIMIT == ACUP-OLD-CREDIT-LIMIT-N)) && (ACCT-CASH-CREDIT-LIMIT == ACUP-OLD-CASH-CREDIT-LIMIT-N)) && (ACCT-CURR-CYC-CREDIT == ACUP-OLD-CURR-CYC-CREDIT-N)) && (ACCT-CURR-CYC-DEBIT == ACUP-OLD-CURR-CYC-DEBIT-N)) && (ACCOUNT-RECORD.ACCT-OPEN-DATE[0:4] == ACUP-OLD-OPEN-YEAR)) && (ACCOUNT-RECORD.ACCT-OPEN-DATE[5:2] == ACUP-OLD-OPEN-MON)) && (ACCOUNT-RECORD.ACCT-OPEN-DATE[8:2] == ACUP-OLD-OPEN-DAY)) && (ACCOUNT-RECORD.ACCT-EXPIRAION-DATE[0:4] == ACUP-OLD-EXP-YEAR)) && (ACCOUNT-RECORD.ACCT-EXPIRAION-DATE[5:2] == ACUP-OLD-EXP-MON)) && (ACCOUNT-RECORD.ACCT-EXPIRAION-DATE[8:2] == ACUP-OLD-EXP-DAY)) && (ACCOUNT-RECORD.ACCT-REISSUE-DATE[0:4] == ACUP-OLD-REISSUE-YEAR)) && (ACCOUNT-RECORD.ACCT-REISSUE-DATE[5:2] == ACUP-OLD-REISSUE-MON)) && (ACCOUNT-RECORD.ACCT-REISSUE-DATE[8:2] == ACUP-OLD-REISSUE-DAY)) && (StringUtils::lowerCase(ACCT-GROUP-ID) == StringUtils::lowerCase(ACUP-OLD-GROUP-ID)))) {
+    comment(" Current Balance", false)
+    comment(" Credit Limit", false)
+    comment(" Cash Limit", false)
+    comment(" Current Cycle Credit", false)
+    comment(" Current Cycle Debit", false)
+    comment(" Open date", false)
+    comment(" Expiry date", false)
+    comment(" Reissue date", false)
+    comment(" Account Group", false)
+    comment("Do nothing", false)
+  } else {
+    DATA-WAS-CHANGED-BEFORE-UPDATE = true
+    sendEvent _9600_WRITE_PROCESSING_EXIT
+  }
+  comment("****************************************************************", false)
+  comment("    Customer  data - Split into 2 IFs for easier reading", false)
+  comment("    And maybe put logic to update only 1 file if only date", false)
+  comment("    pertaining to one of them is updated", false)
+  comment("****************************************************************", false)
+  if ((((((((((((((((((((StringUtils::upperCase(CUST-FIRST-NAME) == StringUtils::upperCase(ACUP-OLD-CUST-FIRST-NAME)) && (StringUtils::upperCase(CUST-MIDDLE-NAME) == StringUtils::upperCase(ACUP-OLD-CUST-MIDDLE-NAME))) && (StringUtils::upperCase(CUST-LAST-NAME) == StringUtils::upperCase(ACUP-OLD-CUST-LAST-NAME))) && (StringUtils::upperCase(CUST-ADDR-LINE-1) == StringUtils::upperCase(ACUP-OLD-CUST-ADDR-LINE-1))) && (StringUtils::upperCase(CUST-ADDR-LINE-2) == StringUtils::upperCase(ACUP-OLD-CUST-ADDR-LINE-2))) && (StringUtils::upperCase(CUST-ADDR-LINE-3) == StringUtils::upperCase(ACUP-OLD-CUST-ADDR-LINE-3))) && (StringUtils::upperCase(CUST-ADDR-STATE-CD) == StringUtils::upperCase(ACUP-OLD-CUST-ADDR-STATE-CD))) && (StringUtils::upperCase(CUST-ADDR-COUNTRY-CD) == StringUtils::upperCase(ACUP-OLD-CUST-ADDR-COUNTRY-CD))) && (CUST-ADDR-ZIP == ACUP-OLD-CUST-ADDR-ZIP)) && (CUST-PHONE-NUM-1 == ACUP-OLD-CUST-PHONE-NUM-1)) && (CUST-PHONE-NUM-2 == ACUP-OLD-CUST-PHONE-NUM-2)) && (CUST-SSN == ACUP-OLD-CUST-SSN)) && (StringUtils::upperCase(CUST-GOVT-ISSUED-ID) == StringUtils::upperCase(ACUP-OLD-CUST-GOVT-ISSUED-ID))) && (CUSTOMER-RECORD.CUST-DOB-YYYY-MM-DD[0:4] == WS-THIS-PROGCOMMAREA.ACUP-OLD-DETAILS.ACUP-OLD-CUST-DATA.ACUP-OLD-CUST-DOB-YYYY-MM-DD[0:4])) && (CUSTOMER-RECORD.CUST-DOB-YYYY-MM-DD[5:2] == WS-THIS-PROGCOMMAREA.ACUP-OLD-DETAILS.ACUP-OLD-CUST-DATA.ACUP-OLD-CUST-DOB-YYYY-MM-DD[4:2])) && (CUSTOMER-RECORD.CUST-DOB-YYYY-MM-DD[8:2] == WS-THIS-PROGCOMMAREA.ACUP-OLD-DETAILS.ACUP-OLD-CUST-DATA.ACUP-OLD-CUST-DOB-YYYY-MM-DD[6:2])) && (CUST-EFT-ACCOUNT-ID == ACUP-OLD-CUST-EFT-ACCOUNT-ID)) && (CUST-PRI-CARD-HOLDER-IND == ACUP-OLD-CUST-PRI-HOLDER-IND)) && (CUST-FICO-CREDIT-SCORE == ACUP-OLD-CUST-FICO-SCORE))) {
+    comment("Do nothing", false)
+  } else {
+    DATA-WAS-CHANGED-BEFORE-UPDATE = true
+    sendEvent _9600_WRITE_PROCESSING_EXIT
+  }
+  sendEvent _9700_CHECK_CHANGE_IN_REC_EXIT
+
+StateProcess _9700CheckChangeInRecExit on entering _9700_CHECK_CHANGE_IN_REC_EXIT
+  sendContinuationEventIfActive "END_OF__9700_CHECK_CHANGE_IN_REC_EXIT"
+
+Process yyyyStorePfkey()
+  comment("****************************************************************", true)
+  comment("Common code to store PFKey", true)
+  comment("****************************************************************", true)
+  comment("****************************************************************", true)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", true)
+  comment(" All Rights Reserved.", true)
+  comment("", true)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", true)
+  comment(" You may not use this file except in compliance with the License.", true)
+  comment(" You may obtain a copy of the License at", true)
+  comment("", true)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", true)
+  comment("", true)
+  comment(" Unless required by applicable law or agreed to in writing,", true)
+  comment(" software distributed under the License is distributed on an", true)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", true)
+  comment(" either express or implied. See the License for the specific", true)
+  comment(" language governing permissions and limitations under the License", true)
+  comment("****************************************************************", true)
+  comment("****************************************************************", false)
+  comment(" Map AID to PFKey in COMMON Area", false)
+  comment("****************************************************************", false)
+  multif ((EIBAID == DFHENTER)) {
+    CCARD-AID-ENTER = true
+  } else if ((EIBAID == DFHCLEAR)) {
+    CCARD-AID-CLEAR = true
+  } else if ((EIBAID == DFHPA1)) {
+    CCARD-AID-PA1 = true
+  } else if ((EIBAID == DFHPA2)) {
+    CCARD-AID-PA2 = true
+  } else if ((EIBAID == DFHPF1)) {
+    CCARD-AID-PFK01 = true
+  } else if ((EIBAID == DFHPF2)) {
+    CCARD-AID-PFK02 = true
+  } else if ((EIBAID == DFHPF3)) {
+    CCARD-AID-PFK03 = true
+  } else if ((EIBAID == DFHPF4)) {
+    CCARD-AID-PFK04 = true
+  } else if ((EIBAID == DFHPF5)) {
+    CCARD-AID-PFK05 = true
+  } else if ((EIBAID == DFHPF6)) {
+    CCARD-AID-PFK06 = true
+  } else if ((EIBAID == DFHPF7)) {
+    CCARD-AID-PFK07 = true
+  } else if ((EIBAID == DFHPF8)) {
+    CCARD-AID-PFK08 = true
+  } else if ((EIBAID == DFHPF9)) {
+    CCARD-AID-PFK09 = true
+  } else if ((EIBAID == DFHPF10)) {
+    CCARD-AID-PFK10 = true
+  } else if ((EIBAID == DFHPF11)) {
+    CCARD-AID-PFK11 = true
+  } else if ((EIBAID == DFHPF12)) {
+    CCARD-AID-PFK12 = true
+  } else if ((EIBAID == DFHPF13)) {
+    CCARD-AID-PFK01 = true
+  } else if ((EIBAID == DFHPF14)) {
+    CCARD-AID-PFK02 = true
+  } else if ((EIBAID == DFHPF15)) {
+    CCARD-AID-PFK03 = true
+  } else if ((EIBAID == DFHPF16)) {
+    CCARD-AID-PFK04 = true
+  } else if ((EIBAID == DFHPF17)) {
+    CCARD-AID-PFK05 = true
+  } else if ((EIBAID == DFHPF18)) {
+    CCARD-AID-PFK06 = true
+  } else if ((EIBAID == DFHPF19)) {
+    CCARD-AID-PFK07 = true
+  } else if ((EIBAID == DFHPF20)) {
+    CCARD-AID-PFK08 = true
+  } else if ((EIBAID == DFHPF21)) {
+    CCARD-AID-PFK09 = true
+  } else if ((EIBAID == DFHPF22)) {
+    CCARD-AID-PFK10 = true
+  } else if ((EIBAID == DFHPF23)) {
+    CCARD-AID-PFK11 = true
+  } else if ((EIBAID == DFHPF24)) {
+    CCARD-AID-PFK12 = true
+  }
+
+StateProcess abendRoutine on entering ABEND_ROUTINE
+  callProcess abendRoutine()
+  sendContinuationEventIfActive "END_OF_ABEND_ROUTINE"
+  callProcess editDateCcyymmdd()
+  callProcess editDateOfBirth()
+  sendEvent FINAL
+
+Process abendRoutine()
+  comment("", true)
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:59 CDT", true)
+  comment("", true)
+  if (DataUtils::isLowValue(ABEND-MSG)) {
+    ABEND-MSG = "UNEXPECTED ABEND OCCURRED."
+  }
+  DataUtils::setValue(LIT-THISPGM, ABEND-CULPRIT)
+  comment("Ignored CICS Command SEND", false)
+  @HandleAbendBuilder.newInstance().cancel().execute().handleException()
+  @AbendBuilder.newInstance().withAbendCode("9999").execute().handleException()
+
+Process editDateCcyymmdd()
+  callProcess editDateCcyymmdd1()
+  callProcess editMonthExit()
+  comment("****************************************************************", false)
+  comment("    Checking for any other combinations", false)
+  comment("****************************************************************", false)
+  if ((!(WS-31-DAY-MONTH) && WS-DAY-31)) {
+    INPUT-ERROR = true
+    FLG-DAY-NOT-OK = true
+    FLG-MONTH-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(":Cannot have 31 days in this month.").end()
+    }
+    return
+  }
+  if ((WS-FEBRUARY && WS-DAY-30)) {
+    INPUT-ERROR = true
+    FLG-DAY-NOT-OK = true
+    FLG-MONTH-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(":Cannot have 30 days in this month.").end()
+    }
+    return
+  }
+  if ((WS-FEBRUARY && WS-DAY-29)) {
+    if ((WS-EDIT-DATE-YY-N == 0)) {
+      WS-DIV-BY = 400
+    } else {
+      WS-DIV-BY = 4
+    }
+    NumberUtils::divideAndKeepRemainder(WS-EDIT-DATE-CCYY-N, WS-DIV-BY, WS-DIVIDEND, WS-REMAINDER)
+    if ((WS-REMAINDER == 0)) {
+      comment("Do nothing", false)
+    } else {
+      INPUT-ERROR = true
+      FLG-DAY-NOT-OK = true
+      FLG-MONTH-NOT-OK = true
+      FLG-YEAR-NOT-OK = true
+      if (WS-RETURN-MSG-OFF) {
+        @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(":Not a leap year.Cannot have 29 days in this month.").end()
+      }
+      return
+    }
+  }
+  if (WS-EDIT-DATE-IS-VALID) {
+    comment("Do nothing", false)
+  } else {
+    return
+  }
+  callProcess editDayMonthYearExit()
+
+Process editDateCcyymmdd1()
+  callProcess editDateCcyymmdd2()
+  FLG-MONTH-NOT-OK = true
+  if ((DataUtils::isLowValue(WS-EDIT-DATE-MM) || DataUtils::isBlank(WS-EDIT-DATE-MM))) {
+    INPUT-ERROR = true
+    FLG-MONTH-BLANK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" : Month must be supplied.").end()
+    }
+    return
+  } else {
+    comment("Do nothing", false)
+  }
+  comment("    Month not reasonable", false)
+  if (WS-VALID-MONTH) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    FLG-MONTH-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(": Month must be a number between 1 and 12.").end()
+    }
+    return
+  }
+  if ((NumberUtils::testNumval(WS-EDIT-DATE-MM) == 0)) {
+    WS-EDIT-DATE-MM-N = NumberUtils::convert(WS-EDIT-DATE-MM)
+  } else {
+    INPUT-ERROR = true
+    FLG-MONTH-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(": Month must be a number between 1 and 12.").end()
+    }
+    return
+  }
+  FLG-MONTH-ISVALID = true
+
+Process editDateCcyymmdd2()
+  callProcess editDateCcyymmdd3()
+  comment("****************************************************************", false)
+  comment("Check for valid year and century", false)
+  comment("****************************************************************", false)
+  FLG-YEAR-NOT-OK = true
+  comment("    Not supplied", false)
+  if ((DataUtils::isLowValue(WS-EDIT-DATE-CCYY) || DataUtils::isBlank(WS-EDIT-DATE-CCYY))) {
+    INPUT-ERROR = true
+    FLG-YEAR-BLANK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" : Year must be supplied.").end()
+    }
+    comment("       Intentional violation of structured programming norms", false)
+    return
+  } else {
+    comment("Do nothing", false)
+  }
+  comment("    Not numeric", false)
+  if (!(DataUtils::isNumeric(WS-EDIT-DATE-CCYY))) {
+    INPUT-ERROR = true
+    FLG-YEAR-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" must be 4 digit number.").end()
+    }
+    return
+  } else {
+    comment("Do nothing", false)
+  }
+  comment("****************************************************************", false)
+  comment("    Century not reasonable", false)
+  comment("****************************************************************", false)
+  comment("  Not having learnt our lesson from history and Y2K", false)
+  comment("  And being unable to imagine COBOL in the 2100s", false)
+  comment("  We code only 19 and 20 as valid century values", false)
+  comment("****************************************************************", false)
+  if ((THIS-CENTURY || LAST-CENTURY)) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    FLG-YEAR-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" : Century is not valid.").end()
+    }
+    return
+  }
+  FLG-YEAR-ISVALID = true
+
+Process editDateCcyymmdd3()
+  comment("****************************************************************", true)
+  comment(" Common Date Routines", true)
+  comment("****************************************************************", true)
+  comment("****************************************************************", true)
+  comment("Procedure Division Copybook for DATE related code", true)
+  comment("****************************************************************", true)
+  comment("Date validation paragraph for reuse and hopefully not misuse", true)
+  comment("Accompanying WORKING Storage is CSUTLDTR", true)
+  comment("****************************************************************", true)
+  comment(" ***  PERFORM EDIT-DATE-CCYYMMDD", true)
+  comment("         THRU EDIT-DATE-CCYYMMDD-EXIT", true)
+  comment("         to validate CCYYMMDD dates", true)
+  comment("      Reusable paras", true)
+  comment("      a) EDIT-YEAR-CCYY", true)
+  comment("      b) EDIT-MONTH", true)
+  comment("      c) EDIT-DAY", true)
+  comment("      d) EDIT-DATE-OF-BIRTH", true)
+  comment("      e) EDIT-DATE-OF-BIRTH", true)
+  comment("****************************************************************", true)
+  WS-EDIT-DATE-IS-INVALID = true
+
+Process editMonthExit()
+  FLG-DAY-ISVALID = true
+  if ((DataUtils::isLowValue(WS-EDIT-DATE-DD) || DataUtils::isBlank(WS-EDIT-DATE-DD))) {
+    INPUT-ERROR = true
+    FLG-DAY-BLANK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" : Day must be supplied.").end()
+    }
+    return
+  } else {
+    comment("Do nothing", false)
+  }
+  if ((NumberUtils::testNumval(WS-EDIT-DATE-DD) == 0)) {
+    WS-EDIT-DATE-DD-N = NumberUtils::convert(WS-EDIT-DATE-DD)
+  } else {
+    INPUT-ERROR = true
+    FLG-DAY-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(":day must be a number between 1 and 31.").end()
+    }
+    return
+  }
+  if (WS-VALID-DAY) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    FLG-DAY-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(":day must be a number between 1 and 31.").end()
+    }
+    return
+  }
+  FLG-DAY-ISVALID = true
+
+Process editDayMonthYearExit()
+  callProcess editDayMonthYearExit1()
+  comment("    If we got here all edits were cleared", false)
+  WS-EDIT-DATE-IS-VALID = true
+
+Process editDayMonthYearExit1()
+  comment("****************************************************************", false)
+  comment("    In case some one managed to enter a bad date that passsed all", false)
+  comment("    the edits above ......", false)
+  comment("                  Use LE Services to verify the supplied date", false)
+  comment("****************************************************************", false)
+  DataUtils::initialize(WS-DATE-VALIDATION-RESULT)
+  WS-DATE-FORMAT = "YYYYMMDD"
+  @CallBuilder.newInstance().byReference(WS-EDIT-DATE-CCYYMMDD).byReference(WS-DATE-FORMAT).byReference(WS-DATE-VALIDATION-RESULT).call("CSUTLDTC")
+  if ((WS-SEVERITY-N == 0)) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    FLG-DAY-NOT-OK = true
+    FLG-MONTH-NOT-OK = true
+    FLG-YEAR-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" validation error Sev code: ").addDelimitedBySize(WS-SEVERITY).addDelimitedBySize(" Message code: ").addDelimitedBySize(WS-MSG-NO).end()
+    }
+    return
+  }
+  if (!(INPUT-ERROR)) {
+    FLG-DAY-ISVALID = true
+  }
+
+Process editDateOfBirth()
+  comment("****************************************************************", true)
+  comment("Date of Birth Reasonableness check", true)
+  comment("****************************************************************", true)
+  comment("  At the time of writing this program", true)
+  comment("  Time travel was not possible.", true)
+  comment("  Date of birth in the future is not acceptable", true)
+  comment("****************************************************************", true)
+  comment("", true)
+  WS-CURRENT-DATE-YYYYMMDD = DateHelper::getFormattedDate("yyyyMMddHHmmssSSZZZ")
+  WS-EDIT-DATE-BINARY = DateHelper::integerOfDate(WS-EDIT-DATE-CCYYMMDD-N)
+  WS-CURRENT-DATE-BINARY = DateHelper::integerOfDate(WS-CURRENT-DATE-YYYYMMDD-N)
+  if ((WS-CURRENT-DATE-BINARY > WS-EDIT-DATE-BINARY)) {
+    comment("    IF FUNCTION FIND-DURATION(FUNCTION CURRENT-DATE", false)
+    comment("                             ,WS-EDIT-DATE-CCYYMMDD)", false)
+    comment("                             ,DAYS) > 0", false)
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    FLG-DAY-NOT-OK = true
+    FLG-MONTH-NOT-OK = true
+    FLG-YEAR-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(":cannot be in the future ").end()
+    }
+    return
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:59 CDT", false)
+  comment("", false)
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:12:32 CDT", false)

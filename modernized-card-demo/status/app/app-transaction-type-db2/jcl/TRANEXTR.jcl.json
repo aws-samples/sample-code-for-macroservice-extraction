@@ -1,0 +1,28 @@
+{
+  "name": "TRANEXTR.jcl",
+  "relPath": "app/app-transaction-type-db2/jcl/TRANEXTR.jcl",
+  "nbLines": 122,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.633",
+    "endDate": "2026-02-05 17:38:56.813",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/app-transaction-type-db2/jcl/TRANEXTR.jcl.groovy",
+      "jcl/prepro/app/app-transaction-type-db2/jcl/TRANEXTR.jcl.prepro"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.583",
+    "status": "SUCCESS",
+    "outputs": [],
+    "tags": []
+  }
+}

@@ -1,0 +1,1216 @@
+      ******************************************************************
+      * Program     : CORPT00C.CBL                                      
+      * Application : CardDemo                                          
+      * Type        : CICS COBOL Program                                
+      * Function    : Print Transaction reports by submitting batch     
+      *               job from online using extra partition TDQ.        
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ******************************************************************
+       IDENTIFICATION DIVISION.                                         
+       PROGRAM-ID. CORPT00C.                                            
+      * AUTHOR.     AWS.                                                 
+      *                                                                  
+       ENVIRONMENT DIVISION.                                            
+       CONFIGURATION SECTION.                                           
+                                                                        
+       DATA DIVISION.                                                   
+      *----------------------------------------------------------------*
+      *                     WORKING STORAGE SECTION                     
+      *----------------------------------------------------------------*
+       WORKING-STORAGE SECTION.                                         
+                                                                        
+       01 WS-VARIABLES.                                                 
+         05 WS-PGMNAME                 PIC X(08) VALUE 'CORPT00C'.      
+         05 WS-TRANID                  PIC X(04) VALUE 'CR00'.          
+         05 WS-MESSAGE                 PIC X(80) VALUE SPACES.          
+         05 WS-TRANSACT-FILE             PIC X(08) VALUE 'TRANSACT'.    
+         05 WS-ERR-FLG                 PIC X(01) VALUE 'N'.             
+           88 ERR-FLG-ON                         VALUE 'Y'.             
+           88 ERR-FLG-OFF                        VALUE 'N'.             
+         05 WS-TRANSACT-EOF            PIC X(01) VALUE 'N'.             
+           88 TRANSACT-EOF                       VALUE 'Y'.             
+           88 TRANSACT-NOT-EOF                   VALUE 'N'.             
+         05 WS-SEND-ERASE-FLG          PIC X(01) VALUE 'Y'.             
+           88 SEND-ERASE-YES                     VALUE 'Y'.             
+           88 SEND-ERASE-NO                      VALUE 'N'.             
+         05 WS-END-LOOP                PIC X(01) VALUE 'N'.             
+           88 END-LOOP-YES                       VALUE 'Y'.             
+           88 END-LOOP-NO                        VALUE 'N'.             
+                                                                        
+         05 WS-RESP-CD                 PIC S9(09) COMP VALUE ZEROS.     
+         05 WS-REAS-CD                 PIC S9(09) COMP VALUE ZEROS.     
+         05 WS-REC-COUNT               PIC S9(04) COMP VALUE ZEROS.     
+         05 WS-IDX                     PIC S9(04) COMP VALUE ZEROS.     
+         05 WS-REPORT-NAME             PIC X(10) VALUE SPACES.          
+                                                                        
+         05 WS-START-DATE.                                              
+            10 WS-START-DATE-YYYY      PIC X(04) VALUE SPACES.          
+            10 FILLER                  PIC X(01) VALUE '-'.             
+            10 WS-START-DATE-MM        PIC X(02) VALUE SPACES.          
+            10 FILLER                  PIC X(01) VALUE '-'.             
+            10 WS-START-DATE-DD        PIC X(02) VALUE SPACES.          
+         05 WS-END-DATE.                                                
+            10 WS-END-DATE-YYYY        PIC X(04) VALUE SPACES.          
+            10 FILLER                  PIC X(01) VALUE '-'.             
+            10 WS-END-DATE-MM          PIC X(02) VALUE SPACES.          
+            10 FILLER                  PIC X(01) VALUE '-'.             
+            10 WS-END-DATE-DD          PIC X(02) VALUE SPACES.          
+         05 WS-DATE-FORMAT             PIC X(10) VALUE 'YYYY-MM-DD'.    
+                                                                        
+         05 WS-NUM-99                  PIC 99   VALUE 0.                
+         05 WS-NUM-9999                PIC 9999 VALUE 0.                
+                                                                        
+         05 WS-TRAN-AMT                PIC +99999999.99.                
+         05 WS-TRAN-DATE               PIC X(08) VALUE '00/00/00'.      
+         05 JCL-RECORD                 PIC X(80) VALUE ' '.             
+                                                                        
+       01 JOB-DATA.                                                     
+        02 JOB-DATA-1.                                                  
+         05 FILLER                     PIC X(80) VALUE                  
+         "//TRNRPT00 JOB 'TRAN REPORT',CLASS=A,MSGCLASS=0,".            
+         05 FILLER                     PIC X(80) VALUE                  
+         "// NOTIFY=&SYSUID".                                           
+         05 FILLER                     PIC X(80) VALUE                  
+         "//*".                                                         
+         05 FILLER                     PIC X(80) VALUE                  
+         "//JOBLIB JCLLIB ORDER=('AWS.M2.CARDDEMO.PROC')".              
+         05 FILLER                     PIC X(80) VALUE                  
+         "//*".                                                         
+         05 FILLER                     PIC X(80) VALUE                  
+         "//STEP10 EXEC PROC=TRANREPT".                                 
+         05 FILLER                     PIC X(80) VALUE                  
+         "//*".                                                         
+         05 FILLER                     PIC X(80) VALUE                  
+         "//STEP05R.SYMNAMES DD *".                                     
+         05 FILLER                     PIC X(80) VALUE                  
+         "TRAN-CARD-NUM,263,16,ZD".                                     
+         05 FILLER                     PIC X(80) VALUE                  
+         "TRAN-PROC-DT,305,10,CH".                                      
+         05 FILLER-1.                                                   
+            10 FILLER                  PIC X(18) VALUE                  
+         "PARM-START-DATE,C'".                                          
+            10 PARM-START-DATE-1       PIC X(10) VALUE SPACES.          
+            10 FILLER                  PIC X(52) VALUE "'".             
+         05 FILLER-2.                                                   
+            10 FILLER                  PIC X(16) VALUE                  
+         "PARM-END-DATE,C'".                                            
+            10 PARM-END-DATE-1         PIC X(10) VALUE SPACES.          
+            10 FILLER                  PIC X(54) VALUE "'".             
+         05 FILLER                     PIC X(80) VALUE                  
+         "/*".                                                          
+         05 FILLER                     PIC X(80) VALUE                  
+         "//STEP10R.DATEPARM DD *".                                     
+         05 FILLER-3.                                                   
+            10 PARM-START-DATE-2       PIC X(10) VALUE SPACES.          
+            10 FILLER                  PIC X VALUE SPACE.               
+            10 PARM-END-DATE-2         PIC X(10) VALUE SPACES.          
+            10 FILLER                  PIC X(59) VALUE SPACES.          
+         05 FILLER                     PIC X(80) VALUE                  
+         "/*".                                                          
+         05 FILLER                     PIC X(80) VALUE                  
+         "/*EOF".                                                       
+        02 JOB-DATA-2 REDEFINES JOB-DATA-1.                             
+         05 JOB-LINES OCCURS 1000 TIMES PIC X(80).                      
+                                                                        
+       01 CSUTLDTC-PARM.                                                
+          05 CSUTLDTC-DATE                   PIC X(10).                 
+          05 CSUTLDTC-DATE-FORMAT            PIC X(10).                 
+          05 CSUTLDTC-RESULT.                                           
+             10 CSUTLDTC-RESULT-SEV-CD       PIC X(04).                 
+             10 FILLER                       PIC X(11).                 
+             10 CSUTLDTC-RESULT-MSG-NUM      PIC X(04).                 
+             10 CSUTLDTC-RESULT-MSG          PIC X(61).                 
+                                                                        
+       
+      * <--START COPYBOOK COCOM01Y 138 true 47 "/app/inputs/app/cpy/COCOM01Y.cpy" 21 COPYBOOK "" -->
+      ******************************************************************
+      * Communication area for CardDemo application programs            
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ******************************************************************
+       01 CARDDEMO-COMMAREA.                                            
+          05 CDEMO-GENERAL-INFO.                                        
+             10 CDEMO-FROM-TRANID             PIC X(04).                
+             10 CDEMO-FROM-PROGRAM            PIC X(08).                
+             10 CDEMO-TO-TRANID               PIC X(04).                
+             10 CDEMO-TO-PROGRAM              PIC X(08).                
+             10 CDEMO-USER-ID                 PIC X(08).                
+             10 CDEMO-USER-TYPE               PIC X(01).                
+                88 CDEMO-USRTYP-ADMIN         VALUE 'A'.                
+                88 CDEMO-USRTYP-USER          VALUE 'U'.                
+             10 CDEMO-PGM-CONTEXT             PIC 9(01).                
+                88 CDEMO-PGM-ENTER            VALUE 0.                  
+                88 CDEMO-PGM-REENTER          VALUE 1.                  
+          05 CDEMO-CUSTOMER-INFO.                                       
+             10 CDEMO-CUST-ID                 PIC 9(09).                
+             10 CDEMO-CUST-FNAME              PIC X(25).                
+             10 CDEMO-CUST-MNAME              PIC X(25).                
+             10 CDEMO-CUST-LNAME              PIC X(25).                
+          05 CDEMO-ACCOUNT-INFO.                                        
+             10 CDEMO-ACCT-ID                 PIC 9(11).                
+             10 CDEMO-ACCT-STATUS             PIC X(01).                
+          05 CDEMO-CARD-INFO.                                           
+             10 CDEMO-CARD-NUM                PIC 9(16).                
+          05 CDEMO-MORE-INFO.                                           
+             10  CDEMO-LAST-MAP               PIC X(7).                 
+             10  CDEMO-LAST-MAPSET            PIC X(7).                 
+      *                                                                 
+      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:57 CDT 
+      *                                                                 
+      * <--END COPYBOOK-->
+                                                         
+                                                                        
+       
+      * <--START COPYBOOK CORPT00 140 true 224 "/app/inputs/app/cpy-bms/CORPT00.CPY" 16 COPYBOOK "" -->
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ******************************************************************
+       01  CORPT0AI.                                                    
+           02  FILLER PIC X(12).                                        
+           02  TRNNAMEL    COMP  PIC  S9(4).                            
+           02  TRNNAMEF    PICTURE X.                                   
+           02  FILLER REDEFINES TRNNAMEF.                               
+             03 TRNNAMEA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  TRNNAMEI  PIC X(4).                                      
+           02  TITLE01L    COMP  PIC  S9(4).                            
+           02  TITLE01F    PICTURE X.                                   
+           02  FILLER REDEFINES TITLE01F.                               
+             03 TITLE01A    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  TITLE01I  PIC X(40).                                     
+           02  CURDATEL    COMP  PIC  S9(4).                            
+           02  CURDATEF    PICTURE X.                                   
+           02  FILLER REDEFINES CURDATEF.                               
+             03 CURDATEA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  CURDATEI  PIC X(8).                                      
+           02  PGMNAMEL    COMP  PIC  S9(4).                            
+           02  PGMNAMEF    PICTURE X.                                   
+           02  FILLER REDEFINES PGMNAMEF.                               
+             03 PGMNAMEA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  PGMNAMEI  PIC X(8).                                      
+           02  TITLE02L    COMP  PIC  S9(4).                            
+           02  TITLE02F    PICTURE X.                                   
+           02  FILLER REDEFINES TITLE02F.                               
+             03 TITLE02A    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  TITLE02I  PIC X(40).                                     
+           02  CURTIMEL    COMP  PIC  S9(4).                            
+           02  CURTIMEF    PICTURE X.                                   
+           02  FILLER REDEFINES CURTIMEF.                               
+             03 CURTIMEA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  CURTIMEI  PIC X(8).                                      
+           02  MONTHLYL    COMP  PIC  S9(4).                            
+           02  MONTHLYF    PICTURE X.                                   
+           02  FILLER REDEFINES MONTHLYF.                               
+             03 MONTHLYA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  MONTHLYI  PIC X(1).                                      
+           02  YEARLYL    COMP  PIC  S9(4).                             
+           02  YEARLYF    PICTURE X.                                    
+           02  FILLER REDEFINES YEARLYF.                                
+             03 YEARLYA    PICTURE X.                                   
+           02  FILLER   PICTURE X(4).                                   
+           02  YEARLYI  PIC X(1).                                       
+           02  CUSTOML    COMP  PIC  S9(4).                             
+           02  CUSTOMF    PICTURE X.                                    
+           02  FILLER REDEFINES CUSTOMF.                                
+             03 CUSTOMA    PICTURE X.                                   
+           02  FILLER   PICTURE X(4).                                   
+           02  CUSTOMI  PIC X(1).                                       
+           02  SDTMML    COMP  PIC  S9(4).                              
+           02  SDTMMF    PICTURE X.                                     
+           02  FILLER REDEFINES SDTMMF.                                 
+             03 SDTMMA    PICTURE X.                                    
+           02  FILLER   PICTURE X(4).                                   
+           02  SDTMMI  PIC X(2).                                        
+           02  SDTDDL    COMP  PIC  S9(4).                              
+           02  SDTDDF    PICTURE X.                                     
+           02  FILLER REDEFINES SDTDDF.                                 
+             03 SDTDDA    PICTURE X.                                    
+           02  FILLER   PICTURE X(4).                                   
+           02  SDTDDI  PIC X(2).                                        
+           02  SDTYYYYL    COMP  PIC  S9(4).                            
+           02  SDTYYYYF    PICTURE X.                                   
+           02  FILLER REDEFINES SDTYYYYF.                               
+             03 SDTYYYYA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  SDTYYYYI  PIC X(4).                                      
+           02  EDTMML    COMP  PIC  S9(4).                              
+           02  EDTMMF    PICTURE X.                                     
+           02  FILLER REDEFINES EDTMMF.                                 
+             03 EDTMMA    PICTURE X.                                    
+           02  FILLER   PICTURE X(4).                                   
+           02  EDTMMI  PIC X(2).                                        
+           02  EDTDDL    COMP  PIC  S9(4).                              
+           02  EDTDDF    PICTURE X.                                     
+           02  FILLER REDEFINES EDTDDF.                                 
+             03 EDTDDA    PICTURE X.                                    
+           02  FILLER   PICTURE X(4).                                   
+           02  EDTDDI  PIC X(2).                                        
+           02  EDTYYYYL    COMP  PIC  S9(4).                            
+           02  EDTYYYYF    PICTURE X.                                   
+           02  FILLER REDEFINES EDTYYYYF.                               
+             03 EDTYYYYA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  EDTYYYYI  PIC X(4).                                      
+           02  CONFIRML    COMP  PIC  S9(4).                            
+           02  CONFIRMF    PICTURE X.                                   
+           02  FILLER REDEFINES CONFIRMF.                               
+             03 CONFIRMA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  CONFIRMI  PIC X(1).                                      
+           02  ERRMSGL    COMP  PIC  S9(4).                             
+           02  ERRMSGF    PICTURE X.                                    
+           02  FILLER REDEFINES ERRMSGF.                                
+             03 ERRMSGA    PICTURE X.                                   
+           02  FILLER   PICTURE X(4).                                   
+           02  ERRMSGI  PIC X(78).                                      
+       01  CORPT0AO REDEFINES CORPT0AI.                                 
+           02  FILLER PIC X(12).                                        
+           02  FILLER PICTURE X(3).                                     
+           02  TRNNAMEC    PICTURE X.                                   
+           02  TRNNAMEP    PICTURE X.                                   
+           02  TRNNAMEH    PICTURE X.                                   
+           02  TRNNAMEV    PICTURE X.                                   
+           02  TRNNAMEO  PIC X(4).                                      
+           02  FILLER PICTURE X(3).                                     
+           02  TITLE01C    PICTURE X.                                   
+           02  TITLE01P    PICTURE X.                                   
+           02  TITLE01H    PICTURE X.                                   
+           02  TITLE01V    PICTURE X.                                   
+           02  TITLE01O  PIC X(40).                                     
+           02  FILLER PICTURE X(3).                                     
+           02  CURDATEC    PICTURE X.                                   
+           02  CURDATEP    PICTURE X.                                   
+           02  CURDATEH    PICTURE X.                                   
+           02  CURDATEV    PICTURE X.                                   
+           02  CURDATEO  PIC X(8).                                      
+           02  FILLER PICTURE X(3).                                     
+           02  PGMNAMEC    PICTURE X.                                   
+           02  PGMNAMEP    PICTURE X.                                   
+           02  PGMNAMEH    PICTURE X.                                   
+           02  PGMNAMEV    PICTURE X.                                   
+           02  PGMNAMEO  PIC X(8).                                      
+           02  FILLER PICTURE X(3).                                     
+           02  TITLE02C    PICTURE X.                                   
+           02  TITLE02P    PICTURE X.                                   
+           02  TITLE02H    PICTURE X.                                   
+           02  TITLE02V    PICTURE X.                                   
+           02  TITLE02O  PIC X(40).                                     
+           02  FILLER PICTURE X(3).                                     
+           02  CURTIMEC    PICTURE X.                                   
+           02  CURTIMEP    PICTURE X.                                   
+           02  CURTIMEH    PICTURE X.                                   
+           02  CURTIMEV    PICTURE X.                                   
+           02  CURTIMEO  PIC X(8).                                      
+           02  FILLER PICTURE X(3).                                     
+           02  MONTHLYC    PICTURE X.                                   
+           02  MONTHLYP    PICTURE X.                                   
+           02  MONTHLYH    PICTURE X.                                   
+           02  MONTHLYV    PICTURE X.                                   
+           02  MONTHLYO  PIC X(1).                                      
+           02  FILLER PICTURE X(3).                                     
+           02  YEARLYC    PICTURE X.                                    
+           02  YEARLYP    PICTURE X.                                    
+           02  YEARLYH    PICTURE X.                                    
+           02  YEARLYV    PICTURE X.                                    
+           02  YEARLYO  PIC X(1).                                       
+           02  FILLER PICTURE X(3).                                     
+           02  CUSTOMC    PICTURE X.                                    
+           02  CUSTOMP    PICTURE X.                                    
+           02  CUSTOMH    PICTURE X.                                    
+           02  CUSTOMV    PICTURE X.                                    
+           02  CUSTOMO  PIC X(1).                                       
+           02  FILLER PICTURE X(3).                                     
+           02  SDTMMC    PICTURE X.                                     
+           02  SDTMMP    PICTURE X.                                     
+           02  SDTMMH    PICTURE X.                                     
+           02  SDTMMV    PICTURE X.                                     
+           02  SDTMMO  PIC X(2).                                        
+           02  FILLER PICTURE X(3).                                     
+           02  SDTDDC    PICTURE X.                                     
+           02  SDTDDP    PICTURE X.                                     
+           02  SDTDDH    PICTURE X.                                     
+           02  SDTDDV    PICTURE X.                                     
+           02  SDTDDO  PIC X(2).                                        
+           02  FILLER PICTURE X(3).                                     
+           02  SDTYYYYC    PICTURE X.                                   
+           02  SDTYYYYP    PICTURE X.                                   
+           02  SDTYYYYH    PICTURE X.                                   
+           02  SDTYYYYV    PICTURE X.                                   
+           02  SDTYYYYO  PIC X(4).                                      
+           02  FILLER PICTURE X(3).                                     
+           02  EDTMMC    PICTURE X.                                     
+           02  EDTMMP    PICTURE X.                                     
+           02  EDTMMH    PICTURE X.                                     
+           02  EDTMMV    PICTURE X.                                     
+           02  EDTMMO  PIC X(2).                                        
+           02  FILLER PICTURE X(3).                                     
+           02  EDTDDC    PICTURE X.                                     
+           02  EDTDDP    PICTURE X.                                     
+           02  EDTDDH    PICTURE X.                                     
+           02  EDTDDV    PICTURE X.                                     
+           02  EDTDDO  PIC X(2).                                        
+           02  FILLER PICTURE X(3).                                     
+           02  EDTYYYYC    PICTURE X.                                   
+           02  EDTYYYYP    PICTURE X.                                   
+           02  EDTYYYYH    PICTURE X.                                   
+           02  EDTYYYYV    PICTURE X.                                   
+           02  EDTYYYYO  PIC X(4).                                      
+           02  FILLER PICTURE X(3).                                     
+           02  CONFIRMC    PICTURE X.                                   
+           02  CONFIRMP    PICTURE X.                                   
+           02  CONFIRMH    PICTURE X.                                   
+           02  CONFIRMV    PICTURE X.                                   
+           02  CONFIRMO  PIC X(1).                                      
+           02  FILLER PICTURE X(3).                                     
+           02  ERRMSGC    PICTURE X.                                    
+           02  ERRMSGP    PICTURE X.                                    
+           02  ERRMSGH    PICTURE X.                                    
+           02  ERRMSGV    PICTURE X.                                    
+           02  ERRMSGO  PIC X(78).                                      
+      * <--END COPYBOOK-->
+                                                          
+                                                                        
+       
+      * <--START COPYBOOK COTTL01Y 142 true 27 "/app/inputs/app/cpy/COTTL01Y.cpy" 20 COPYBOOK "" -->
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ******************************************************************
+       01 CCDA-SCREEN-TITLE.                                            
+         05 CCDA-TITLE01    PIC X(40) VALUE                             
+            '      AWS Mainframe Modernization       '.                 
+         05 CCDA-TITLE02    PIC X(40) VALUE                             
+      *     '  Credit Card Demo Application (CCDA)   '.                 
+            '              CardDemo                  '.                 
+         05 CCDA-THANK-YOU  PIC X(40) VALUE                             
+            'Thank you for using CCDA application... '.                 
+      *                                                                 
+      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT 
+      *                                                                 
+      * <--END COPYBOOK-->
+                                                         
+       
+      * <--START COPYBOOK CSDAT01Y 143 true 58 "/app/inputs/app/cpy/CSDAT01Y.cpy" 19 COPYBOOK "" -->
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ******************************************************************
+       01 WS-DATE-TIME.                                                 
+         05 WS-CURDATE-DATA.                                            
+           10  WS-CURDATE.                                              
+             15  WS-CURDATE-YEAR         PIC 9(04).                     
+             15  WS-CURDATE-MONTH        PIC 9(02).                     
+             15  WS-CURDATE-DAY          PIC 9(02).                     
+           10 WS-CURDATE-N REDEFINES WS-CURDATE PIC 9(08).              
+           10  WS-CURTIME.                                              
+             15  WS-CURTIME-HOURS        PIC 9(02).                     
+             15  WS-CURTIME-MINUTE       PIC 9(02).                     
+             15  WS-CURTIME-SECOND       PIC 9(02).                     
+             15  WS-CURTIME-MILSEC       PIC 9(02).                     
+           10 WS-CURTIME-N REDEFINES WS-CURTIME PIC 9(08).              
+         05 WS-CURDATE-MM-DD-YY.                                        
+           10  WS-CURDATE-MM             PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE '/'.           
+           10  WS-CURDATE-DD             PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE '/'.           
+           10  WS-CURDATE-YY             PIC 9(02).                     
+         05 WS-CURTIME-HH-MM-SS.                                        
+           10  WS-CURTIME-HH             PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE ':'.           
+           10  WS-CURTIME-MM             PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE ':'.           
+           10  WS-CURTIME-SS             PIC 9(02).                     
+         05 WS-TIMESTAMP.                                               
+           10  WS-TIMESTAMP-DT-YYYY      PIC 9(04).                     
+           10  FILLER                    PIC X(01) VALUE '-'.           
+           10  WS-TIMESTAMP-DT-MM        PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE '-'.           
+           10  WS-TIMESTAMP-DT-DD        PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE ' '.           
+           10  WS-TIMESTAMP-TM-HH        PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE ':'.           
+           10  WS-TIMESTAMP-TM-MM        PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE ':'.           
+           10  WS-TIMESTAMP-TM-SS        PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE '.'.           
+           10  WS-TIMESTAMP-TM-MS6       PIC 9(06).                     
+      *                                                                 
+      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT 
+      *                                                                 
+      * <--END COPYBOOK-->
+                                                         
+       
+      * <--START COPYBOOK CSMSG01Y 144 true 24 "/app/inputs/app/cpy/CSMSG01Y.cpy" 19 COPYBOOK "" -->
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ******************************************************************
+       01 CCDA-COMMON-MESSAGES.                                         
+         05 CCDA-MSG-THANK-YOU         PIC X(50) VALUE                  
+              'Thank you for using CardDemo application...      '.      
+         05 CCDA-MSG-INVALID-KEY       PIC X(50) VALUE                  
+              'Invalid key pressed. Please see below...         '.      
+      *                                                                 
+      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT 
+      *                                                                 
+      * <--END COPYBOOK-->
+                                                         
+                                                                        
+       
+      * <--START COPYBOOK CVTRA05Y 146 true 21 "/app/inputs/app/cpy/CVTRA05Y.cpy" 6 COPYBOOK "" -->
+      ***************************************************************** 
+      *    Data-structure for TRANsaction record (RECLN = 350)          
+      ***************************************************************** 
+       01  TRAN-RECORD.                                                 
+           05  TRAN-ID                                 PIC X(16).       
+           05  TRAN-TYPE-CD                            PIC X(02).       
+           05  TRAN-CAT-CD                             PIC 9(04).       
+           05  TRAN-SOURCE                             PIC X(10).       
+           05  TRAN-DESC                               PIC X(100).      
+           05  TRAN-AMT                                PIC S9(09)V99.   
+           05  TRAN-MERCHANT-ID                        PIC 9(09).       
+           05  TRAN-MERCHANT-NAME                      PIC X(50).       
+           05  TRAN-MERCHANT-CITY                      PIC X(50).       
+           05  TRAN-MERCHANT-ZIP                       PIC X(10).       
+           05  TRAN-CARD-NUM                           PIC X(16).       
+           05  TRAN-ORIG-TS                            PIC X(26).       
+           05  TRAN-PROC-TS                            PIC X(26).       
+           05  FILLER                                  PIC X(20).       
+      *                                                                 
+      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:16:01 CDT 
+      *                                                                 
+      * <--END COPYBOOK-->
+                                                         
+                                                                        
+       
+      * <--START COPYBOOK DFHAID 148 true 37 "/app/extra/copybook-system/COBOL/CICS/DFHAID.CPY" 0 COPYBOOK "" -->
+       01    DFHAID.                                                    
+          02  DFHNULL   PIC  X  VALUE IS X'00'.                         
+          02  DFHENTER  PIC  X  VALUE IS X'7D'.                         
+          02  DFHCLEAR  PIC  X  VALUE IS X'6D'.                         
+          02  DFHCLRP   PIC  X  VALUE IS X'6A'.                         
+          02  DFHPEN    PIC  X  VALUE IS X'7E'.                         
+          02  DFHOPID   PIC  X  VALUE IS X'E6'.                         
+          02  DFHMSRE   PIC  X  VALUE IS X'E7'.                         
+          02  DFHSTRF   PIC  X  VALUE IS X'88'.                         
+          02  DFHTRIG   PIC  X  VALUE IS X'7F'.                         
+          02  DFHPA1    PIC  X  VALUE IS X'6C'.                         
+          02  DFHPA2    PIC  X  VALUE IS X'6E'.                         
+          02  DFHPA3    PIC  X  VALUE IS X'6B'.                         
+          02  DFHPF1    PIC  X  VALUE IS X'F1'.                         
+          02  DFHPF2    PIC  X  VALUE IS X'F2'.                         
+          02  DFHPF3    PIC  X  VALUE IS X'F3'.                         
+          02  DFHPF4    PIC  X  VALUE IS X'F4'.                         
+          02  DFHPF5    PIC  X  VALUE IS X'F5'.                         
+          02  DFHPF6    PIC  X  VALUE IS X'F6'.                         
+          02  DFHPF7    PIC  X  VALUE IS X'F7'.                         
+          02  DFHPF8    PIC  X  VALUE IS X'F8'.                         
+          02  DFHPF9    PIC  X  VALUE IS X'F9'.                         
+          02  DFHPF10   PIC  X  VALUE IS X'7A'.                         
+          02  DFHPF11   PIC  X  VALUE IS X'7B'.                         
+          02  DFHPF12   PIC  X  VALUE IS X'7C'.                         
+          02  DFHPF13   PIC  X  VALUE IS X'C1'.                         
+          02  DFHPF14   PIC  X  VALUE IS X'C2'.                         
+          02  DFHPF15   PIC  X  VALUE IS X'C3'.                         
+          02  DFHPF16   PIC  X  VALUE IS X'C4'.                         
+          02  DFHPF17   PIC  X  VALUE IS X'C5'.                         
+          02  DFHPF18   PIC  X  VALUE IS X'C6'.                         
+          02  DFHPF19   PIC  X  VALUE IS X'C7'.                         
+          02  DFHPF20   PIC  X  VALUE IS X'C8'.                         
+          02  DFHPF21   PIC  X  VALUE IS X'C9'.                         
+          02  DFHPF22   PIC  X  VALUE IS X'4A'.                         
+          02  DFHPF23   PIC  X  VALUE IS X'4B'.                         
+          02  DFHPF24   PIC  X  VALUE IS X'4C'.                         
+      * <--END COPYBOOK-->
+                                                           
+       
+      * <--START COPYBOOK DFHBMSCA 149 true 72 "/app/extra/copybook-system/COBOL/CICS/DFHBMSCA.CPY" 2 COPYBOOK "" -->
+      * Part of source :                                                
+      * http://www.cedix.de/Literature/Textbooks/Cobol/CicsCobPrimer.pdf
+       01    DFHBMSCA.                                                  
+          02  DFHBMPEM  PIC X VALUE X'40'. *> Printer end-of-message    
+          02  DFHBMPNL  PIC X VALUE X'40'. *> Printer new-line          
+          02  DFHBMPFF  PIC X. *> Printer form feed                     
+          02  DFHBMPCR  PIC X. *> Printer carriage return               
+          02  DFHBMASK  PIC X VALUE X'F0'. *> Autoskip                  
+          02  DFHBMUNP  PIC X VALUE X'40'. *> Unprotected               
+          02  DFHBMUNN  PIC X VALUE X'50'. *> Unprotected and numeric   
+          02  DFHBMPRO  PIC X VALUE X'60'. *> Protected                 
+          02  DFHBMBRY  PIC X VALUE X'C9'. *> Bright                    
+          02  DFHBMDAR  PIC X VALUE X'4C'. *> Dark                      
+          02  DFHBMFSE  PIC X VALUE X'C1'. *> MDT set                   
+          02  DFHBMPRF  PIC X VALUE X'61'. *> Protected and MDT set     
+          02  DFHBMASF  PIC X VALUE X'F1'. *> Autoskip and MDT set      
+          02  DFHBMASB  PIC X VALUE X'F8'. *> Autoskip and bright       
+          02  DFHBMPSO  PIC X VALUE X'0E'. *> shift-out.                
+          02  DFHBMPSI  PIC X VALUE X'0F'. *> shift-in.                 
+          02  DFHBMEOF  PIC X. *> Field erased                          
+          02  DFHBMCUR  PIC X. *> Field containing cursor flagged       
+          02  DFHBMEC   PIC X. *> Erased field containing cursor (COBOL 
+          02  DFHBMFLG  PIC X. *> Flags (COBOL only)                    
+          02  DFHBMDET  PIC X. *> Field detected                        
+          02  DFHSA     PIC X. *> Set attribute (SA) order              
+          02  DFHERROR  PIC X. *> Error code                            
+          02  DFHCOLOR  PIC X. *> Color                                 
+          02  DFHPS     PIC X. *> Programmed symbols                    
+          02  DFHHLT    PIC X. *> Highlight                             
+          02  DFH3270   PIC X. *> Base 3270 field attribute             
+          02  DFHVAL    PIC X. *> Validation                            
+          02  DFHOUTLN  PIC X. *> Field outlining attribute code        
+          02  DFHBKTRN  PIC X. *> Background transparency attribute code
+          02  DFHALL    PIC X. *> Reset all to defaults                 
+          02  DFHDFT    PIC X. *> Default                               
+          02  DFHDFCOL  PIC X VALUE X'00'. *> Default color             
+          02  DFHBLUE   PIC X VALUE X'F1'. *> Blue                      
+          02  DFHRED    PIC X VALUE X'F2'. *> Red                       
+          02  DFHPINK   PIC X VALUE X'F3'. *> Pink                      
+          02  DFHGREEN  PIC X VALUE X'F4'. *> Green                     
+          02  DFHTURQ   PIC X VALUE X'F5'. *> Turquoise                 
+          02  DFHYELLO  PIC X VALUE X'F6'. *> Yellow                    
+          02  DFHNEUTR  PIC X VALUE X'F7'. *> Neutral                   
+          02  DFHBASE   PIC X. *> Base programmed symbols               
+          02  DFHDFHI   PIC X VALUE X'00'. *> Normal                    
+          02  DFHBLINK  PIC X VALUE X'F1'. *> Blink                     
+          02  DFHREVRS  PIC X VALUE X'F2'. *> Reverse video             
+          02  DFHUNDLN  PIC X VALUE X'F3'. *> Underscore                
+          02  DFHMFIL   PIC X. *> Mandatory fill                        
+          02  DFHMENT   PIC X. *> Mandatory enter                       
+          02  DFHMFE    PIC X. *> Mandatory fill and mandatory enter    
+          02  DFHMT     PIC X. *> Trigger                               
+          02  DFHMFT    PIC X. *> Mandatory fill and trigger            
+          02  DFHMET    PIC X. *> Mandatory enter and trigger           
+          02  DFHMFET   PIC X. *> Mandatory fill and mandatory enter and
+          02  DFHUNNOD  PIC X VALUE X'4D'. *> Unprotected, nondisplay, n
+          02  DFHUNIMD  PIC X VALUE X'C9'. *> Unprotected, intensify, li
+          02  DFHUNNUM  PIC X VALUE X'D1'. *> Unprotected, numeric, MDT 
+          02  DFHUNNUB  PIC X VALUE X'D8'. *> Unprotected, numeric, inte
+          02  DFHUNINT  PIC X VALUE X'D9'. *> Unprotected, numeric, inte
+          02  DFHUNNON  PIC X VALUE X'5D'. *> Unprotected, numeric, nond
+          02  DFHPROTI  PIC X VALUE X'E8'. *> Protected, intensify, ligh
+          02  DFHPROTN  PIC X VALUE X'6C'. *> Protected, nondisplay, non
+          02  DFHDFFR   PIC X. *> Default outline                       
+          02  DFHUNDER  PIC X. *> Underline                             
+          02  DFHRIGHT  PIC X. *> Right vertical line                   
+          02  DFHOVER   PIC X. *> Overline                              
+          02  DFHLEFT   PIC X. *> Left vertical line                    
+          02  DFHBOX    PIC X. *> Underline and right vertical and overl
+          02  DFHSOSI   PIC X. *> SOSI=yes                              
+          02  DFHTRANS  PIC X. *> Background transparency               
+          02  DFHOPAQ   PIC X. *> No background transparency            
+      * <--END COPYBOOK-->
+                                                         
+                                                                        
+      *----------------------------------------------------------------*
+      *                        LINKAGE SECTION                          
+      *----------------------------------------------------------------*
+       LINKAGE SECTION.
+             01  DFHEIBLK.
+                 02  EIBTIME  COMP-3 PIC S9(7).
+                 02  EIBDATE  COMP-3 PIC S9(7).
+                 02  EIBTRNID PIC X(4).
+                 02  EIBTASKN COMP-3 PIC S9(7).
+                 02  EIBTRMID PIC X(4).
+                 02  DFHEIGDI COMP PIC S9(4).
+                 02  EIBCPOSN COMP PIC S9(4).
+                 02  EIBCALEN COMP-5 PIC S9(4).
+                 02  EIBAID   PIC X(1).
+                 02  EIBFN    PIC X(2).
+                 02  EIBRCODE PIC X(6).
+                 02  EIBDS    PIC X(8).
+                 02  EIBREQID PIC X(8).
+                 02  EIBRSRCE PIC X(8).
+                 02  EIBSYNC  PIC X(1).
+                 02  EIBFREE  PIC X(1).
+                 02  EIBRECV  PIC X(1).
+                 02  EIBFIL   PIC X(1).
+                 02  EIBATT   PIC X(1).
+                 02  EIBEOC   PIC X(1).
+                 02  EIBFMH   PIC X(1).
+                 02  EIBCOMPL PIC X(1).
+                 02  EIBSIG   PIC X(1).
+                 02  EIBCONF  PIC X(1).
+                 02  EIBERR   PIC X(1).
+                 02  EIBERRCD PIC X(4).
+                 02  EIBSYNRB PIC X(1).
+                 02  EIBNODAT PIC X(1).
+                 02  EIBRESP  COMP PIC S9(8).
+                 02  EIBRESP2 COMP PIC S9(8).
+                 02  EIBRLDBK PIC X(1).
+                                                       
+       01  DFHCOMMAREA.                                                 
+         05  LK-COMMAREA                           PIC X(01)            
+             OCCURS 1 TO 32767 TIMES DEPENDING ON EIBCALEN.             
+                                                                        
+      *----------------------------------------------------------------*
+      *                       PROCEDURE DIVISION                        
+      *----------------------------------------------------------------*
+       PROCEDURE DIVISION USING DFHEIBLK DFHCOMMAREA.                                              
+       MAIN-PARA.                                                       
+                                                                        
+           SET ERR-FLG-OFF TO TRUE                                      
+           SET TRANSACT-NOT-EOF TO TRUE                                 
+           SET SEND-ERASE-YES TO TRUE                                   
+                                                                        
+           MOVE SPACES TO WS-MESSAGE                                    
+                          ERRMSGO OF CORPT0AO                           
+                                                                        
+           IF EIBCALEN = 0                                              
+               MOVE 'COSGN00C' TO CDEMO-TO-PROGRAM                      
+               PERFORM RETURN-TO-PREV-SCREEN                            
+           ELSE                                                         
+               MOVE DFHCOMMAREA(1:EIBCALEN) TO CARDDEMO-COMMAREA        
+               IF NOT CDEMO-PGM-REENTER                                 
+                   SET CDEMO-PGM-REENTER    TO TRUE                     
+                   MOVE LOW-VALUES          TO CORPT0AO                 
+                   MOVE -1       TO MONTHLYL OF CORPT0AI                
+                   PERFORM SEND-TRNRPT-SCREEN                           
+               ELSE                                                     
+                   PERFORM RECEIVE-TRNRPT-SCREEN                        
+                   EVALUATE EIBAID                                      
+                       WHEN DFHENTER                                    
+                           PERFORM PROCESS-ENTER-KEY                    
+                       WHEN DFHPF3                                      
+                           MOVE 'COMEN01C' TO CDEMO-TO-PROGRAM          
+                           PERFORM RETURN-TO-PREV-SCREEN                
+                       WHEN OTHER                                       
+                           MOVE 'Y'                       TO WS-ERR-FLG 
+                           MOVE -1       TO MONTHLYL OF CORPT0AI        
+                           MOVE CCDA-MSG-INVALID-KEY      TO WS-MESSAGE 
+                           PERFORM SEND-TRNRPT-SCREEN                   
+                   END-EVALUATE                                         
+               END-IF                                                   
+           END-IF                                                       
+                                                                        
+           EXEC CICS RETURN                                             
+                     TRANSID (WS-TRANID)                                
+                     COMMAREA (CARDDEMO-COMMAREA)                       
+           END-EXEC.                                                    
+                                                                        
+                                                                        
+      *----------------------------------------------------------------*
+      *                      PROCESS-ENTER-KEY                          
+      *----------------------------------------------------------------*
+       PROCESS-ENTER-KEY.                                               
+                                                                        
+           DISPLAY 'PROCESS ENTER KEY'                                  
+                                                                        
+           EVALUATE TRUE                                                
+               WHEN MONTHLYI OF CORPT0AI NOT = SPACES AND LOW-VALUES    
+                   MOVE 'Monthly'   TO WS-REPORT-NAME                   
+                   MOVE FUNCTION CURRENT-DATE  TO WS-CURDATE-DATA       
+                                                                        
+                   MOVE WS-CURDATE-YEAR     TO WS-START-DATE-YYYY       
+                   MOVE WS-CURDATE-MONTH    TO WS-START-DATE-MM         
+                   MOVE '01'                TO WS-START-DATE-DD         
+                   MOVE WS-START-DATE       TO PARM-START-DATE-1        
+                                               PARM-START-DATE-2        
+                                                                        
+                   MOVE 1              TO WS-CURDATE-DAY                
+                   ADD 1               TO WS-CURDATE-MONTH              
+                   IF WS-CURDATE-MONTH > 12                             
+                       ADD 1           TO WS-CURDATE-YEAR               
+                       MOVE 1          TO WS-CURDATE-MONTH              
+                   END-IF                                               
+                   COMPUTE WS-CURDATE-N = FUNCTION DATE-OF-INTEGER(     
+                           FUNCTION INTEGER-OF-DATE(WS-CURDATE-N) - 1)  
+                                                                        
+                   MOVE WS-CURDATE-YEAR     TO WS-END-DATE-YYYY         
+                   MOVE WS-CURDATE-MONTH    TO WS-END-DATE-MM           
+                   MOVE WS-CURDATE-DAY      TO WS-END-DATE-DD           
+                   MOVE WS-END-DATE         TO PARM-END-DATE-1          
+                                               PARM-END-DATE-2          
+                                                                        
+                   PERFORM SUBMIT-JOB-TO-INTRDR                         
+               WHEN YEARLYI OF CORPT0AI NOT = SPACES AND LOW-VALUES     
+                   MOVE 'Yearly'   TO WS-REPORT-NAME                    
+                   MOVE FUNCTION CURRENT-DATE  TO WS-CURDATE-DATA       
+                                                                        
+                   MOVE WS-CURDATE-YEAR     TO WS-START-DATE-YYYY       
+                                               WS-END-DATE-YYYY         
+                   MOVE '01'                TO WS-START-DATE-MM         
+                                               WS-START-DATE-DD         
+                   MOVE WS-START-DATE       TO PARM-START-DATE-1        
+                                               PARM-START-DATE-2        
+                                                                        
+                   MOVE '12'                TO WS-END-DATE-MM           
+                   MOVE '31'                TO WS-END-DATE-DD           
+                   MOVE WS-END-DATE         TO PARM-END-DATE-1          
+                                               PARM-END-DATE-2          
+                                                                        
+                   PERFORM SUBMIT-JOB-TO-INTRDR                         
+               WHEN CUSTOMI OF CORPT0AI NOT = SPACES AND LOW-VALUES     
+                                                                        
+                   EVALUATE TRUE                                        
+                       WHEN SDTMMI OF CORPT0AI = SPACES OR              
+                                                   LOW-VALUES           
+                           MOVE 'Start Date - Month can NOT be empty...'
+                             TO WS-MESSAGE                              
+                           MOVE 'Y'     TO WS-ERR-FLG                   
+                           MOVE -1       TO SDTMML OF CORPT0AI          
+                           PERFORM SEND-TRNRPT-SCREEN                   
+                       WHEN SDTDDI OF CORPT0AI = SPACES OR              
+                                                   LOW-VALUES           
+                           MOVE 'Start Date - Day can NOT be empty...'  
+                             TO WS-MESSAGE                              
+                           MOVE 'Y'     TO WS-ERR-FLG                   
+                           MOVE -1       TO SDTDDL OF CORPT0AI          
+                           PERFORM SEND-TRNRPT-SCREEN                   
+                       WHEN SDTYYYYI OF CORPT0AI = SPACES OR            
+                                                   LOW-VALUES           
+                           MOVE 'Start Date - Year can NOT be empty...' 
+                             TO WS-MESSAGE                              
+                           MOVE 'Y'     TO WS-ERR-FLG                   
+                           MOVE -1       TO SDTYYYYL OF CORPT0AI        
+                           PERFORM SEND-TRNRPT-SCREEN                   
+                       WHEN EDTMMI OF CORPT0AI = SPACES OR              
+                                                   LOW-VALUES           
+                           MOVE 'End Date - Month can NOT be empty...'  
+                             TO WS-MESSAGE                              
+                           MOVE 'Y'     TO WS-ERR-FLG                   
+                           MOVE -1       TO EDTMML OF CORPT0AI          
+                           PERFORM SEND-TRNRPT-SCREEN                   
+                       WHEN EDTDDI OF CORPT0AI = SPACES OR              
+                                                   LOW-VALUES           
+                           MOVE 'End Date - Day can NOT be empty...'    
+                             TO WS-MESSAGE                              
+                           MOVE 'Y'     TO WS-ERR-FLG                   
+                           MOVE -1       TO EDTDDL OF CORPT0AI          
+                           PERFORM SEND-TRNRPT-SCREEN                   
+                       WHEN EDTYYYYI OF CORPT0AI = SPACES OR            
+                                                   LOW-VALUES           
+                           MOVE 'End Date - Year can NOT be empty...'   
+                             TO WS-MESSAGE                              
+                           MOVE 'Y'     TO WS-ERR-FLG                   
+                           MOVE -1       TO EDTYYYYL OF CORPT0AI        
+                           PERFORM SEND-TRNRPT-SCREEN                   
+                       WHEN OTHER                                       
+                           CONTINUE                                     
+                   END-EVALUATE                                         
+                                                                        
+                   COMPUTE WS-NUM-99 = FUNCTION NUMVAL-C                
+                                         (SDTMMI OF CORPT0AI)           
+                   MOVE WS-NUM-99      TO SDTMMI OF CORPT0AI            
+                                                                        
+                   COMPUTE WS-NUM-99 = FUNCTION NUMVAL-C                
+                                         (SDTDDI OF CORPT0AI)           
+                   MOVE WS-NUM-99      TO SDTDDI OF CORPT0AI            
+                                                                        
+                   COMPUTE WS-NUM-9999 = FUNCTION NUMVAL-C              
+                                           (SDTYYYYI OF CORPT0AI)       
+                   MOVE WS-NUM-9999      TO SDTYYYYI OF CORPT0AI        
+                                                                        
+                   COMPUTE WS-NUM-99 = FUNCTION NUMVAL-C                
+                                         (EDTMMI OF CORPT0AI)           
+                   MOVE WS-NUM-99      TO EDTMMI OF CORPT0AI            
+                                                                        
+                   COMPUTE WS-NUM-99 = FUNCTION NUMVAL-C                
+                                         (EDTDDI OF CORPT0AI)           
+                   MOVE WS-NUM-99      TO EDTDDI OF CORPT0AI            
+                                                                        
+                   COMPUTE WS-NUM-9999 = FUNCTION NUMVAL-C              
+                                           (EDTYYYYI OF CORPT0AI)       
+                   MOVE WS-NUM-9999      TO EDTYYYYI OF CORPT0AI        
+                                                                        
+                   IF SDTMMI OF CORPT0AI IS NOT NUMERIC OR              
+                      SDTMMI OF CORPT0AI > '12'                         
+                       MOVE 'Start Date - Not a valid Month...'         
+                         TO WS-MESSAGE                                  
+                       MOVE 'Y'     TO WS-ERR-FLG                       
+                       MOVE -1       TO SDTMML OF CORPT0AI              
+                       PERFORM SEND-TRNRPT-SCREEN                       
+                   END-IF                                               
+                                                                        
+                   IF SDTDDI OF CORPT0AI IS NOT NUMERIC OR              
+                      SDTDDI OF CORPT0AI > '31'                         
+                       MOVE 'Start Date - Not a valid Day...'           
+                         TO WS-MESSAGE                                  
+                       MOVE 'Y'     TO WS-ERR-FLG                       
+                       MOVE -1       TO SDTDDL OF CORPT0AI              
+                       PERFORM SEND-TRNRPT-SCREEN                       
+                   END-IF                                               
+                                                                        
+                   IF SDTYYYYI OF CORPT0AI IS NOT NUMERIC               
+                       MOVE 'Start Date - Not a valid Year...'          
+                         TO WS-MESSAGE                                  
+                       MOVE 'Y'     TO WS-ERR-FLG                       
+                       MOVE -1       TO SDTYYYYL OF CORPT0AI            
+                       PERFORM SEND-TRNRPT-SCREEN                       
+                   END-IF                                               
+                                                                        
+                   IF EDTMMI OF CORPT0AI IS NOT NUMERIC OR              
+                      EDTMMI OF CORPT0AI > '12'                         
+                       MOVE 'End Date - Not a valid Month...'           
+                         TO WS-MESSAGE                                  
+                       MOVE 'Y'     TO WS-ERR-FLG                       
+                       MOVE -1       TO EDTMML OF CORPT0AI              
+                       PERFORM SEND-TRNRPT-SCREEN                       
+                   END-IF                                               
+                                                                        
+                   IF EDTDDI OF CORPT0AI IS NOT NUMERIC OR              
+                      EDTDDI OF CORPT0AI > '31'                         
+                       MOVE 'End Date - Not a valid Day...'             
+                         TO WS-MESSAGE                                  
+                       MOVE 'Y'     TO WS-ERR-FLG                       
+                       MOVE -1       TO EDTDDL OF CORPT0AI              
+                       PERFORM SEND-TRNRPT-SCREEN                       
+                   END-IF                                               
+                                                                        
+                   IF EDTYYYYI OF CORPT0AI IS NOT NUMERIC               
+                       MOVE 'End Date - Not a valid Year...'            
+                         TO WS-MESSAGE                                  
+                       MOVE 'Y'     TO WS-ERR-FLG                       
+                       MOVE -1       TO EDTYYYYL OF CORPT0AI            
+                       PERFORM SEND-TRNRPT-SCREEN                       
+                   END-IF                                               
+                                                                        
+                   MOVE SDTYYYYI OF CORPT0AI TO WS-START-DATE-YYYY      
+                   MOVE SDTMMI   OF CORPT0AI TO WS-START-DATE-MM        
+                   MOVE SDTDDI   OF CORPT0AI TO WS-START-DATE-DD        
+                   MOVE EDTYYYYI OF CORPT0AI TO WS-END-DATE-YYYY        
+                   MOVE EDTMMI   OF CORPT0AI TO WS-END-DATE-MM          
+                   MOVE EDTDDI   OF CORPT0AI TO WS-END-DATE-DD          
+                                                                        
+                   MOVE WS-START-DATE        TO CSUTLDTC-DATE           
+                   MOVE WS-DATE-FORMAT       TO CSUTLDTC-DATE-FORMAT    
+                   MOVE SPACES               TO CSUTLDTC-RESULT         
+                                                                        
+                   CALL 'CSUTLDTC' USING   CSUTLDTC-DATE                
+                                           CSUTLDTC-DATE-FORMAT         
+                                           CSUTLDTC-RESULT              
+                                                                        
+                   IF CSUTLDTC-RESULT-SEV-CD = '0000'                   
+                       CONTINUE                                         
+                   ELSE                                                 
+                       IF CSUTLDTC-RESULT-MSG-NUM NOT = '2513'          
+                           MOVE 'Start Date - Not a valid date...'      
+                             TO WS-MESSAGE                              
+                           MOVE 'Y'     TO WS-ERR-FLG                   
+                           MOVE -1       TO SDTMML OF CORPT0AI          
+                           PERFORM SEND-TRNRPT-SCREEN                   
+                       END-IF                                           
+                   END-IF                                               
+                                                                        
+                   MOVE WS-END-DATE          TO CSUTLDTC-DATE           
+                   MOVE WS-DATE-FORMAT       TO CSUTLDTC-DATE-FORMAT    
+                   MOVE SPACES               TO CSUTLDTC-RESULT         
+                                                                        
+                   CALL 'CSUTLDTC' USING   CSUTLDTC-DATE                
+                                           CSUTLDTC-DATE-FORMAT         
+                                           CSUTLDTC-RESULT              
+                                                                        
+                   IF CSUTLDTC-RESULT-SEV-CD = '0000'                   
+                       CONTINUE                                         
+                   ELSE                                                 
+                       IF CSUTLDTC-RESULT-MSG-NUM NOT = '2513'          
+                           MOVE 'End Date - Not a valid date...'        
+                             TO WS-MESSAGE                              
+                           MOVE 'Y'     TO WS-ERR-FLG                   
+                           MOVE -1       TO EDTMML OF CORPT0AI          
+                           PERFORM SEND-TRNRPT-SCREEN                   
+                       END-IF                                           
+                   END-IF                                               
+                                                                        
+                                                                        
+                   MOVE WS-START-DATE       TO PARM-START-DATE-1        
+                                               PARM-START-DATE-2        
+                   MOVE WS-END-DATE         TO PARM-END-DATE-1          
+                                               PARM-END-DATE-2          
+                   MOVE 'Custom'   TO WS-REPORT-NAME                    
+                   IF NOT ERR-FLG-ON                                    
+                       PERFORM SUBMIT-JOB-TO-INTRDR                     
+                   END-IF                                               
+               WHEN OTHER                                               
+                   MOVE 'Select a report type to print report...' TO    
+                                   WS-MESSAGE                           
+                   MOVE 'Y'     TO WS-ERR-FLG                           
+                   MOVE -1       TO MONTHLYL OF CORPT0AI                
+                   PERFORM SEND-TRNRPT-SCREEN                           
+           END-EVALUATE                                                 
+                                                                        
+           IF NOT ERR-FLG-ON                                            
+                                                                        
+               PERFORM INITIALIZE-ALL-FIELDS                            
+               MOVE DFHGREEN           TO ERRMSGC  OF CORPT0AO          
+               STRING WS-REPORT-NAME   DELIMITED BY SPACE               
+                 ' report submitted for printing ...'                   
+                                       DELIMITED BY SIZE                
+                 INTO WS-MESSAGE                                        
+               MOVE -1       TO MONTHLYL OF CORPT0AI                    
+               PERFORM SEND-TRNRPT-SCREEN                               
+                                                                        
+           END-IF.                                                      
+                                                                        
+                                                                        
+      *----------------------------------------------------------------*
+      *                      SUBMIT-JOB-TO-INTRDR                       
+      *----------------------------------------------------------------*
+       SUBMIT-JOB-TO-INTRDR.                                            
+                                                                        
+           IF CONFIRMI OF CORPT0AI = SPACES OR LOW-VALUES               
+               STRING                                                   
+                 'Please confirm to print the '                         
+                                   DELIMITED BY SIZE                    
+                 WS-REPORT-NAME    DELIMITED BY SPACE                   
+                 ' report...'      DELIMITED BY SIZE                    
+                 INTO WS-MESSAGE                                        
+               MOVE 'Y'     TO WS-ERR-FLG                               
+               MOVE -1       TO CONFIRML OF CORPT0AI                    
+               PERFORM SEND-TRNRPT-SCREEN                               
+           END-IF                                                       
+                                                                        
+           IF NOT ERR-FLG-ON                                            
+               EVALUATE TRUE                                            
+                   WHEN CONFIRMI OF CORPT0AI = 'Y' OR 'y'               
+                       CONTINUE                                         
+                   WHEN CONFIRMI OF CORPT0AI = 'N' OR 'n'               
+                       PERFORM INITIALIZE-ALL-FIELDS                    
+                       MOVE 'Y'     TO WS-ERR-FLG                       
+                       PERFORM SEND-TRNRPT-SCREEN                       
+                   WHEN OTHER                                           
+                       STRING                                           
+                         '"'               DELIMITED BY SIZE            
+                         CONFIRMI OF CORPT0AI    DELIMITED BY SPACE     
+                         '" is not a valid value to confirm...'         
+                                           DELIMITED BY SIZE            
+                         INTO WS-MESSAGE                                
+                       MOVE 'Y'     TO WS-ERR-FLG                       
+                       MOVE -1       TO CONFIRML OF CORPT0AI            
+                       PERFORM SEND-TRNRPT-SCREEN                       
+               END-EVALUATE                                             
+                                                                        
+               SET END-LOOP-NO TO TRUE                                  
+                                                                        
+               PERFORM VARYING WS-IDX FROM 1 BY 1 UNTIL WS-IDX > 1000 OR
+                                      END-LOOP-YES  OR ERR-FLG-ON       
+                                                                        
+                   MOVE JOB-LINES(WS-IDX) TO JCL-RECORD                 
+                   IF JCL-RECORD = '/*EOF' OR                           
+                      JCL-RECORD = SPACES OR LOW-VALUES                 
+                       SET END-LOOP-YES TO TRUE                         
+                   END-IF                                               
+                                                                        
+                   PERFORM WIRTE-JOBSUB-TDQ                             
+               END-PERFORM                                              
+                                                                        
+           END-IF.                                                      
+                                                                        
+      *----------------------------------------------------------------*
+      *                      WIRTE-JOBSUB-TDQ                           
+      *----------------------------------------------------------------*
+       WIRTE-JOBSUB-TDQ.                                                
+                                                                        
+           EXEC CICS WRITEQ TD                                          
+             QUEUE ('JOBS')                                             
+             FROM (JCL-RECORD)                                          
+             LENGTH (LENGTH OF JCL-RECORD)                              
+             RESP(WS-RESP-CD)                                           
+             RESP2(WS-REAS-CD)                                          
+           END-EXEC.                                                    
+                                                                        
+           EVALUATE WS-RESP-CD                                          
+               WHEN DFHRESP(NORMAL)                                     
+                   CONTINUE                                             
+               WHEN OTHER                                               
+                   DISPLAY 'RESP:' WS-RESP-CD 'REAS:' WS-REAS-CD        
+                   MOVE 'Y'     TO WS-ERR-FLG                           
+                   MOVE 'Unable to Write TDQ (JOBS)...' TO              
+                                   WS-MESSAGE                           
+                   MOVE -1       TO MONTHLYL OF CORPT0AI                
+                   PERFORM SEND-TRNRPT-SCREEN                           
+           END-EVALUATE.                                                
+                                                                        
+      *----------------------------------------------------------------*
+      *                      RETURN-TO-PREV-SCREEN                      
+      *----------------------------------------------------------------*
+       RETURN-TO-PREV-SCREEN.                                           
+                                                                        
+           IF CDEMO-TO-PROGRAM = LOW-VALUES OR SPACES                   
+               MOVE 'COSGN00C' TO CDEMO-TO-PROGRAM                      
+           END-IF                                                       
+           MOVE WS-TRANID    TO CDEMO-FROM-TRANID                       
+           MOVE WS-PGMNAME   TO CDEMO-FROM-PROGRAM                      
+           MOVE ZEROS        TO CDEMO-PGM-CONTEXT                       
+           EXEC CICS                                                    
+               XCTL PROGRAM(CDEMO-TO-PROGRAM)                           
+               COMMAREA(CARDDEMO-COMMAREA)                              
+           END-EXEC.                                                    
+                                                                        
+      *----------------------------------------------------------------*
+      *                      SEND-TRNRPT-SCREEN                         
+      *----------------------------------------------------------------*
+       SEND-TRNRPT-SCREEN.                                              
+                                                                        
+           PERFORM POPULATE-HEADER-INFO                                 
+                                                                        
+           MOVE WS-MESSAGE TO ERRMSGO OF CORPT0AO                       
+                                                                        
+           IF SEND-ERASE-YES                                            
+               EXEC CICS SEND                                           
+                         MAP('CORPT0A')                                 
+                         MAPSET('CORPT00')                              
+                         FROM(CORPT0AO)                                 
+                         ERASE                                          
+                         CURSOR                                         
+               END-EXEC                                                 
+           ELSE                                                         
+               EXEC CICS SEND                                           
+                         MAP('CORPT0A')                                 
+                         MAPSET('CORPT00')                              
+                         FROM(CORPT0AO)                                 
+      *                  ERASE                                          
+                         CURSOR                                         
+               END-EXEC                                                 
+           END-IF.                                                      
+                                                                        
+           GO TO RETURN-TO-CICS.                                        
+                                                                        
+      *----------------------------------------------------------------*
+      *                         RETURN-TO-CICS                          
+      *----------------------------------------------------------------*
+       RETURN-TO-CICS.                                                  
+                                                                        
+           EXEC CICS RETURN                                             
+                     TRANSID (WS-TRANID)                                
+                     COMMAREA (CARDDEMO-COMMAREA)                       
+      *              LENGTH(LENGTH OF CARDDEMO-COMMAREA)                
+           END-EXEC.                                                    
+                                                                        
+      *----------------------------------------------------------------*
+      *                      RECEIVE-TRNRPT-SCREEN                      
+      *----------------------------------------------------------------*
+       RECEIVE-TRNRPT-SCREEN.                                           
+                                                                        
+           EXEC CICS RECEIVE                                            
+                     MAP('CORPT0A')                                     
+                     MAPSET('CORPT00')                                  
+                     INTO(CORPT0AI)                                     
+                     RESP(WS-RESP-CD)                                   
+                     RESP2(WS-REAS-CD)                                  
+           END-EXEC.                                                    
+                                                                        
+      *----------------------------------------------------------------*
+      *                      POPULATE-HEADER-INFO                       
+      *----------------------------------------------------------------*
+       POPULATE-HEADER-INFO.                                            
+                                                                        
+           MOVE FUNCTION CURRENT-DATE  TO WS-CURDATE-DATA               
+                                                                        
+           MOVE CCDA-TITLE01           TO TITLE01O OF CORPT0AO          
+           MOVE CCDA-TITLE02           TO TITLE02O OF CORPT0AO          
+           MOVE WS-TRANID              TO TRNNAMEO OF CORPT0AO          
+           MOVE WS-PGMNAME             TO PGMNAMEO OF CORPT0AO          
+                                                                        
+           MOVE WS-CURDATE-MONTH       TO WS-CURDATE-MM                 
+           MOVE WS-CURDATE-DAY         TO WS-CURDATE-DD                 
+           MOVE WS-CURDATE-YEAR(3:2)   TO WS-CURDATE-YY                 
+                                                                        
+           MOVE WS-CURDATE-MM-DD-YY    TO CURDATEO OF CORPT0AO          
+                                                                        
+           MOVE WS-CURTIME-HOURS       TO WS-CURTIME-HH                 
+           MOVE WS-CURTIME-MINUTE      TO WS-CURTIME-MM                 
+           MOVE WS-CURTIME-SECOND      TO WS-CURTIME-SS                 
+                                                                        
+           MOVE WS-CURTIME-HH-MM-SS    TO CURTIMEO OF CORPT0AO.         
+                                                                        
+      *----------------------------------------------------------------*
+      *                      INITIALIZE-ALL-FIELDS                      
+      *----------------------------------------------------------------*
+       INITIALIZE-ALL-FIELDS.                                           
+                                                                        
+           MOVE -1              TO MONTHLYL OF CORPT0AI                 
+           INITIALIZE              MONTHLYI OF CORPT0AI                 
+                                   YEARLYI  OF CORPT0AI                 
+                                   CUSTOMI  OF CORPT0AI                 
+                                   SDTMMI   OF CORPT0AI                 
+                                   SDTDDI   OF CORPT0AI                 
+                                   SDTYYYYI OF CORPT0AI                 
+                                   EDTMMI   OF CORPT0AI                 
+                                   EDTDDI   OF CORPT0AI                 
+                                   EDTYYYYI OF CORPT0AI                 
+                                   CONFIRMI OF CORPT0AI                 
+                                   WS-MESSAGE.                          
+      *                                                                 
+      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:12:33 CDT 
+      *                                                                 

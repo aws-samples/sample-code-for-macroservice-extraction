@@ -1,0 +1,28 @@
+{
+  "name": "CUSTFILE.jcl",
+  "relPath": "app/jcl/CUSTFILE.jcl",
+  "nbLines": 84,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:28.851",
+    "endDate": "2026-02-05 17:39:29.000",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/jcl/CUSTFILE.jcl.groovy",
+      "jcl/prepro/app/jcl/CUSTFILE.jcl.prepro"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.503",
+    "status": "SUCCESS",
+    "outputs": [],
+    "tags": []
+  }
+}

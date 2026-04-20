@@ -1,0 +1,52 @@
+{
+  "name": "COADM01C.cbl",
+  "relPath": "app/cbl/COADM01C.cbl",
+  "nbLines": 288,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:03.719",
+    "endDate": "2026-02-05 17:39:14.772",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/cbl/COADM01C.cbl.ds",
+      "cobol/dsl/app/cbl/COADM01C.cbl.prepro",
+      "cobol/dsl/app/cbl/COADM01C.cbl.stm"
+    ],
+    "tags": [
+      "HAS_CICS",
+      "HAS_STATEMACHINES"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.545",
+    "status": "SUCCESS",
+    "outputs": [
+      "app-pom/app-entities/src/main/java/com/company/app/coadm01c/business/context/Coadm01cConfiguration.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coadm01c/business/context/Coadm01cContext.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coadm01c/business/model/CarddemoAdminMenuOptions.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coadm01c/business/model/CarddemoCommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coadm01c/business/model/CcdaCommonMessages.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coadm01c/business/model/CcdaScreenTitle.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coadm01c/business/model/Dfhaid.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coadm01c/business/model/Dfhbmsca.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coadm01c/business/model/Dfhcommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coadm01c/business/model/Dfheiblk.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coadm01c/business/model/Group1.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coadm01c/business/model/SecUserData.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coadm01c/business/model/WsDateTime.java",
+      "app-pom/app-entities/src/main/java/com/company/app/coadm01c/business/model/WsVariables.java",
+      "app-pom/app-service/src/main/java/com/company/app/coadm01c/service/Coadm01cProcess.java",
+      "app-pom/app-service/src/main/java/com/company/app/coadm01c/service/impl/Coadm01cProcessImpl.java",
+      "app-pom/app-service/src/main/java/com/company/app/coadm01c/statemachine/Coadm01cProcedureDivisionStateMachineController.java",
+      "app-pom/app-service/src/main/java/com/company/app/coadm01c/statemachine/Coadm01cProcedureDivisionStateMachineService.java",
+      "app-pom/app-service/src/main/java/com/company/app/program/Coadm01c.java"
+    ],
+    "tags": []
+  }
+}

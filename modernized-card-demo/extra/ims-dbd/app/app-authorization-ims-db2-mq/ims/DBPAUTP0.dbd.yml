@@ -1,0 +1,52 @@
+!com.netfective.bluage.gapwalk.jhdb.metadata.DatabaseDefinition
+name: DBPAUTP0
+accessMethod: VSAM
+accessType: HIDAM
+dataSets: 
+- !com.netfective.bluage.gapwalk.jhdb.metadata.items.DataSet
+   name: DDPAUTP0
+   segments: 
+   - PAUTSUM0
+   - PAUTDTL1
+segments: 
+- !com.netfective.bluage.gapwalk.jhdb.metadata.items.Segment
+   name: PAUTSUM0
+   byteLength: 100
+   fields: 
+   - &1 !com.netfective.bluage.gapwalk.jhdb.metadata.items.Field
+      name: ACCNTID
+      byteLength: 6
+      offset: 0
+      sequence: true
+      sequenceType: U
+      type: P
+   - !com.netfective.bluage.gapwalk.jhdb.metadata.items.Field
+      name: _UNNAMED_1
+      byteLength: 94
+      offset: 6
+   logicalChildren: 
+   - !com.netfective.bluage.gapwalk.jhdb.metadata.items.LogicalChild
+      name: PAUTINDX
+      dbName: DBPAUTX0
+      pointer: INDX
+   parent: 0
+   pointer: 
+   - TWINBWD
+   sequenceField: *1
+- !com.netfective.bluage.gapwalk.jhdb.metadata.items.Segment
+   name: PAUTDTL1
+   byteLength: 200
+   fields: 
+   - &2 !com.netfective.bluage.gapwalk.jhdb.metadata.items.Field
+      name: PAUT9CTS
+      byteLength: 8
+      offset: 0
+      sequence: true
+      sequenceType: U
+      type: C
+   - !com.netfective.bluage.gapwalk.jhdb.metadata.items.Field
+      name: _UNNAMED_1
+      byteLength: 192
+      offset: 8
+   parent: PAUTSUM0
+   sequenceField: *2

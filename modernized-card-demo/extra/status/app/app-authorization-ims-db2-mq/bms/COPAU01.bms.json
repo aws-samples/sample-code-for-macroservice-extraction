@@ -1,0 +1,17 @@
+{
+  "name": "COPAU01.bms",
+  "relPath": "app/app-authorization-ims-db2-mq/bms/COPAU01.bms",
+  "nbLines": 294,
+  "language": "BMS",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.028",
+    "endDate": "2026-02-05 17:38:56.520",
+    "status": "SUCCESS",
+    "outputs": [
+      "bms/app/app-authorization-ims-db2-mq/bms/COPAU01.bms.json"
+    ],
+    "tags": []
+  }
+}

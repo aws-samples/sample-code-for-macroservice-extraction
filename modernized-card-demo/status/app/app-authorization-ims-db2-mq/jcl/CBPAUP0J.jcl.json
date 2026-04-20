@@ -1,0 +1,28 @@
+{
+  "name": "CBPAUP0J.jcl",
+  "relPath": "app/app-authorization-ims-db2-mq/jcl/CBPAUP0J.jcl",
+  "nbLines": 46,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.134",
+    "endDate": "2026-02-05 17:38:56.498",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/app-authorization-ims-db2-mq/jcl/CBPAUP0J.jcl.groovy",
+      "jcl/prepro/app/app-authorization-ims-db2-mq/jcl/CBPAUP0J.jcl.prepro"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.626",
+    "endDate": "2026-02-05 17:40:29.611",
+    "status": "SUCCESS",
+    "outputs": [],
+    "tags": []
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "COACTVW.CPY",
+  "relPath": "app/cpy-bms/COACTVW.CPY",
+  "nbLines": 464,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

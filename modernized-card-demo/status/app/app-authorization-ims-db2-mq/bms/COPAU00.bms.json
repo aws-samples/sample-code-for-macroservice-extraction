@@ -1,0 +1,34 @@
+{
+  "name": "COPAU00.bms",
+  "relPath": "app/app-authorization-ims-db2-mq/bms/COPAU00.bms",
+  "nbLines": 515,
+  "language": "BMS",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.028",
+    "endDate": "2026-02-05 17:38:56.510",
+    "status": "SUCCESS",
+    "outputs": [
+      "bms/app/app-authorization-ims-db2-mq/bms/COPAU00.bms.json"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.626",
+    "endDate": "2026-02-05 17:40:29.604",
+    "status": "SUCCESS",
+    "outputs": [
+      "app-pom/app-service/src/main/resources/maps/COPAU00.bms.json",
+      "app-pom/app-web/angular/src/app/maps/copau00/copau00-copau0a.component.html",
+      "app-pom/app-web/angular/src/app/maps/copau00/copau00-copau0a.component.ts",
+      "app-pom/app-web/angular/src/app/maps/copau00/copau00.module.ts",
+      "app-pom/app-web/angular/src/app/maps/copau00/index.ts",
+      "app-pom/app-web/maps/COPAU00.bms.json"
+    ],
+    "tags": []
+  }
+}

@@ -1,0 +1,83 @@
+//CREADB2  JOB (DB2CR),'SNJARAO',CLASS=A,MSGCLASS=A,         TIME=1440,NOTIFY=&SYSUID,TYPRUN=SCAN
+<COMMENT>//******************************************************************    </COMMENT>
+<COMMENT>//* Copyright Amazon.com, Inc. or its affiliates.                       </COMMENT>
+<COMMENT>//* All Rights Reserved.                                                </COMMENT>
+<COMMENT>//*                                                                     </COMMENT>
+<COMMENT>//* Licensed under the Apache License, Version 2.0 (the "License").     </COMMENT>
+<COMMENT>//* You may not use this file except in compliance with the License.    </COMMENT>
+<COMMENT>//* You may obtain a copy of the License at                             </COMMENT>
+<COMMENT>//*                                                                     </COMMENT>
+<COMMENT>//*    http://www.apache.org/licenses/LICENSE-2.0                       </COMMENT>
+<COMMENT>//*                                                                     </COMMENT>
+<COMMENT>//* Unless required by applicable law or agreed to in writing,          </COMMENT>
+<COMMENT>//* software distributed under the License is distributed on an         </COMMENT>
+<COMMENT>//* "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,        </COMMENT>
+<COMMENT>//* either express or implied. See the License for the specific         </COMMENT>
+<COMMENT>//* language governing permissions and limitations under the License    </COMMENT>
+<COMMENT>//********************************************************************* </COMMENT>
+<COMMENT>//****  Create CARDDEMO Database in DAZ1 subsystem (SSID=DAZ1)   ****** </COMMENT>
+<COMMENT>//********************************************************************* </COMMENT>
+<COMMENT>//****  You can run the SQLs linked here through SPUFI           ****** </COMMENT>
+<COMMENT>//****  If you prefer JCL, you can run them from this job        ****** </COMMENT>
+<COMMENT>//****  You may need to bind the utilities used first though     ****** </COMMENT>
+<COMMENT>//****  See AWS.M2.CARDDEMO.JCL.UTIL(BINDTIAD) to see how        ****** </COMMENT>
+<COMMENT>//********************************************************************* </COMMENT>
+<COMMENT>//*  SET PARMS FOR THIS JOB:                                            </COMMENT>
+<COMMENT>//********************************************************************* </COMMENT>
+//   SET CODER=AWS
+//   SET LBNM=&CODER..M2.CARDDEMO
+//   SET DB2S=DAZ1
+<COMMENT>//********************************************************************* </COMMENT>
+//JOBLIB  DD  DSN=OEM.DB2.&DB2S..SDSNLOAD,DISP=SHR
+//  DD  DSN=OEM.DB2.&DB2S..SDSNLOAD,DISP=SHR
+//  DD  DSN=CEE.SCEERUN,DISP=SHR
+<COMMENT>//********************************************************************* </COMMENT>
+<COMMENT>//****  STEP 00 : Free existing plans and packages               ****** </COMMENT>
+<COMMENT>//****          : It ends with RC 8 if not existing.             ****** </COMMENT>
+<COMMENT>//****          : So dont run it if creating new database        ****** </COMMENT>
+<COMMENT>//********************************************************************* </COMMENT>
+//FREEPLN EXEC PGM=IKJEFT01,DYNAMNBR=20
+//STEPLIB  DD DISP=SHR,DSN=OEM.DB2.DAZ1.SDSNEXIT
+//         DD DISP=SHR,DSN=OEMA.DB2.VERSIONA.SDSNLOAD
+//SYSPRINT DD SYSOUT=*
+//SYSTSPRT DD SYSOUT=*
+//SYSUDUMP DD SYSOUT=*
+//SYSTSIN  DD DISP=SHR,DSN=&LBNM..CNTL(DB2FREE)
+<COMMENT>//********************************************************************* </COMMENT>
+<COMMENT>//****  STEP 10 : Use Utility DSNTIAD to create the database     ****** </COMMENT>
+<COMMENT>//****            This uses an existing STOGROUP AWST1STG        ****** </COMMENT>
+<COMMENT>//****            You would have to create it if not available   ****** </COMMENT>
+<COMMENT>//********************************************************************* </COMMENT>
+//CRCRDDB  EXEC PGM=IKJEFT01,DYNAMNBR=20
+//STEPLIB  DD DISP=SHR,DSN=OEM.DB2.&DB2S..RUNLIB.LOAD
+//         DD DISP=SHR,DSN=OEMA.DB2.VERSIONA.SDSNLOAD
+//SYSTSPRT DD SYSOUT=*
+//SYSUDUMP DD SYSOUT=*
+//SYSPRINT DD SYSOUT=*
+//SYSTSIN  DD DISP=SHR,DSN=&LBNM..CNTL(DB2TIAD1)
+//SYSIN    DD DISP=SHR,DSN=&LBNM..CNTL(DB2CREAT)
+<COMMENT>//********************************************************************* </COMMENT>
+<COMMENT>//****  STEP 20 : Load the transaction Type table                ****** </COMMENT>
+<COMMENT>//****            using DSNTEP4 utility                          ****** </COMMENT>
+<COMMENT>//********************************************************************* </COMMENT>
+//LDTTYPE  EXEC PGM=IEFBR14,COND=(0,NE)
+//RUNTEP2  EXEC PGM=IKJEFT01,DYNAMNBR=20
+//STEPLIB  DD DISP=SHR,DSN=OEM.DB2.&DB2S..RUNLIB.LOAD
+//         DD DISP=SHR,DSN=OEMA.DB2.VERSIONA.SDSNLOAD
+//SYSTSPRT DD SYSOUT=*
+//SYSUDUMP DD SYSOUT=*
+//SYSPRINT DD SYSOUT=*
+//SYSTSIN  DD DISP=SHR,DSN=&LBNM..CNTL(DB2TEP41)
+//SYSIN    DD DISP=SHR,DSN=&LBNM..CNTL(DB2LTTYP)
+<COMMENT>//********************************************************************* </COMMENT>
+<COMMENT>//****  STEP 30 : Load Transaction Type Category table           ****** </COMMENT>
+<COMMENT>//****            using DSNTEP4 utility                          ****** </COMMENT>
+<COMMENT>//********************************************************************* </COMMENT>
+//LDTCCAT  EXEC PGM=IKJEFT01,DYNAMNBR=20,COND=(0,NE)
+//STEPLIB  DD  DISP=SHR,DSN=OEM.DB2.&DB2S..RUNLIB.LOAD
+//         DD  DISP=SHR,DSN=OEMA.DB2.VERSIONA.SDSNLOAD
+//SYSTSPRT DD SYSOUT=*
+//SYSUDUMP DD SYSOUT=*
+//SYSPRINT DD SYSOUT=*
+//SYSTSIN  DD DISP=SHR,DSN=&LBNM..CNTL(DB2TEP41)
+//SYSIN    DD DISP=SHR,DSN=&LBNM..CNTL(DB2LTCAT)

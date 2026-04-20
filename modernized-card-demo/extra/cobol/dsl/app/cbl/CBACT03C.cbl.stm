@@ -1,0 +1,134 @@
+Module Cbact03c (entry: procedureDivision)
+Source: ""
+ProgramId: "CBACT03C"
+
+
+Process procedureDivision()
+  comment("PROGRAM-ID.CBACT03C.", true)
+  comment(" AUTHOR.        AWS.", true)
+  comment("", true)
+  comment("*****************************************************************", true)
+  comment(" Program     : CBACT03C.CBL", true)
+  comment(" Application : CardDemo", true)
+  comment(" Type        : BATCH COBOL Program", true)
+  comment(" Function    : Read and print account cross reference data file.", true)
+  comment("*****************************************************************", true)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", true)
+  comment(" All Rights Reserved.", true)
+  comment("", true)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", true)
+  comment(" You may not use this file except in compliance with the License.", true)
+  comment(" You may obtain a copy of the License at", true)
+  comment("", true)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", true)
+  comment("", true)
+  comment(" Unless required by applicable law or agreed to in writing,", true)
+  comment(" software distributed under the License is distributed on an", true)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", true)
+  comment(" either express or implied. See the License for the specific", true)
+  comment(" language governing permissions and limitations under the License", true)
+  comment("*****************************************************************", true)
+  comment("", true)
+  comment("****************************************************************", false)
+  LoggerUtils::info("START OF EXECUTION OF PROGRAM CBACT03C")
+  callProcess _0000XreffileOpen()
+  while ((END-OF-FILE != "Y")) {
+    if ((END-OF-FILE == "N")) {
+      callProcess _1000XreffileGetNext()
+      if ((END-OF-FILE == "N")) {
+        LoggerUtils::info(CARD-XREF-RECORD)
+      }
+    }
+  }
+  callProcess _9000XreffileClose()
+  LoggerUtils::info("END OF EXECUTION OF PROGRAM CBACT03C")
+  if (Context::isMainProgram()) {
+    ExecutionController::stopRunUnit()
+  }
+
+Process _1000XreffileGetNext()
+  comment("****************************************************************", true)
+  comment(" I/O ROUTINES TO ACCESS A KSDS, VSAM DATA SET...               *", true)
+  comment("****************************************************************", true)
+  if (IndexedFile::read("XREFFILE-FILE")) {
+    CARD-XREF-RECORD = FD-XREFFILE-REC
+  }
+  if ((XREFFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+    LoggerUtils::info(CARD-XREF-RECORD)
+  } else {
+    if ((XREFFILE-STATUS == "10")) {
+      APPL-RESULT = 16
+    } else {
+      APPL-RESULT = 12
+    }
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    if (APPL-EOF) {
+      END-OF-FILE = "Y"
+    } else {
+      LoggerUtils::info("ERROR READING XREFFILE")
+      IO-STATUS = XREFFILE-STATUS
+      callProcess _9910DisplayIoStatus()
+      callProcess _9999AbendProgram()
+    }
+  }
+
+Process _0000XreffileOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::open("INPUT", "XREFFILE-FILE")
+  if ((XREFFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING XREFFILE")
+    IO-STATUS = XREFFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _9000XreffileClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::close("XREFFILE-FILE")
+  if ((XREFFILE-STATUS == "00")) {
+    APPL-RESULT = (APPL-RESULT - APPL-RESULT)
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING XREFFILE")
+    IO-STATUS = XREFFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _9999AbendProgram()
+  LoggerUtils::info("ABENDING PROGRAM")
+  TIMING = 0
+  ABCODE = 999
+  @CallBuilder.newInstance().byReference(ABCODE).byReference(TIMING).call("CEE3ABD")
+
+Process _9910DisplayIoStatus()
+  comment("****************************************************************", true)
+  if ((!(DataUtils::isNumeric(IO-STATUS)) || (IO-STAT1 == "9"))) {
+    IO-STATUS-04[0:1] = IO-STAT1
+    TWO-BYTES-BINARY = 0
+    DataUtils::setValue(IO-STAT2, TWO-BYTES-RIGHT)
+    IO-STATUS-0403 = TWO-BYTES-BINARY
+    LoggerUtils::info("FILE STATUS IS: NNNN", IO-STATUS-04)
+  } else {
+    IO-STATUS-04 = "0000"
+    IO-STATUS-04[2:2] = IO-STATUS
+    LoggerUtils::info("FILE STATUS IS: NNNN", IO-STATUS-04)
+  }
+  comment(" Ver: CardDemo_v2.0-25-gdb72e6b-235 Date: 2025-04-29 11:01:27 CDT", false)

@@ -1,0 +1,15 @@
+{
+  "name": "trancatg.txt",
+  "relPath": "app/data/ASCII/trancatg.txt",
+  "nbLines": 18,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

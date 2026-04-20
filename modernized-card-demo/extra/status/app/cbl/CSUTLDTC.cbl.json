@@ -1,0 +1,19 @@
+{
+  "name": "CSUTLDTC.cbl",
+  "relPath": "app/cbl/CSUTLDTC.cbl",
+  "nbLines": 157,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:25.866",
+    "endDate": "2026-02-05 17:39:27.488",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/cbl/CSUTLDTC.cbl.ds",
+      "cobol/dsl/app/cbl/CSUTLDTC.cbl.prepro",
+      "cobol/dsl/app/cbl/CSUTLDTC.cbl.stm"
+    ],
+    "tags": []
+  }
+}

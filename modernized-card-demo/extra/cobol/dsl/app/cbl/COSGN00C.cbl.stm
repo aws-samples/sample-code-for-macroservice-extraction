@@ -1,0 +1,166 @@
+Module Cosgn00c (entry: mainPara)
+Source: ""
+ProgramId: "COSGN00C"
+
+
+Process mainPara()
+  comment("PROGRAM-ID.COSGN00C.", true)
+  comment(" AUTHOR.     AWS.", true)
+  comment("", true)
+  DataUtils::bind(DFHEIBLK, ArgUtils::get(0))
+  DataUtils::bind(DFHCOMMAREA, ArgUtils::get(1))
+  comment("*****************************************************************", false)
+  comment(" Program     : COSGN00C.CBL", false)
+  comment(" Application : CardDemo", false)
+  comment(" Type        : CICS COBOL Program", false)
+  comment(" Function    : Signon Screen for the CardDemo Application", false)
+  comment("*****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("*****************************************************************", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                     WORKING STORAGE SECTION", false)
+  comment("----------------------------------------------------------------*", false)
+  comment(" No background transparency", false)
+  comment("COPY DFHATTR.", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                        LINKAGE SECTION", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                      PROCEDURE DIVISION", false)
+  comment("----------------------------------------------------------------*", false)
+  ERR-FLG-OFF = true
+  DataUtils::setToBlank(WS-MESSAGE)
+  DataUtils::setToBlank(ERRMSGO)
+  if ((EIBCALEN == 0)) {
+    COSGN0AO = #LOW_VALUE
+    USERIDL = -1
+    callProcess sendSignonScreen()
+  } else {
+    multif ((EIBAID == DFHENTER)) {
+      callProcess processEnterKey()
+    } else if ((EIBAID == DFHPF3)) {
+      WS-MESSAGE = CCDA-MSG-THANK-YOU
+      callProcess sendPlainText()
+    } else {
+      WS-ERR-FLG = "Y"
+      WS-MESSAGE = CCDA-MSG-INVALID-KEY
+      callProcess sendSignonScreen()
+    }
+  }
+  @ReturnBuilder.newInstance().withTransID(WS-TRANID).withCommarea(CARDDEMO-COMMAREA).withLength(DataUtils::sizeOf(CARDDEMO-COMMAREA)).execute().handleException()
+
+Process processEnterKey()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      PROCESS-ENTER-KEY", true)
+  comment("----------------------------------------------------------------*", true)
+  @ReceiveMapBuilder.newInstance().withMap("COSGN0A").withMapset("COSGN00").into(COSGN0AI).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((DataUtils::isBlank(USERIDI) || DataUtils::isLowValue(USERIDI))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Please enter User ID ..."
+    USERIDL = -1
+    callProcess sendSignonScreen()
+  } else if ((DataUtils::isBlank(PASSWDI) || DataUtils::isLowValue(PASSWDI))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Please enter Password ..."
+    PASSWDL = -1
+    callProcess sendSignonScreen()
+  } else {
+    comment("Do nothing", false)
+  }
+  WS-USER-ID = StringUtils::upperCase(USERIDI)
+  CDEMO-USER-ID = StringUtils::upperCase(USERIDI)
+  WS-USER-PWD = StringUtils::upperCase(PASSWDI)
+  if (!(ERR-FLG-ON)) {
+    callProcess readUserSecFile()
+  }
+
+Process sendSignonScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      SEND-SIGNON-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  callProcess populateHeaderInfo()
+  ERRMSGO = WS-MESSAGE
+  @SendMapBuilder.newInstance().withMap("COSGN0A").withMapset("COSGN00").withData(COSGN0AO).withErase().withCursor().execute().handleException()
+
+Process sendPlainText()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      SEND-PLAIN-TEXT", true)
+  comment("----------------------------------------------------------------*", true)
+  @SendTextBuilder.newInstance().withData(WS-MESSAGE).withLength(DataUtils::sizeOf(WS-MESSAGE)).withErase().withFreeKB().execute().handleException()
+  @ReturnBuilder.newInstance().execute().handleException()
+
+Process populateHeaderInfo()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      POPULATE-HEADER-INFO", true)
+  comment("----------------------------------------------------------------*", true)
+  WS-CURDATE-DATA = DateHelper::getFormattedDate("yyyyMMddHHmmssSSZZZ")
+  DataUtils::setValue(CCDA-TITLE01, TITLE01O)
+  DataUtils::setValue(CCDA-TITLE02, TITLE02O)
+  DataUtils::setValue(WS-TRANID, TRNNAMEO)
+  DataUtils::setValue(WS-PGMNAME, PGMNAMEO)
+  WS-CURDATE-MM = WS-CURDATE-MONTH
+  WS-CURDATE-DD = WS-CURDATE-DAY
+  WS-CURDATE-YY = WS-DATE-TIME.WS-CURDATE-DATA.WS-CURDATE.WS-CURDATE-YEAR[2:2]
+  CURDATEO = WS-CURDATE-MM-DD-YY
+  WS-CURTIME-HH = WS-CURTIME-HOURS
+  WS-CURTIME-MM = WS-CURTIME-MINUTE
+  WS-CURTIME-SS = WS-CURTIME-SECOND
+  CURTIMEO = WS-CURTIME-HH-MM-SS
+  APPLIDO = Jics::applid()
+  SYSIDO = Jics::sysid()
+
+Process readUserSecFile()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      READ-USER-SEC-FILE", true)
+  comment("----------------------------------------------------------------*", true)
+  @JicsFileBuilder.newInstance(WS-USRSEC-FILE).read().into(SEC-USER-DATA).length(DataUtils::sizeOf(SEC-USER-DATA)).recordIndentificationField(WS-USER-ID).keyLength(DataUtils::sizeOf(WS-USER-ID), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == 0)) {
+    if ((SEC-USR-PWD == WS-USER-PWD)) {
+      DataUtils::setValue(WS-TRANID, CDEMO-FROM-TRANID)
+      DataUtils::setValue(WS-PGMNAME, CDEMO-FROM-PROGRAM)
+      DataUtils::setValue(WS-USER-ID, CDEMO-USER-ID)
+      DataUtils::setValue(SEC-USR-TYPE, CDEMO-USER-TYPE)
+      DataUtils::setToZeroes(CDEMO-PGM-CONTEXT)
+      if (CDEMO-USRTYP-ADMIN) {
+        @XCTLBuilder.newInstance().withProgram("COADM01C").withNonParentCommarea(CARDDEMO-COMMAREA).execute().handleException()
+      } else {
+        @XCTLBuilder.newInstance().withProgram("COMEN01C").withNonParentCommarea(CARDDEMO-COMMAREA).execute().handleException()
+      }
+    } else {
+      WS-MESSAGE = "Wrong Password. Try again ..."
+      PASSWDL = -1
+      callProcess sendSignonScreen()
+    }
+  } else if ((WS-RESP-CD == 13)) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "User not found. Try again ..."
+    USERIDL = -1
+    callProcess sendSignonScreen()
+  } else {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Unable to verify the User ..."
+    USERIDL = -1
+    callProcess sendSignonScreen()
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:12:33 CDT", false)

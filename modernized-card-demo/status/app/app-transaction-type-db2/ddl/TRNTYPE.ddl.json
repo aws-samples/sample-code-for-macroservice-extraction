@@ -1,0 +1,31 @@
+{
+  "name": "TRNTYPE.ddl",
+  "relPath": "app/app-transaction-type-db2/ddl/TRNTYPE.ddl",
+  "nbLines": 3,
+  "language": "SQL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:27.482",
+    "endDate": "2026-02-05 17:39:27.663",
+    "status": "SUCCESS",
+    "outputs": [
+      "database/primary-keys-drop/TRNTYPE.pk.sql",
+      "database/primary-keys/TRNTYPE.pk.sql",
+      "database/tables-drop/TRNTYPE.table.sql",
+      "database/tables-truncate/TRNTYPE.table.sql",
+      "database/tables/TRNTYPE.table.sql",
+      "database/tablespaces-drop/TRNTYPE.tablespace.sql",
+      "database/tablespaces/TRNTYPE.tablespace.sql"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": []
+  }
+}

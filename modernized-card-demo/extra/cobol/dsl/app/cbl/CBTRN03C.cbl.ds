@@ -1,0 +1,288 @@
+options {
+	initDefaultByte : 0,
+	legacySystem : ZOS,
+	outDD : STDOUT,
+	dateFormatMode : ISO
+}
+
+# *****************************************************************
+#  Program     : CBTRN03C.CBL
+#  Application : CardDemo
+#  Type        : BATCH COBOL Program
+#  Function    : Print the transaction detail report.
+# *****************************************************************
+#  Copyright Amazon.com, Inc. or its affiliates.
+#  All Rights Reserved.
+# 
+#  Licensed under the Apache License, Version 2.0 (the "License").
+#  You may not use this file except in compliance with the License.
+#  You may obtain a copy of the License at
+# 
+#     http://www.apache.org/licenses/LICENSE-2.0
+# 
+#  Unless required by applicable law or agreed to in writing,
+#  software distributed under the License is distributed on an
+#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+#  either express or implied. See the License for the specific
+#  language governing permissions and limitations under the License
+# *****************************************************************
+# 
+file TRANSACT-FILE TRANFILE
+	structure {
+		organization : recordSequential,
+		fileStatus : TRANFILE-STATUS
+	}
+	{
+		FD-TRANFILE-REC : {
+			FD-TRANS-DATA : alphanumeric(length : 304),
+			FD-TRAN-PROC-TS : alphanumeric(length : 26),
+			FD-FILLER : alphanumeric(length : 20)
+		}
+	}
+
+file XREF-FILE CARDXREF
+	structure {
+		organization : indexed,
+		accessMode : random,
+		recordKey : FD-XREF-CARD-NUM,
+		fileStatus : CARDXREF-STATUS
+	}
+	{
+		FD-CARDXREF-REC : {
+			FD-XREF-CARD-NUM : alphanumeric(length : 16),
+			FD-XREF-DATA : alphanumeric(length : 34)
+		}
+	}
+
+file TRANTYPE-FILE TRANTYPE
+	structure {
+		organization : indexed,
+		accessMode : random,
+		recordKey : FD-TRAN-TYPE,
+		fileStatus : TRANTYPE-STATUS
+	}
+	{
+		FD-TRANTYPE-REC : {
+			FD-TRAN-TYPE : alphanumeric(length : 2),
+			FD-TRAN-DATA : alphanumeric(length : 58)
+		}
+	}
+
+file TRANCATG-FILE TRANCATG
+	structure {
+		organization : indexed,
+		accessMode : random,
+		recordKey : FD-TRAN-CAT-KEY,
+		fileStatus : TRANCATG-STATUS
+	}
+	{
+		FD-TRAN-CAT-RECORD : {
+			FD-TRAN-CAT-KEY : {
+				FD-TRAN-TYPE-CD : alphanumeric(length : 2),
+				FD-TRAN-CAT-CD : zoned(integerSize : 4, fractionalSize : 0)
+			},
+			FD-TRAN-CAT-DATA : alphanumeric(length : 54)
+		}
+	}
+
+file REPORT-FILE TRANREPT
+	structure {
+		organization : recordSequential,
+		fileStatus : TRANREPT-STATUS
+	}
+	{
+		FD-REPTFILE-REC : alphanumeric(length : 133)
+	}
+
+file DATE-PARMS-FILE DATEPARM
+	structure {
+		organization : recordSequential,
+		fileStatus : DATEPARM-STATUS
+	}
+	{
+		FD-DATEPARM-REC : alphanumeric(length : 80)
+	}
+
+working storage {
+	# ****************************************************************
+	# ****************************************************************
+	#     Data-structure for TRANsaction record (RECLN = 350)
+	# ****************************************************************
+	TRAN-RECORD : {
+		TRAN-ID : alphanumeric(length : 16),
+		TRAN-TYPE-CD : alphanumeric(length : 2),
+		TRAN-CAT-CD : zoned(integerSize : 4, fractionalSize : 0),
+		TRAN-SOURCE : alphanumeric(length : 10),
+		TRAN-DESC : alphanumeric(length : 100),
+		TRAN-AMT : signed zoned(integerSize : 9, fractionalSize : 2, isLeading : false, isSeparate : false),
+		TRAN-MERCHANT-ID : zoned(integerSize : 9, fractionalSize : 0),
+		TRAN-MERCHANT-NAME : alphanumeric(length : 50),
+		TRAN-MERCHANT-CITY : alphanumeric(length : 50),
+		TRAN-MERCHANT-ZIP : alphanumeric(length : 10),
+		TRAN-CARD-NUM : alphanumeric(length : 16),
+		TRAN-ORIG-TS : alphanumeric(length : 26),
+		TRAN-PROC-TS : alphanumeric(length : 26),
+		alphanumeric(length : 20)
+	},
+	# 
+	#  Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:16:01 CDT
+	# 
+	TRANFILE-STATUS : {
+		TRANFILE-STAT1 : alphanumeric(length : 1),
+		TRANFILE-STAT2 : alphanumeric(length : 1)
+	},
+	# ****************************************************************
+	#     Data-structure for card xref (RECLN 50)
+	# ****************************************************************
+	CARD-XREF-RECORD : {
+		XREF-CARD-NUM : alphanumeric(length : 16),
+		XREF-CUST-ID : zoned(integerSize : 9, fractionalSize : 0),
+		XREF-ACCT-ID : zoned(integerSize : 11, fractionalSize : 0),
+		alphanumeric(length : 14)
+	},
+	# 
+	#  Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:16:00 CDT
+	# 
+	CARDXREF-STATUS : {
+		CARDXREF-STAT1 : alphanumeric(length : 1),
+		CARDXREF-STAT2 : alphanumeric(length : 1)
+	},
+	# ****************************************************************
+	#     Data-structure for transaction type (RECLN = 60)
+	# ****************************************************************
+	TRAN-TYPE-RECORD : {
+		TRAN-TYPE : alphanumeric(length : 2),
+		TRAN-TYPE-DESC : alphanumeric(length : 50),
+		alphanumeric(length : 8)
+	},
+	# 
+	#  Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:16:00 CDT
+	# 
+	TRANTYPE-STATUS : {
+		TRANTYPE-STAT1 : alphanumeric(length : 1),
+		TRANTYPE-STAT2 : alphanumeric(length : 1)
+	},
+	# ****************************************************************
+	#     Data-structure for transaction category type (RECLN = 60)
+	# ****************************************************************
+	TRAN-CAT-RECORD : {
+		TRAN-CAT-KEY : {
+			TRAN-TYPE-CD : alphanumeric(length : 2),
+			TRAN-CAT-CD : zoned(integerSize : 4, fractionalSize : 0)
+		},
+		TRAN-CAT-TYPE-DESC : alphanumeric(length : 50),
+		alphanumeric(length : 4)
+	},
+	# 
+	#  Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:16:01 CDT
+	# 
+	TRANCATG-STATUS : {
+		TRANCATG-STAT1 : alphanumeric(length : 1),
+		TRANCATG-STAT2 : alphanumeric(length : 1)
+	},
+	# ****************************************************************
+	#     Reporting data structure for transaction report
+	# ****************************************************************
+	REPORT-NAME-HEADER : {
+		REPT-SHORT-NAME : alphanumeric(length : 38) default value "DALYREPT",
+		REPT-LONG-NAME : alphanumeric(length : 41) default value "Daily Transaction Report",
+		REPT-DATE-HEADER : alphanumeric(length : 12) default value "Date Range: ",
+		REPT-START-DATE : alphanumeric(length : 10) default value " ",
+		alphanumeric(length : 4) default value " to ",
+		REPT-END-DATE : alphanumeric(length : 10) default value " "
+	},
+	TRANSACTION-DETAIL-REPORT : {
+		TRAN-REPORT-TRANS-ID : alphanumeric(length : 16),
+		alphanumeric(length : 1) default value " ",
+		TRAN-REPORT-ACCOUNT-ID : alphanumeric(length : 11),
+		alphanumeric(length : 1) default value " ",
+		TRAN-REPORT-TYPE-CD : alphanumeric(length : 2),
+		alphanumeric(length : 1) default value "-",
+		TRAN-REPORT-TYPE-DESC : alphanumeric(length : 15),
+		alphanumeric(length : 1) default value " ",
+		TRAN-REPORT-CAT-CD : zoned(integerSize : 4, fractionalSize : 0),
+		alphanumeric(length : 1) default value "-",
+		TRAN-REPORT-CAT-DESC : alphanumeric(length : 29),
+		alphanumeric(length : 1) default value " ",
+		TRAN-REPORT-SOURCE : alphanumeric(length : 10),
+		alphanumeric(length : 4) default value " ",
+		TRAN-REPORT-AMT : numericEdited(picture : "-ZZZ,ZZZ,ZZZ.ZZ"),
+		alphanumeric(length : 2) default value " "
+	},
+	TRANSACTION-HEADER-1 : {
+		alphanumeric(length : 17) default value "Transaction ID",
+		alphanumeric(length : 12) default value "Account ID",
+		alphanumeric(length : 19) default value "Transaction Type",
+		alphanumeric(length : 35) default value "Tran Category",
+		alphanumeric(length : 14) default value "Tran Source",
+		alphanumeric(length : 1) default value " ",
+		alphanumeric(length : 16) default value "        Amount"
+	},
+	TRANSACTION-HEADER-2 : alphanumeric(length : 133) default value "-------------------------------------------------------------------------------------------------------------------------------------",
+	REPORT-PAGE-TOTALS : {
+		alphanumeric(length : 11) default value "Page Total",
+		alphanumeric(length : 86) default value "......................................................................................",
+		REPT-PAGE-TOTAL : numericEdited(picture : "+ZZZ,ZZZ,ZZZ.ZZ")
+	},
+	REPORT-ACCOUNT-TOTALS : {
+		alphanumeric(length : 13) default value "Account Total",
+		alphanumeric(length : 84) default value "....................................................................................",
+		REPT-ACCOUNT-TOTAL : numericEdited(picture : "+ZZZ,ZZZ,ZZZ.ZZ")
+	},
+	REPORT-GRAND-TOTALS : {
+		alphanumeric(length : 11) default value "Grand Total",
+		alphanumeric(length : 86) default value "......................................................................................",
+		REPT-GRAND-TOTAL : numericEdited(picture : "+ZZZ,ZZZ,ZZZ.ZZ")
+	},
+	# 
+	#  Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:16:01 CDT
+	# 
+	TRANREPT-STATUS : {
+		REPTFILE-STAT1 : alphanumeric(length : 1),
+		REPTFILE-STAT2 : alphanumeric(length : 1)
+	},
+	DATEPARM-STATUS : {
+		DATEPARM-STAT1 : alphanumeric(length : 1),
+		DATEPARM-STAT2 : alphanumeric(length : 1)
+	},
+	WS-DATEPARM-RECORD : {
+		WS-START-DATE : alphanumeric(length : 10),
+		alphanumeric(length : 1),
+		WS-END-DATE : alphanumeric(length : 10)
+	},
+	WS-REPORT-VARS : {
+		WS-FIRST-TIME : alphanumeric(length : 1) default value "Y",
+		WS-LINE-COUNTER : packed(integerSize : 9, fractionalSize : 0) default value 0,
+		WS-PAGE-SIZE : packed(integerSize : 3, fractionalSize : 0) default value 20,
+		WS-BLANK-LINE : alphanumeric(length : 133) default value " ",
+		WS-PAGE-TOTAL : signed zoned(integerSize : 9, fractionalSize : 2, isLeading : false, isSeparate : false) default value 0,
+		WS-ACCOUNT-TOTAL : signed zoned(integerSize : 9, fractionalSize : 2, isLeading : false, isSeparate : false) default value 0,
+		WS-GRAND-TOTAL : signed zoned(integerSize : 9, fractionalSize : 2, isLeading : false, isSeparate : false) default value 0,
+		WS-CURR-CARD-NUM : alphanumeric(length : 16) default value " "
+	},
+	IO-STATUS : {
+		IO-STAT1 : alphanumeric(length : 1),
+		IO-STAT2 : alphanumeric(length : 1)
+	},
+	GROUP1 : {
+		union {
+			TWO-BYTES-BINARY : binary(integerSize : 4, fractionalSize : 0, truncType : "STD"),
+			TWO-BYTES-ALPHA : {
+				TWO-BYTES-LEFT : alphanumeric(length : 1),
+				TWO-BYTES-RIGHT : alphanumeric(length : 1)
+			}
+		}
+	},
+	IO-STATUS-04 : {
+		IO-STATUS-0401 : zoned(integerSize : 1, fractionalSize : 0) default value 0,
+		IO-STATUS-0403 : zoned(integerSize : 3, fractionalSize : 0) default value 0
+	},
+	APPL-RESULT : signed binary(integerSize : 9, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false) {
+		APPL-AOK : true if in { 0 },
+		APPL-EOF : true if in { 16 }
+	},
+	END-OF-FILE : alphanumeric(length : 1) default value "N",
+	ABCODE : signed binary(integerSize : 9, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+	TIMING : signed binary(integerSize : 9, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false)
+}
+

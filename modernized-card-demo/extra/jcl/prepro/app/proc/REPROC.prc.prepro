@@ -1,0 +1,29 @@
+//REPROC PROC
+<COMMENT>//******************************************************************</COMMENT>
+<COMMENT>//* Copyright Amazon.com, Inc. or its affiliates.                   </COMMENT>
+<COMMENT>//* All Rights Reserved.                                            </COMMENT>
+<COMMENT>//*                                                                 </COMMENT>
+<COMMENT>//* Licensed under the Apache License, Version 2.0 (the "License"). </COMMENT>
+<COMMENT>//* You may not use this file except in compliance with the License.</COMMENT>
+<COMMENT>//* You may obtain a copy of the License at                         </COMMENT>
+<COMMENT>//*                                                                 </COMMENT>
+<COMMENT>//*    http://www.apache.org/licenses/LICENSE-2.0                   </COMMENT>
+<COMMENT>//*                                                                 </COMMENT>
+<COMMENT>//* Unless required by applicable law or agreed to in writing,      </COMMENT>
+<COMMENT>//* software distributed under the License is distributed on an     </COMMENT>
+<COMMENT>//* "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    </COMMENT>
+<COMMENT>//* either express or implied. See the License for the specific     </COMMENT>
+<COMMENT>//* language governing permissions and limitations under the License</COMMENT>
+<COMMENT>//******************************************************************</COMMENT>
+<COMMENT>//* ******************************************************************* </COMMENT>
+<COMMENT>//* REPRO UTILITY TO LOAD OR UNLOAD VSAM FILE                           </COMMENT>
+<COMMENT>//* ******************************************************************* </COMMENT>
+//PRC001 EXEC PGM=IDCAMS
+//SYSPRINT DD SYSOUT=*
+//FILEIN  DD DISP=SHR,        DSN=NULLFILE
+//FILEOUT DD DISP=SHR,        DSN=NULLFILE
+//SYSIN   DD DISP=SHR,        DSN=&CNTLLIB(REPROCT)
+// PEND
+<COMMENT>//*</COMMENT>
+<COMMENT>//* Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:27:38 CDT</COMMENT>
+<COMMENT>//*</COMMENT>

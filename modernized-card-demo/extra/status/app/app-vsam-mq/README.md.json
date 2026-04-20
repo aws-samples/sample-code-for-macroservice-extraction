@@ -1,0 +1,69 @@
+{
+  "name": "README.md",
+  "relPath": "app/app-vsam-mq/README.md",
+  "nbLines": 144,
+  "language": "CSD Commands",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [
+      {
+        "parsingRule": "",
+        "lineNumber": 53,
+        "errorID": "BAERR-4010-0005",
+        "severity": "Minor",
+        "type": "Other error",
+        "subType": "",
+        "summary": "CSD command parsing error: Processing error",
+        "message": [
+          "CSD command parsing error: Processing error"
+        ],
+        "badLines": [
+          {
+            "lineNumber": "51",
+            "lineContent": "   - Create the necessary MQ queues:",
+            "isMainBadLine": false
+          },
+          {
+            "lineNumber": "52",
+            "lineContent": "     ```",
+            "isMainBadLine": false
+          },
+          {
+            "lineNumber": "53",
+            "lineContent": "     DEFINE QLOCAL('CARDDEMO.REQUEST.QUEUE') REPLACE",
+            "isMainBadLine": true
+          },
+          {
+            "lineNumber": "54",
+            "lineContent": "     DEFINE QLOCAL('CARDDEMO.RESPONSE.QUEUE') REPLACE",
+            "isMainBadLine": false
+          },
+          {
+            "lineNumber": "55",
+            "lineContent": "     ```",
+            "isMainBadLine": false
+          }
+        ],
+        "errorCause": [
+          "java.lang.StringIndexOutOfBoundsException: Index 40 out of bounds for length 40",
+          "    at java.base/jdk.internal.util.Preconditions$1.apply(Preconditions.java:55)",
+          "    at java.base/jdk.internal.util.Preconditions$1.apply(Preconditions.java:52)",
+          "    at java.base/jdk.internal.util.Preconditions$4.apply(Preconditions.java:213)",
+          "    at java.base/jdk.internal.util.Preconditions$4.apply(Preconditions.java:210)",
+          "    at java.base/jdk.internal.util.Preconditions.outOfBounds(Preconditions.java:98)",
+          "    at java.base/jdk.internal.util.Preconditions.outOfBoundsCheckIndex(Preconditions.java:106)",
+          "    at java.base/jdk.internal.util.Preconditions.checkIndex(Preconditions.java:302)",
+          "    at java.base/java.lang.String.checkIndex(String.java:4832)",
+          "    at java.base/java.lang.StringLatin1.charAt(StringLatin1.java:46)"
+        ]
+      }
+    ],
+    "startDate": "2026-02-05 17:39:28.343",
+    "endDate": "2026-02-05 17:39:28.346",
+    "status": "ERROR",
+    "outputs": [],
+    "tags": [
+      "NO_PREPRO"
+    ]
+  }
+}

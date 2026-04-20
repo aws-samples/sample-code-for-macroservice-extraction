@@ -1,0 +1,739 @@
+// Number of states: 68
+// Number of state machines: 1
+Module Copaua0c (entry: copaua0c)
+Source: ""
+ProgramId: "COPAUA0C"
+
+StateMachine procedureDivision
+  ActiveContinuationMode: multiple
+  Initial: MAIN_PARA
+  Final: FINAL
+  States: MAIN_PARA, _1000_INITIALIZE, _1100_OPEN_REQUEST_QUEUE, _1200_SCHEDULE_PSB, _3100_READ_REQUEST_MQ, _5000_PROCESS_AUTH, _5100_READ_XREF_RECORD, _5200_READ_ACCT_RECORD, _5300_READ_CUST_RECORD, _5500_READ_AUTH_SUMMRY, _7100_SEND_RESPONSE, _8000_WRITE_AUTH_TO_DB, _8400_UPDATE_SUMMARY, _8500_INSERT_AUTH, _9000_TERMINATE, _9000_EXIT, _9100_CLOSE_REQUEST_QUEUE, _9500_LOG_ERROR, _9990_END_ROUTINE, FINAL, _1100_OPEN_REQUEST_QUEUE_POSTIF, _1100_OPEN_REQUEST_QUEUE_ELSEBRANCH, _1200_SCHEDULE_PSB_POSTIF, _1200_SCHEDULE_PSB_ELSEBRANCH, _2000_MAIN_PROCESS_POSTLOOP, _2000_MAIN_PROCESS_LOOP, _2000_MAIN_PROCESS_ELSEBRANCH, _3100_READ_REQUEST_MQ_POSTIF, _3100_READ_REQUEST_MQ_ELSEBRANCH, _5000_PROCESS_AUTH_POSTIF, _5000_PROCESS_AUTH_THENBRANCH, _5000_PROCESS_AUTH_POSTIF_1, _5000_PROCESS_AUTH_THENBRANCH_1, _5100_READ_XREF_RECORD_POSTIF, _5100_READ_XREF_RECORD_CASEBRANCH, _5100_READ_XREF_RECORD_CASEBRANCH_1, _5200_READ_ACCT_RECORD_POSTIF, _5200_READ_ACCT_RECORD_CASEBRANCH, _5200_READ_ACCT_RECORD_CASEBRANCH_1, _5300_READ_CUST_RECORD_POSTIF, _5300_READ_CUST_RECORD_CASEBRANCH, _5300_READ_CUST_RECORD_CASEBRANCH_1, _5500_READ_AUTH_SUMMRY_POSTIF, _5500_READ_AUTH_SUMMRY_CASEBRANCH, _7100_SEND_RESPONSE_POSTIF, _7100_SEND_RESPONSE_THENBRANCH, _8400_UPDATE_SUMMARY_POSTIF, _8400_UPDATE_SUMMARY_ELSEBRANCH, _8500_INSERT_AUTH_POSTIF, _8500_INSERT_AUTH_ELSEBRANCH, _9100_CLOSE_REQUEST_QUEUE_POSTIF, _9100_CLOSE_REQUEST_QUEUE_THENBRANCH, _3100_READ_REQUEST_MQ_ELSEBRANCH_1, _9100_CLOSE_REQUEST_QUEUE_ELSEBRANCH, MAIN_PARA_POST__1000INITIALIZE_THRU__1000EXIT, MAIN_PARA_POST__2000MAINPROCESS_THRU__2000EXIT, MAIN_PARA_POST__9000TERMINATE_THRU__9000EXIT, _1000_INITIALIZE_POST__1100OPENREQUESTQUEUE_THRU__1100EXIT, _1000_INITIALIZE_POST__3100READREQUESTMQ_THRU__3100EXIT, _2000_MAIN_PROCESS_POST__5000PROCESSAUTH_THRU__5000EXIT, _5000_PROCESS_AUTH_POST__1200SCHEDULEPSB_THRU__1200EXIT, _5000_PROCESS_AUTH_POST__5100READXREFRECORD_THRU__5100EXIT, _5000_PROCESS_AUTH_POST__5200READACCTRECORD_THRU__5200EXIT, _5000_PROCESS_AUTH_POST__5300READCUSTRECORD_THRU__5300EXIT, _5000_PROCESS_AUTH_POST__7100SENDRESPONSE_THRU__7100EXIT, _8000_WRITE_AUTH_TO_DB_POST__8400UPDATESUMMARY_THRU__8400EXIT, _8000_WRITE_AUTH_TO_DB_POST__8500INSERTAUTH_THRU__8500EXIT, _9000_TERMINATE_POST__9100CLOSEREQUESTQUEUE_THRU__9100EXIT, _9990_END_ROUTINE_POST__9000TERMINATE
+
+Process copaua0c()
+  runStateMachine procedureDivision
+
+StateProcess mainPara on entering MAIN_PARA
+  comment("PROGRAM-ID.COPAUA0C.", true)
+  comment(" AUTHOR.     SOUMA GHOSH.", true)
+  comment("", true)
+  DataUtils::bind(DFHEIBLK, ArgUtils::get(0))
+  DataUtils::bind(DFHCOMMAREA, ArgUtils::get(1))
+  comment("*****************************************************************", false)
+  comment(" Program     : COPAUA0C.CBL", false)
+  comment(" Application : CardDemo - Authorization Module", false)
+  comment(" Type        : CICS COBOL IMS MQ Program", false)
+  comment(" Function    : Card Authorization Decision Program", false)
+  comment("*****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("*****************************************************************", false)
+  comment("", false)
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:16:00 CDT", false)
+  comment("", false)
+  comment(" ------------------------------------------------------------- *", false)
+  comment(" ------------------------------------------------------------- *", false)
+  comment(" ------------------------------------------------------------- *", false)
+  addContinuationEvent MAIN_PARA_POST__1000INITIALIZE_THRU__1000EXIT for "END_OF__1000_INITIALIZE_POST__3100READREQUESTMQ_THRU__3100EXIT"
+  sendEvent _1000_INITIALIZE
+
+StateProcess mainParaPost1000initializeThru1000exit on entering MAIN_PARA_POST__1000INITIALIZE_THRU__1000EXIT
+  addContinuationEvent MAIN_PARA_POST__2000MAINPROCESS_THRU__2000EXIT for "END_OF__2000_MAIN_PROCESS_POSTLOOP"
+  callProcess _2000MainProcess()
+  sendEvent _2000_MAIN_PROCESS_LOOP
+
+StateProcess mainParaPost2000mainprocessThru2000exit on entering MAIN_PARA_POST__2000MAINPROCESS_THRU__2000EXIT
+  addContinuationEvent MAIN_PARA_POST__9000TERMINATE_THRU__9000EXIT for "END_OF__9000_EXIT"
+  sendEvent _9000_TERMINATE
+
+StateProcess mainParaPost9000terminateThru9000exit on entering MAIN_PARA_POST__9000TERMINATE_THRU__9000EXIT
+  @ReturnBuilder.newInstance().execute().handleException()
+
+StateProcess _1000Initialize on entering _1000_INITIALIZE
+  comment(" ------------------------------------------------------------- *", true)
+  comment(" ------------------------------------------------------------- *", false)
+  @RetrieveBuilder.newInstance().into(MQTM).execute()
+  if ((EIBRESP == Jics::responseCode("NORMAL"))) {
+    DataUtils::setValue(MQTM-QNAME, WS-REQUEST-QNAME)
+    DataUtils::setValue(MQTM-TRIGGERDATA, WS-TRIGGER-DATA)
+  }
+  WS-WAIT-INTERVAL = 5000
+  addContinuationEvent _1000_INITIALIZE_POST__1100OPENREQUESTQUEUE_THRU__1100EXIT for "END_OF__1100_OPEN_REQUEST_QUEUE_POSTIF"
+  sendEvent _1100_OPEN_REQUEST_QUEUE
+
+StateProcess _1000InitializePost1100openrequestqueueThru1100exit on entering _1000_INITIALIZE_POST__1100OPENREQUESTQUEUE_THRU__1100EXIT
+  addContinuationEvent _1000_INITIALIZE_POST__3100READREQUESTMQ_THRU__3100EXIT for "END_OF__3100_READ_REQUEST_MQ_POSTIF"
+  sendEvent _3100_READ_REQUEST_MQ
+
+StateProcess _1000InitializePost3100readrequestmqThru3100exit on entering _1000_INITIALIZE_POST__3100READREQUESTMQ_THRU__3100EXIT
+  sendContinuationEventIfActive "END_OF__1000_INITIALIZE_POST__3100READREQUESTMQ_THRU__3100EXIT"
+
+StateProcess _1100OpenRequestQueue on entering _1100_OPEN_REQUEST_QUEUE
+  comment("", true)
+  comment(" ------------------------------------------------------------- *", true)
+  comment("  OPEN THE REQUEST QUEUE                                       *", true)
+  comment(" ------------------------------------------_------------------ *", true)
+  DataUtils::setValue(MQOT-Q, MQM-OD-REQUEST.MQOD.MQOD-OBJECTTYPE)
+  DataUtils::setValue(WS-REQUEST-QNAME, MQM-OD-REQUEST.MQOD.MQOD-OBJECTNAME)
+  DataUtils::setValue(MQOO-INPUT-SHARED, WS-OPTIONS)
+  @MessageQueueBuilder.newInstance().command("OPEN").hConn(W01-HCONN-REQUEST).objDesc(MQM-OD-REQUEST).options(WS-OPTIONS).hObj(W01-HOBJ-REQUEST).compCode(WS-COMPCODE).reason(WS-REASON).execute()
+  if ((WS-COMPCODE == MQCC-OK)) {
+    WS-REQUEST-MQ-OPEN = true
+  } else {
+    sendEvent _1100_OPEN_REQUEST_QUEUE_ELSEBRANCH
+  }
+  sendEvent _1100_OPEN_REQUEST_QUEUE_POSTIF
+
+StateProcess _1100OpenRequestQueueElsebranch on entering _1100_OPEN_REQUEST_QUEUE_ELSEBRANCH
+  ERR-LOCATION = "M001"
+  ERR-CRITICAL = true
+  ERR-MQ = true
+  WS-CODE-DISPLAY = WS-COMPCODE
+  ERR-CODE-1 = WS-CODE-DISPLAY
+  WS-CODE-DISPLAY = WS-REASON
+  ERR-CODE-2 = WS-CODE-DISPLAY
+  ERR-MESSAGE = "REQ MQ OPEN ERROR"
+  addContinuationEvent _1100_OPEN_REQUEST_QUEUE_POSTIF for "END_OF__9500_LOG_ERROR"
+  sendEvent _9500_LOG_ERROR
+
+StateProcess _1100OpenRequestQueuePostif on entering _1100_OPEN_REQUEST_QUEUE_POSTIF
+  sendContinuationEventIfActive "END_OF__1100_OPEN_REQUEST_QUEUE_POSTIF"
+
+StateProcess _1200SchedulePsb on entering _1200_SCHEDULE_PSB
+  comment("", true)
+  comment(" ------------------------------------------------------------- *", true)
+  comment(" SCHEDULE PSB                                                  *", true)
+  comment(" ------------------------------------------------------------- *", true)
+  @CallBuilder.newInstance().byValue("1").byValue("SCHD").byReference(DIB-MASK).byValue(PSB-NAME).call("CBLTDLI")
+  DataUtils::setValue(DIBSTAT, IMS-RETURN-CODE)
+  if (PSB-SCHEDULED-MORE-THAN-ONCE) {
+    @CallBuilder.newInstance().byValue("1").byValue("TERM").byReference(DIB-MASK).call("CBLTDLI")
+    @CallBuilder.newInstance().byValue("1").byValue("SCHD").byReference(DIB-MASK).byValue(PSB-NAME).call("CBLTDLI")
+    DataUtils::setValue(DIBSTAT, IMS-RETURN-CODE)
+  }
+  if (STATUS-OK) {
+    IMS-PSB-SCHD = true
+  } else {
+    sendEvent _1200_SCHEDULE_PSB_ELSEBRANCH
+  }
+  sendEvent _1200_SCHEDULE_PSB_POSTIF
+
+StateProcess _1200SchedulePsbElsebranch on entering _1200_SCHEDULE_PSB_ELSEBRANCH
+  ERR-LOCATION = "I001"
+  ERR-CRITICAL = true
+  ERR-IMS = true
+  ERR-CODE-1 = IMS-RETURN-CODE
+  ERR-MESSAGE = "IMS SCHD FAILED"
+  addContinuationEvent _1200_SCHEDULE_PSB_POSTIF for "END_OF__9500_LOG_ERROR"
+  sendEvent _9500_LOG_ERROR
+
+StateProcess _1200SchedulePsbPostif on entering _1200_SCHEDULE_PSB_POSTIF
+  sendContinuationEventIfActive "END_OF__1200_SCHEDULE_PSB_POSTIF"
+
+Process _2000MainProcess()
+  comment(" ------------------------------------------------------------- *", true)
+  comment(" ------------------------------------------------------------- *", false)
+
+StateProcess _2000MainProcessLoop on entering _2000_MAIN_PROCESS_LOOP
+  if ((NO-MORE-MSG-AVAILABLE || WS-LOOP-END)) {
+    sendEvent _2000_MAIN_PROCESS_POSTLOOP
+  }
+  callProcess _2100ExtractRequestMsg()
+  addContinuationEvent _2000_MAIN_PROCESS_POST__5000PROCESSAUTH_THRU__5000EXIT for "END_OF__5000_PROCESS_AUTH_POSTIF_1"
+  sendEvent _5000_PROCESS_AUTH
+
+StateProcess _2000MainProcessPost5000processauthThru5000exit on entering _2000_MAIN_PROCESS_POST__5000PROCESSAUTH_THRU__5000EXIT
+  WS-MSG-PROCESSED = (WS-MSG-PROCESSED + 1)
+  @JicsSyncpointBuilder.newInstance().commit().execute().handleException()
+  IMS-PSB-NOT-SCHD = true
+  if ((WS-MSG-PROCESSED > WS-REQSTS-PROCESS-LIMIT)) {
+    WS-LOOP-END = true
+  } else {
+    sendEvent _2000_MAIN_PROCESS_ELSEBRANCH
+  }
+  sendEvent _2000_MAIN_PROCESS_LOOP
+
+StateProcess _2000MainProcessElsebranch on entering _2000_MAIN_PROCESS_ELSEBRANCH
+  addContinuationEvent _2000_MAIN_PROCESS_LOOP for "END_OF__3100_READ_REQUEST_MQ_POSTIF"
+  sendEvent _3100_READ_REQUEST_MQ
+
+StateProcess _2000MainProcessPostloop on entering _2000_MAIN_PROCESS_POSTLOOP
+  sendContinuationEventIfActive "END_OF__2000_MAIN_PROCESS_POSTLOOP"
+
+Process _2100ExtractRequestMsg()
+  comment("", true)
+  comment(" ------------------------------------------------------------- *", true)
+  comment(" ------------------------------------------------------------- *", false)
+  @UnstringSlicerBuilder.newInstance(W01-GET-BUFFER[0:W01-DATALEN]).delimitedBy(",").into(PA-RQ-AUTH-DATE).into(PA-RQ-AUTH-TIME).into(PA-RQ-CARD-NUM).into(PA-RQ-AUTH-TYPE).into(PA-RQ-CARD-EXPIRY-DATE).into(PA-RQ-MESSAGE-TYPE).into(PA-RQ-MESSAGE-SOURCE).into(PA-RQ-PROCESSING-CODE).into(WS-TRANSACTION-AMT-AN).into(PA-RQ-MERCHANT-CATAGORY-CODE).into(PA-RQ-ACQR-COUNTRY-CODE).into(PA-RQ-POS-ENTRY-MODE).into(PA-RQ-MERCHANT-ID).into(PA-RQ-MERCHANT-NAME).into(PA-RQ-MERCHANT-CITY).into(PA-RQ-MERCHANT-STATE).into(PA-RQ-MERCHANT-ZIP).into(PA-RQ-TRANSACTION-ID).end()
+  PA-RQ-TRANSACTION-AMT = NumberUtils::convert(WS-TRANSACTION-AMT-AN)
+  WS-TRANSACTION-AMT = PA-RQ-TRANSACTION-AMT
+
+StateProcess _3100ReadRequestMq on entering _3100_READ_REQUEST_MQ
+  comment("", true)
+  comment(" ------------------------------------------------------------- *", true)
+  comment(" ------------------------------------------------------------- *", false)
+  MQGMO-OPTIONS = (((MQGMO-NO-SYNCPOINT + MQGMO-WAIT) + MQGMO-CONVERT) + MQGMO-FAIL-IF-QUIESCING)
+  DataUtils::setValue(WS-WAIT-INTERVAL, MQGMO-WAITINTERVAL)
+  DataUtils::setValue(MQMI-NONE, MQM-MD-REQUEST.MQMD.MQMD-MSGID)
+  DataUtils::setValue(MQCI-NONE, MQM-MD-REQUEST.MQMD.MQMD-CORRELID)
+  DataUtils::setValue(MQFMT-STRING, MQM-MD-REQUEST.MQMD.MQMD-FORMAT)
+  W01-BUFFLEN = DataUtils::sizeOf(W01-GET-BUFFER)
+  @MessageQueueBuilder.newInstance().command("GET").hConn(W01-HCONN-REQUEST).hObj(W01-HOBJ-REQUEST).msgDesc(MQM-MD-REQUEST).getMsgOpts(MQM-GET-MESSAGE-OPTIONS).bufferLength(W01-BUFFLEN).buffer(W01-GET-BUFFER).dataLength(W01-DATALEN).compCode(WS-COMPCODE).reason(WS-REASON).execute()
+  if ((WS-COMPCODE == MQCC-OK)) {
+    DataUtils::setValue(MQM-MD-REQUEST.MQMD.MQMD-CORRELID, WS-SAVE-CORRELID)
+    DataUtils::setValue(MQM-MD-REQUEST.MQMD.MQMD-REPLYTOQ, WS-REPLY-QNAME)
+  } else {
+    sendEvent _3100_READ_REQUEST_MQ_ELSEBRANCH
+  }
+  sendEvent _3100_READ_REQUEST_MQ_POSTIF
+
+StateProcess _3100ReadRequestMqElsebranch on entering _3100_READ_REQUEST_MQ_ELSEBRANCH
+  if ((WS-REASON == MQRC-NO-MSG-AVAILABLE)) {
+    NO-MORE-MSG-AVAILABLE = true
+  } else {
+    sendEvent _3100_READ_REQUEST_MQ_ELSEBRANCH_1
+  }
+  sendEvent _3100_READ_REQUEST_MQ_POSTIF
+
+StateProcess _3100ReadRequestMqElsebranch1 on entering _3100_READ_REQUEST_MQ_ELSEBRANCH_1
+  ERR-LOCATION = "M003"
+  ERR-CRITICAL = true
+  ERR-CICS = true
+  WS-CODE-DISPLAY = WS-COMPCODE
+  ERR-CODE-1 = WS-CODE-DISPLAY
+  WS-CODE-DISPLAY = WS-REASON
+  ERR-CODE-2 = WS-CODE-DISPLAY
+  ERR-MESSAGE = "FAILED TO READ REQUEST MQ"
+  ERR-EVENT-KEY = PA-CARD-NUM
+  addContinuationEvent _3100_READ_REQUEST_MQ_POSTIF for "END_OF__9500_LOG_ERROR"
+  sendEvent _9500_LOG_ERROR
+
+StateProcess _3100ReadRequestMqPostif on entering _3100_READ_REQUEST_MQ_POSTIF
+  sendContinuationEventIfActive "END_OF__3100_READ_REQUEST_MQ_POSTIF"
+
+StateProcess _5000ProcessAuth on entering _5000_PROCESS_AUTH
+  comment("", true)
+  comment(" ------------------------------------------------------------- *", true)
+  comment(" ------------------------------------------------------------- *", false)
+  APPROVE-AUTH = true
+  addContinuationEvent _5000_PROCESS_AUTH_POST__1200SCHEDULEPSB_THRU__1200EXIT for "END_OF__1200_SCHEDULE_PSB_POSTIF"
+  sendEvent _1200_SCHEDULE_PSB
+
+StateProcess _5000ProcessAuthPost1200schedulepsbThru1200exit on entering _5000_PROCESS_AUTH_POST__1200SCHEDULEPSB_THRU__1200EXIT
+  CARD-FOUND-XREF = true
+  FOUND-ACCT-IN-MSTR = true
+  addContinuationEvent _5000_PROCESS_AUTH_POST__5100READXREFRECORD_THRU__5100EXIT for "END_OF__5100_READ_XREF_RECORD_POSTIF"
+  sendEvent _5100_READ_XREF_RECORD
+
+StateProcess _5000ProcessAuthPost5100readxrefrecordThru5100exit on entering _5000_PROCESS_AUTH_POST__5100READXREFRECORD_THRU__5100EXIT
+  if (CARD-FOUND-XREF) {
+    sendEvent _5000_PROCESS_AUTH_THENBRANCH
+  }
+  sendEvent _5000_PROCESS_AUTH_POSTIF
+
+StateProcess _5000ProcessAuthThenbranch on entering _5000_PROCESS_AUTH_THENBRANCH
+  addContinuationEvent _5000_PROCESS_AUTH_POST__5200READACCTRECORD_THRU__5200EXIT for "END_OF__5200_READ_ACCT_RECORD_POSTIF"
+  sendEvent _5200_READ_ACCT_RECORD
+
+StateProcess _5000ProcessAuthPost5200readacctrecordThru5200exit on entering _5000_PROCESS_AUTH_POST__5200READACCTRECORD_THRU__5200EXIT
+  addContinuationEvent _5000_PROCESS_AUTH_POST__5300READCUSTRECORD_THRU__5300EXIT for "END_OF__5300_READ_CUST_RECORD_POSTIF"
+  sendEvent _5300_READ_CUST_RECORD
+
+StateProcess _5000ProcessAuthPost5300readcustrecordThru5300exit on entering _5000_PROCESS_AUTH_POST__5300READCUSTRECORD_THRU__5300EXIT
+  addContinuationEvent _5000_PROCESS_AUTH_POSTIF for "END_OF__5500_READ_AUTH_SUMMRY_POSTIF"
+  sendEvent _5500_READ_AUTH_SUMMRY
+
+StateProcess _5000ProcessAuthPostif on entering _5000_PROCESS_AUTH_POSTIF
+  callProcess _6000MakeDecision()
+  addContinuationEvent _5000_PROCESS_AUTH_POST__7100SENDRESPONSE_THRU__7100EXIT for "END_OF__7100_SEND_RESPONSE_POSTIF"
+  sendEvent _7100_SEND_RESPONSE
+
+StateProcess _5000ProcessAuthPost7100sendresponseThru7100exit on entering _5000_PROCESS_AUTH_POST__7100SENDRESPONSE_THRU__7100EXIT
+  if (CARD-FOUND-XREF) {
+    sendEvent _5000_PROCESS_AUTH_THENBRANCH_1
+  }
+  sendEvent _5000_PROCESS_AUTH_POSTIF_1
+
+StateProcess _5000ProcessAuthThenbranch1 on entering _5000_PROCESS_AUTH_THENBRANCH_1
+  addContinuationEvent _5000_PROCESS_AUTH_POSTIF_1 for "END_OF__8000_WRITE_AUTH_TO_DB_POST__8500INSERTAUTH_THRU__8500EXIT"
+  sendEvent _8000_WRITE_AUTH_TO_DB
+
+StateProcess _5000ProcessAuthPostif1 on entering _5000_PROCESS_AUTH_POSTIF_1
+  sendContinuationEventIfActive "END_OF__5000_PROCESS_AUTH_POSTIF_1"
+
+StateProcess _5100ReadXrefRecord on entering _5100_READ_XREF_RECORD
+  comment("", true)
+  comment(" ------------------------------------------------------------- *", true)
+  comment(" ------------------------------------------------------------- *", false)
+  DataUtils::setValue(PA-RQ-CARD-NUM, XREF-CARD-NUM)
+  @JicsFileBuilder.newInstance(WS-CCXREF-FILE).read().into(CARD-XREF-RECORD).length(DataUtils::sizeOf(CARD-XREF-RECORD)).recordIndentificationField(XREF-CARD-NUM).keyLength(DataUtils::sizeOf(XREF-CARD-NUM), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    CARD-FOUND-XREF = true
+  } else if ((WS-RESP-CD == Jics::responseCode("NOTFND"))) {
+    sendEvent _5100_READ_XREF_RECORD_CASEBRANCH
+  } else {
+    sendEvent _5100_READ_XREF_RECORD_CASEBRANCH_1
+  }
+  sendEvent _5100_READ_XREF_RECORD_POSTIF
+
+StateProcess _5100ReadXrefRecordCasebranch on entering _5100_READ_XREF_RECORD_CASEBRANCH
+  CARD-NFOUND-XREF = true
+  NFOUND-ACCT-IN-MSTR = true
+  ERR-LOCATION = "A001"
+  ERR-WARNING = true
+  ERR-APP = true
+  ERR-MESSAGE = "CARD NOT FOUND IN XREF"
+  ERR-EVENT-KEY = XREF-CARD-NUM
+  addContinuationEvent _5100_READ_XREF_RECORD_POSTIF for "END_OF__9500_LOG_ERROR"
+  sendEvent _9500_LOG_ERROR
+
+StateProcess _5100ReadXrefRecordCasebranch1 on entering _5100_READ_XREF_RECORD_CASEBRANCH_1
+  ERR-LOCATION = "C001"
+  ERR-CRITICAL = true
+  ERR-CICS = true
+  WS-CODE-DISPLAY = WS-RESP-CD
+  ERR-CODE-1 = WS-CODE-DISPLAY
+  WS-CODE-DISPLAY = WS-REAS-CD
+  ERR-CODE-2 = WS-CODE-DISPLAY
+  ERR-MESSAGE = "FAILED TO READ XREF FILE"
+  ERR-EVENT-KEY = XREF-CARD-NUM
+  addContinuationEvent _5100_READ_XREF_RECORD_POSTIF for "END_OF__9500_LOG_ERROR"
+  sendEvent _9500_LOG_ERROR
+
+StateProcess _5100ReadXrefRecordPostif on entering _5100_READ_XREF_RECORD_POSTIF
+  sendContinuationEventIfActive "END_OF__5100_READ_XREF_RECORD_POSTIF"
+
+StateProcess _5200ReadAcctRecord on entering _5200_READ_ACCT_RECORD
+  comment("", true)
+  comment(" ------------------------------------------------------------- *", true)
+  comment(" ------------------------------------------------------------- *", false)
+  WS-CARD-RID-ACCT-ID = XREF-ACCT-ID
+  @JicsFileBuilder.newInstance(WS-ACCTFILENAME).read().into(ACCOUNT-RECORD).length(DataUtils::sizeOf(ACCOUNT-RECORD)).recordIndentificationField(WS-CARD-RID-ACCT-ID-X).keyLength(DataUtils::sizeOf(WS-CARD-RID-ACCT-ID-X), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    FOUND-ACCT-IN-MSTR = true
+  } else if ((WS-RESP-CD == Jics::responseCode("NOTFND"))) {
+    sendEvent _5200_READ_ACCT_RECORD_CASEBRANCH
+  } else {
+    sendEvent _5200_READ_ACCT_RECORD_CASEBRANCH_1
+  }
+  sendEvent _5200_READ_ACCT_RECORD_POSTIF
+
+StateProcess _5200ReadAcctRecordCasebranch on entering _5200_READ_ACCT_RECORD_CASEBRANCH
+  NFOUND-ACCT-IN-MSTR = true
+  ERR-LOCATION = "A002"
+  ERR-WARNING = true
+  ERR-APP = true
+  ERR-MESSAGE = "ACCT NOT FOUND IN XREF"
+  ERR-EVENT-KEY = WS-CARD-RID-ACCT-ID-X
+  addContinuationEvent _5200_READ_ACCT_RECORD_POSTIF for "END_OF__9500_LOG_ERROR"
+  sendEvent _9500_LOG_ERROR
+
+StateProcess _5200ReadAcctRecordCasebranch1 on entering _5200_READ_ACCT_RECORD_CASEBRANCH_1
+  ERR-LOCATION = "C002"
+  ERR-CRITICAL = true
+  ERR-CICS = true
+  WS-CODE-DISPLAY = WS-RESP-CD
+  ERR-CODE-1 = WS-CODE-DISPLAY
+  WS-CODE-DISPLAY = WS-REAS-CD
+  ERR-CODE-2 = WS-CODE-DISPLAY
+  ERR-MESSAGE = "FAILED TO READ ACCT FILE"
+  ERR-EVENT-KEY = WS-CARD-RID-ACCT-ID-X
+  addContinuationEvent _5200_READ_ACCT_RECORD_POSTIF for "END_OF__9500_LOG_ERROR"
+  sendEvent _9500_LOG_ERROR
+
+StateProcess _5200ReadAcctRecordPostif on entering _5200_READ_ACCT_RECORD_POSTIF
+  sendContinuationEventIfActive "END_OF__5200_READ_ACCT_RECORD_POSTIF"
+
+StateProcess _5300ReadCustRecord on entering _5300_READ_CUST_RECORD
+  comment("", true)
+  comment(" ------------------------------------------------------------- *", true)
+  comment(" ------------------------------------------------------------- *", false)
+  WS-CARD-RID-CUST-ID = XREF-CUST-ID
+  @JicsFileBuilder.newInstance(WS-CUSTFILENAME).read().into(CUSTOMER-RECORD).length(DataUtils::sizeOf(CUSTOMER-RECORD)).recordIndentificationField(WS-CARD-RID-CUST-ID-X).keyLength(DataUtils::sizeOf(WS-CARD-RID-CUST-ID-X), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    FOUND-CUST-IN-MSTR = true
+  } else if ((WS-RESP-CD == Jics::responseCode("NOTFND"))) {
+    sendEvent _5300_READ_CUST_RECORD_CASEBRANCH
+  } else {
+    sendEvent _5300_READ_CUST_RECORD_CASEBRANCH_1
+  }
+  sendEvent _5300_READ_CUST_RECORD_POSTIF
+
+StateProcess _5300ReadCustRecordCasebranch on entering _5300_READ_CUST_RECORD_CASEBRANCH
+  NFOUND-CUST-IN-MSTR = true
+  ERR-LOCATION = "A003"
+  ERR-WARNING = true
+  ERR-APP = true
+  ERR-MESSAGE = "CUST NOT FOUND IN XREF"
+  ERR-EVENT-KEY = WS-CARD-RID-CUST-ID
+  addContinuationEvent _5300_READ_CUST_RECORD_POSTIF for "END_OF__9500_LOG_ERROR"
+  sendEvent _9500_LOG_ERROR
+
+StateProcess _5300ReadCustRecordCasebranch1 on entering _5300_READ_CUST_RECORD_CASEBRANCH_1
+  ERR-LOCATION = "C003"
+  ERR-CRITICAL = true
+  ERR-CICS = true
+  WS-CODE-DISPLAY = WS-RESP-CD
+  ERR-CODE-1 = WS-CODE-DISPLAY
+  WS-CODE-DISPLAY = WS-REAS-CD
+  ERR-CODE-2 = WS-CODE-DISPLAY
+  ERR-MESSAGE = "FAILED TO READ CUST FILE"
+  ERR-EVENT-KEY = WS-CARD-RID-CUST-ID
+  addContinuationEvent _5300_READ_CUST_RECORD_POSTIF for "END_OF__9500_LOG_ERROR"
+  sendEvent _9500_LOG_ERROR
+
+StateProcess _5300ReadCustRecordPostif on entering _5300_READ_CUST_RECORD_POSTIF
+  sendContinuationEventIfActive "END_OF__5300_READ_CUST_RECORD_POSTIF"
+
+StateProcess _5500ReadAuthSummry on entering _5500_READ_AUTH_SUMMRY
+  comment("", true)
+  comment(" ------------------------------------------------------------- *", true)
+  comment(" ------------------------------------------------------------- *", false)
+  PA-ACCT-ID = XREF-ACCT-ID
+  @CallBuilder.newInstance().byValue("1").byValue("GU  ").byReference(DIB-MASK).byReference(PENDING-AUTH-SUMMARY).byValue(DliUtils::value(PAUT-PCB-NUM)).byValue(@SSABuilder.newInstance().segmentName("PAUTSUM0").addWhereClause("ACCNTID", "=", PA-ACCT-ID).segmentArea(PENDING-AUTH-SUMMARY).build()).call("CBLTDLI")
+  DataUtils::setValue(DIBSTAT, IMS-RETURN-CODE)
+  multif (STATUS-OK) {
+    FOUND-PAUT-SMRY-SEG = true
+  } else if (SEGMENT-NOT-FOUND) {
+    NFOUND-PAUT-SMRY-SEG = true
+  } else {
+    sendEvent _5500_READ_AUTH_SUMMRY_CASEBRANCH
+  }
+  sendEvent _5500_READ_AUTH_SUMMRY_POSTIF
+
+StateProcess _5500ReadAuthSummryCasebranch on entering _5500_READ_AUTH_SUMMRY_CASEBRANCH
+  ERR-LOCATION = "I002"
+  ERR-CRITICAL = true
+  ERR-IMS = true
+  ERR-CODE-1 = IMS-RETURN-CODE
+  ERR-MESSAGE = "IMS GET SUMMARY FAILED"
+  ERR-EVENT-KEY = PA-CARD-NUM
+  addContinuationEvent _5500_READ_AUTH_SUMMRY_POSTIF for "END_OF__9500_LOG_ERROR"
+  sendEvent _9500_LOG_ERROR
+
+StateProcess _5500ReadAuthSummryPostif on entering _5500_READ_AUTH_SUMMRY_POSTIF
+  callProcess _5500ReadAuthSummryPostif()
+  sendContinuationEventIfActive "END_OF__5500_READ_AUTH_SUMMRY_POSTIF"
+
+Process _5500ReadAuthSummryPostif()
+  comment(" ------------------------------------------------------------- *", false)
+  comment(" ------------------------------------------------------------- *", false)
+  comment("", false)
+  comment("Do nothing", false)
+
+Process _6000MakeDecision()
+  comment("", true)
+  comment(" ------------------------------------------------------------- *", true)
+  comment(" ------------------------------------------------------------- *", false)
+  DataUtils::setValue(PA-RQ-CARD-NUM, PA-RL-CARD-NUM)
+  DataUtils::setValue(PA-RQ-TRANSACTION-ID, PA-RL-TRANSACTION-ID)
+  DataUtils::setValue(PA-RQ-AUTH-TIME, PA-RL-AUTH-ID-CODE)
+  comment("-   Decline Auth if Above Limit; If no AUTH summary, use ACT data", false)
+  if (FOUND-PAUT-SMRY-SEG) {
+    WS-AVAILABLE-AMT = (PA-CREDIT-LIMIT - PA-CREDIT-BALANCE)
+    if ((WS-TRANSACTION-AMT > WS-AVAILABLE-AMT)) {
+      DECLINE-AUTH = true
+      INSUFFICIENT-FUND = true
+    }
+  } else {
+    if (FOUND-ACCT-IN-MSTR) {
+      WS-AVAILABLE-AMT = (ACCT-CREDIT-LIMIT - ACCT-CURR-BAL)
+      if ((WS-TRANSACTION-AMT > WS-AVAILABLE-AMT)) {
+        DECLINE-AUTH = true
+        INSUFFICIENT-FUND = true
+      }
+    } else {
+      DECLINE-AUTH = true
+    }
+  }
+  if (DECLINE-AUTH) {
+    AUTH-RESP-DECLINED = true
+    PA-RL-AUTH-RESP-CODE = "05"
+    PA-RL-APPROVED-AMT = 0
+    WS-APPROVED-AMT = 0
+  } else {
+    AUTH-RESP-APPROVED = true
+    PA-RL-AUTH-RESP-CODE = "00"
+    PA-RL-APPROVED-AMT = PA-RQ-TRANSACTION-AMT
+    WS-APPROVED-AMT = PA-RQ-TRANSACTION-AMT
+  }
+  PA-RL-AUTH-RESP-REASON = "0000"
+  if (AUTH-RESP-DECLINED) {
+    multif (((CARD-NFOUND-XREF || NFOUND-ACCT-IN-MSTR) || NFOUND-CUST-IN-MSTR)) {
+      PA-RL-AUTH-RESP-REASON = "3100"
+    } else if (INSUFFICIENT-FUND) {
+      PA-RL-AUTH-RESP-REASON = "4100"
+    } else if (CARD-NOT-ACTIVE) {
+      PA-RL-AUTH-RESP-REASON = "4200"
+    } else if (ACCOUNT-CLOSED) {
+      PA-RL-AUTH-RESP-REASON = "4300"
+    } else if (CARD-FRAUD) {
+      PA-RL-AUTH-RESP-REASON = "5100"
+    } else if (MERCHANT-FRAUD) {
+      PA-RL-AUTH-RESP-REASON = "5200"
+    } else {
+      PA-RL-AUTH-RESP-REASON = "9000"
+    }
+  }
+  WS-APPROVED-AMT-DIS = WS-APPROVED-AMT
+  @StringConcatenationBuilder.newInstance(W02-PUT-BUFFER).addDelimitedBySize(PA-RL-CARD-NUM).addDelimitedBySize(",").addDelimitedBySize(PA-RL-TRANSACTION-ID).addDelimitedBySize(",").addDelimitedBySize(PA-RL-AUTH-ID-CODE).addDelimitedBySize(",").addDelimitedBySize(PA-RL-AUTH-RESP-CODE).addDelimitedBySize(",").addDelimitedBySize(PA-RL-AUTH-RESP-REASON).addDelimitedBySize(",").addDelimitedBySize(WS-APPROVED-AMT-DIS).addDelimitedBySize(",").withPointer(WS-RESP-LENGTH).end()
+
+StateProcess _7100SendResponse on entering _7100_SEND_RESPONSE
+  comment("", true)
+  comment(" ------------------------------------------------------------- *", true)
+  comment(" ------------------------------------------------------------- *", false)
+  DataUtils::setValue(MQOT-Q, MQM-OD-REPLY.MQOD.MQOD-OBJECTTYPE)
+  DataUtils::setValue(WS-REPLY-QNAME, MQM-OD-REPLY.MQOD.MQOD-OBJECTNAME)
+  DataUtils::setValue(MQMT-REPLY, MQM-MD-REPLY.MQMD.MQMD-MSGTYPE)
+  DataUtils::setValue(WS-SAVE-CORRELID, MQM-MD-REPLY.MQMD.MQMD-CORRELID)
+  DataUtils::setValue(MQMI-NONE, MQM-MD-REPLY.MQMD.MQMD-MSGID)
+  DataUtils::setToBlank(MQM-MD-REPLY.MQMD.MQMD-REPLYTOQ)
+  DataUtils::setToBlank(MQM-MD-REPLY.MQMD.MQMD-REPLYTOQMGR)
+  DataUtils::setValue(MQPER-NOT-PERSISTENT, MQM-MD-REPLY.MQMD.MQMD-PERSISTENCE)
+  MQM-MD-REPLY.MQMD.MQMD-EXPIRY = 50
+  DataUtils::setValue(MQFMT-STRING, MQM-MD-REPLY.MQMD.MQMD-FORMAT)
+  MQPMO-OPTIONS = (MQPMO-NO-SYNCPOINT + MQPMO-DEFAULT-CONTEXT)
+  W02-BUFFLEN = WS-RESP-LENGTH
+  @MessageQueueBuilder.newInstance().command("PUT1").hConn(W02-HCONN-REPLY).objDesc(MQM-OD-REPLY).msgDesc(MQM-MD-REPLY).putMsgOpts(MQM-PUT-MESSAGE-OPTIONS).bufferLength(W02-BUFFLEN).buffer(W02-PUT-BUFFER).compCode(WS-COMPCODE).reason(WS-REASON).execute()
+  if ((WS-COMPCODE != MQCC-OK)) {
+    sendEvent _7100_SEND_RESPONSE_THENBRANCH
+  }
+  sendEvent _7100_SEND_RESPONSE_POSTIF
+
+StateProcess _7100SendResponseThenbranch on entering _7100_SEND_RESPONSE_THENBRANCH
+  ERR-LOCATION = "M004"
+  ERR-CRITICAL = true
+  ERR-MQ = true
+  WS-CODE-DISPLAY = WS-COMPCODE
+  ERR-CODE-1 = WS-CODE-DISPLAY
+  WS-CODE-DISPLAY = WS-REASON
+  ERR-CODE-2 = WS-CODE-DISPLAY
+  ERR-MESSAGE = "FAILED TO PUT ON REPLY MQ"
+  ERR-EVENT-KEY = PA-CARD-NUM
+  addContinuationEvent _7100_SEND_RESPONSE_POSTIF for "END_OF__9500_LOG_ERROR"
+  sendEvent _9500_LOG_ERROR
+
+StateProcess _7100SendResponsePostif on entering _7100_SEND_RESPONSE_POSTIF
+  sendContinuationEventIfActive "END_OF__7100_SEND_RESPONSE_POSTIF"
+
+StateProcess _8000WriteAuthToDb on entering _8000_WRITE_AUTH_TO_DB
+  comment("", true)
+  comment(" ------------------------------------------------------------- *", true)
+  comment(" ------------------------------------------------------------- *", false)
+  addContinuationEvent _8000_WRITE_AUTH_TO_DB_POST__8400UPDATESUMMARY_THRU__8400EXIT for "END_OF__8400_UPDATE_SUMMARY_POSTIF"
+  sendEvent _8400_UPDATE_SUMMARY
+
+StateProcess _8000WriteAuthToDbPost8400updatesummaryThru8400exit on entering _8000_WRITE_AUTH_TO_DB_POST__8400UPDATESUMMARY_THRU__8400EXIT
+  addContinuationEvent _8000_WRITE_AUTH_TO_DB_POST__8500INSERTAUTH_THRU__8500EXIT for "END_OF__8500_INSERT_AUTH_POSTIF"
+  sendEvent _8500_INSERT_AUTH
+
+StateProcess _8000WriteAuthToDbPost8500insertauthThru8500exit on entering _8000_WRITE_AUTH_TO_DB_POST__8500INSERTAUTH_THRU__8500EXIT
+  sendContinuationEventIfActive "END_OF__8000_WRITE_AUTH_TO_DB_POST__8500INSERTAUTH_THRU__8500EXIT"
+
+StateProcess _8400UpdateSummary on entering _8400_UPDATE_SUMMARY
+  comment("", true)
+  comment(" ------------------------------------------------------------- *", true)
+  comment(" ------------------------------------------------------------- *", false)
+  if (NFOUND-PAUT-SMRY-SEG) {
+    @DataUtils.initializer(PENDING-AUTH-SUMMARY).replacingNumeric(0).initialize()
+    PA-ACCT-ID = XREF-ACCT-ID
+    PA-CUST-ID = XREF-CUST-ID
+  }
+  PA-CREDIT-LIMIT = ACCT-CREDIT-LIMIT
+  PA-CASH-LIMIT = ACCT-CASH-CREDIT-LIMIT
+  if (AUTH-RESP-APPROVED) {
+    PA-APPROVED-AUTH-CNT = (PA-APPROVED-AUTH-CNT + 1)
+    PA-APPROVED-AUTH-AMT = (PA-APPROVED-AUTH-AMT + WS-APPROVED-AMT)
+    PA-CREDIT-BALANCE = (PA-CREDIT-BALANCE + WS-APPROVED-AMT)
+    PA-CASH-BALANCE = 0
+  } else {
+    PA-DECLINED-AUTH-CNT = (PA-DECLINED-AUTH-CNT + 1)
+    PA-DECLINED-AUTH-AMT = (PA-DECLINED-AUTH-AMT + PA-TRANSACTION-AMT)
+  }
+  if (FOUND-PAUT-SMRY-SEG) {
+    @CallBuilder.newInstance().byValue("1").byValue("REPL").byReference(DIB-MASK).byReference(PENDING-AUTH-SUMMARY).byValue(DliUtils::value(PAUT-PCB-NUM)).byValue(@SSABuilder.newInstance().segmentName("PAUTSUM0").build()).call("CBLTDLI")
+  } else {
+    @CallBuilder.newInstance().byValue("1").byValue("ISRT").byReference(DIB-MASK).byReference(PENDING-AUTH-SUMMARY).byValue(DliUtils::value(PAUT-PCB-NUM)).byValue(@SSABuilder.newInstance().segmentName("PAUTSUM0").build()).call("CBLTDLI")
+  }
+  DataUtils::setValue(DIBSTAT, IMS-RETURN-CODE)
+  if (STATUS-OK) {
+    comment("Do nothing", false)
+  } else {
+    sendEvent _8400_UPDATE_SUMMARY_ELSEBRANCH
+  }
+  sendEvent _8400_UPDATE_SUMMARY_POSTIF
+
+StateProcess _8400UpdateSummaryElsebranch on entering _8400_UPDATE_SUMMARY_ELSEBRANCH
+  ERR-LOCATION = "I003"
+  ERR-CRITICAL = true
+  ERR-IMS = true
+  ERR-CODE-1 = IMS-RETURN-CODE
+  ERR-MESSAGE = "IMS UPDATE SUMRY FAILED"
+  ERR-EVENT-KEY = PA-CARD-NUM
+  addContinuationEvent _8400_UPDATE_SUMMARY_POSTIF for "END_OF__9500_LOG_ERROR"
+  sendEvent _9500_LOG_ERROR
+
+StateProcess _8400UpdateSummaryPostif on entering _8400_UPDATE_SUMMARY_POSTIF
+  sendContinuationEventIfActive "END_OF__8400_UPDATE_SUMMARY_POSTIF"
+
+StateProcess _8500InsertAuth on entering _8500_INSERT_AUTH
+  comment("", true)
+  comment(" ------------------------------------------------------------- *", true)
+  comment(" ------------------------------------------------------------- *", false)
+  @JicsTimeBuilder.newInstance().askTime().absoluteTime(WS-ABS-TIME).execute()
+  @JicsTimeBuilder.newInstance().formatTime().milliseconds(WS-CUR-TIME-MS).time(WS-CUR-TIME-X6).absoluteTime(WS-ABS-TIME).formattedDate(WS-CUR-DATE-X6, "YYDDD").execute().handleException()
+  WS-YYDDD = WS-VARIABLES.WS-CUR-DATE-X6[0:5]
+  WS-CUR-TIME-N6 = WS-CUR-TIME-X6
+  WS-TIME-WITH-MS = ((WS-CUR-TIME-N6 * 1000) + WS-CUR-TIME-MS)
+  PA-AUTH-DATE-9C = (99999 - WS-YYDDD)
+  PA-AUTH-TIME-9C = (999999999 - WS-TIME-WITH-MS)
+  DataUtils::setValue(PA-RQ-AUTH-DATE, PA-AUTH-ORIG-DATE)
+  DataUtils::setValue(PA-RQ-AUTH-TIME, PA-AUTH-ORIG-TIME)
+  DataUtils::setValue(PA-RQ-CARD-NUM, PA-CARD-NUM)
+  DataUtils::setValue(PA-RQ-AUTH-TYPE, PA-AUTH-TYPE)
+  DataUtils::setValue(PA-RQ-CARD-EXPIRY-DATE, PA-CARD-EXPIRY-DATE)
+  DataUtils::setValue(PA-RQ-MESSAGE-TYPE, PA-MESSAGE-TYPE)
+  DataUtils::setValue(PA-RQ-MESSAGE-SOURCE, PA-MESSAGE-SOURCE)
+  PA-PROCESSING-CODE = PA-RQ-PROCESSING-CODE
+  PA-TRANSACTION-AMT = PA-RQ-TRANSACTION-AMT
+  DataUtils::setValue(PA-RQ-MERCHANT-CATAGORY-CODE, PA-MERCHANT-CATAGORY-CODE)
+  DataUtils::setValue(PA-RQ-ACQR-COUNTRY-CODE, PA-ACQR-COUNTRY-CODE)
+  PA-POS-ENTRY-MODE = PA-RQ-POS-ENTRY-MODE
+  DataUtils::setValue(PA-RQ-MERCHANT-ID, PA-MERCHANT-ID)
+  DataUtils::setValue(PA-RQ-MERCHANT-NAME, PA-MERCHANT-NAME)
+  DataUtils::setValue(PA-RQ-MERCHANT-CITY, PA-MERCHANT-CITY)
+  DataUtils::setValue(PA-RQ-MERCHANT-STATE, PA-MERCHANT-STATE)
+  DataUtils::setValue(PA-RQ-MERCHANT-ZIP, PA-MERCHANT-ZIP)
+  DataUtils::setValue(PA-RQ-TRANSACTION-ID, PA-TRANSACTION-ID)
+  DataUtils::setValue(PA-RL-AUTH-ID-CODE, PA-AUTH-ID-CODE)
+  DataUtils::setValue(PA-RL-AUTH-RESP-CODE, PA-AUTH-RESP-CODE)
+  DataUtils::setValue(PA-RL-AUTH-RESP-REASON, PA-AUTH-RESP-REASON)
+  PA-APPROVED-AMT = PA-RL-APPROVED-AMT
+  if (AUTH-RESP-APPROVED) {
+    PA-MATCH-PENDING = true
+  } else {
+    PA-MATCH-AUTH-DECLINED = true
+  }
+  DataUtils::setToBlank(PA-AUTH-FRAUD)
+  DataUtils::setToBlank(PA-FRAUD-RPT-DATE)
+  PA-ACCT-ID = XREF-ACCT-ID
+  @CallBuilder.newInstance().byValue("1").byValue("ISRT").byReference(DIB-MASK).byReference(PENDING-AUTH-DETAILS).byValue(DliUtils::value(PAUT-PCB-NUM)).byValue(@SSABuilder.newInstance().segmentName("PAUTSUM0").addWhereClause("ACCNTID", "=", PA-ACCT-ID).build()).byValue(@SSABuilder.newInstance().segmentName("PAUTDTL1").segmentLength(DataUtils::sizeOf(PENDING-AUTH-DETAILS)).build()).call("CBLTDLI")
+  DataUtils::setValue(DIBSTAT, IMS-RETURN-CODE)
+  if (STATUS-OK) {
+    comment("Do nothing", false)
+  } else {
+    sendEvent _8500_INSERT_AUTH_ELSEBRANCH
+  }
+  sendEvent _8500_INSERT_AUTH_POSTIF
+
+StateProcess _8500InsertAuthElsebranch on entering _8500_INSERT_AUTH_ELSEBRANCH
+  ERR-LOCATION = "I004"
+  ERR-CRITICAL = true
+  ERR-IMS = true
+  ERR-CODE-1 = IMS-RETURN-CODE
+  ERR-MESSAGE = "IMS INSERT DETL FAILED"
+  ERR-EVENT-KEY = PA-CARD-NUM
+  addContinuationEvent _8500_INSERT_AUTH_POSTIF for "END_OF__9500_LOG_ERROR"
+  sendEvent _9500_LOG_ERROR
+
+StateProcess _8500InsertAuthPostif on entering _8500_INSERT_AUTH_POSTIF
+  sendContinuationEventIfActive "END_OF__8500_INSERT_AUTH_POSTIF"
+
+StateProcess _9000Terminate on entering _9000_TERMINATE
+  comment("", true)
+  comment(" ------------------------------------------------------------- *", true)
+  comment(" ------------------------------------------------------------- *", false)
+  if (IMS-PSB-SCHD) {
+    @CallBuilder.newInstance().byValue("1").byValue("TERM").byReference(DIB-MASK).call("CBLTDLI")
+  }
+  addContinuationEvent _9000_TERMINATE_POST__9100CLOSEREQUESTQUEUE_THRU__9100EXIT for "END_OF__9100_CLOSE_REQUEST_QUEUE_POSTIF"
+  sendEvent _9100_CLOSE_REQUEST_QUEUE
+
+StateProcess _9000TerminatePost9100closerequestqueueThru9100exit on entering _9000_TERMINATE_POST__9100CLOSEREQUESTQUEUE_THRU__9100EXIT
+  sendContinuationEventIfActive "END_OF__9000_TERMINATE_POST__9100CLOSEREQUESTQUEUE_THRU__9100EXIT"
+  sendEvent _9000_EXIT
+
+StateProcess _9000Exit on entering _9000_EXIT
+  sendContinuationEventIfActive "END_OF__9000_EXIT"
+
+StateProcess _9100CloseRequestQueue on entering _9100_CLOSE_REQUEST_QUEUE
+  comment(" ------------------------------------------------------------- *", true)
+  comment(" ------------------------------------------------------------ *", false)
+  if (WS-REQUEST-MQ-OPEN) {
+    sendEvent _9100_CLOSE_REQUEST_QUEUE_THENBRANCH
+  }
+  sendEvent _9100_CLOSE_REQUEST_QUEUE_POSTIF
+
+StateProcess _9100CloseRequestQueueThenbranch on entering _9100_CLOSE_REQUEST_QUEUE_THENBRANCH
+  @MessageQueueBuilder.newInstance().command("CLOSE").hConn(W01-HCONN-REQUEST).hObj(W01-HOBJ-REQUEST).options(MQCO-NONE).compCode(WS-COMPCODE).reason(WS-REASON).execute()
+  if ((WS-COMPCODE == MQCC-OK)) {
+    WS-REQUEST-MQ-CLSE = true
+  } else {
+    sendEvent _9100_CLOSE_REQUEST_QUEUE_ELSEBRANCH
+  }
+  sendEvent _9100_CLOSE_REQUEST_QUEUE_POSTIF
+
+StateProcess _9100CloseRequestQueueElsebranch on entering _9100_CLOSE_REQUEST_QUEUE_ELSEBRANCH
+  ERR-LOCATION = "M005"
+  ERR-WARNING = true
+  ERR-MQ = true
+  WS-CODE-DISPLAY = WS-COMPCODE
+  ERR-CODE-1 = WS-CODE-DISPLAY
+  WS-CODE-DISPLAY = WS-REASON
+  ERR-CODE-2 = WS-CODE-DISPLAY
+  ERR-MESSAGE = "FAILED TO CLOSE REQUEST MQ"
+  addContinuationEvent _9100_CLOSE_REQUEST_QUEUE_POSTIF for "END_OF__9500_LOG_ERROR"
+  sendEvent _9500_LOG_ERROR
+
+StateProcess _9100CloseRequestQueuePostif on entering _9100_CLOSE_REQUEST_QUEUE_POSTIF
+  sendContinuationEventIfActive "END_OF__9100_CLOSE_REQUEST_QUEUE_POSTIF"
+
+StateProcess _9500LogError on entering _9500_LOG_ERROR
+  comment("", true)
+  comment(" ------------------------------------------------------------- *", true)
+  comment(" ------------------------------------------------------------ *", false)
+  @JicsTimeBuilder.newInstance().askTime().absoluteTime(WS-ABS-TIME).execute()
+  @JicsTimeBuilder.newInstance().formatTime().time(WS-CUR-TIME-X6).absoluteTime(WS-ABS-TIME).formattedDate(WS-CUR-DATE-X6, "YYMMDD").execute().handleException()
+  ERR-APPLICATION = WS-CICS-TRANID
+  DataUtils::setValue(WS-PGM-AUTH, ERR-PROGRAM)
+  DataUtils::setValue(WS-CUR-DATE-X6, ERR-DATE)
+  DataUtils::setValue(WS-CUR-TIME-X6, ERR-TIME)
+  @JicsTDQueueBuilder.newInstance("CSSL").writeQ().from(ERROR-LOG-RECORD).length(DataUtils::sizeOf(ERROR-LOG-RECORD)).execute()
+  if (ERR-CRITICAL) {
+    sendEvent _9990_END_ROUTINE
+  }
+  sendContinuationEventIfActive "END_OF__9500_LOG_ERROR"
+
+StateProcess _9990EndRoutine on entering _9990_END_ROUTINE
+  comment("", true)
+  comment(" ------------------------------------------------------------- *", true)
+  comment(" ------------------------------------------------------------ *", false)
+  addContinuationEvent _9990_END_ROUTINE_POST__9000TERMINATE for "END_OF__9000_TERMINATE_POST__9100CLOSEREQUESTQUEUE_THRU__9100EXIT"
+  sendEvent _9000_TERMINATE
+
+StateProcess _9990EndRoutinePost9000terminate on entering _9990_END_ROUTINE_POST__9000TERMINATE
+  @ReturnBuilder.newInstance().execute().handleException()

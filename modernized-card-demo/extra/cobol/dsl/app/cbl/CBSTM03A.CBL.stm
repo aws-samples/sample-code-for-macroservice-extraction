@@ -1,0 +1,689 @@
+// Number of states: 3
+// Number of state machines: 1
+Module Cbstm03a (entry: cbstm03a)
+Source: ""
+ProgramId: "CBSTM03A"
+
+StateMachine proceduredivision
+  Initial: PROCEDUREDIVISION
+  Final: FINAL
+  States: PROCEDUREDIVISION, _0000_START, _8100_FILE_OPEN, FINAL
+
+Process cbstm03a()
+  runStateMachine proceduredivision
+
+StateProcess proceduredivision on entering PROCEDUREDIVISION
+  comment("PROGRAM-ID.CBSTM03A.", true)
+  comment(" AUTHOR.        AWS.", true)
+  comment("*****************************************************************", true)
+  comment(" Program     : CBSTM03A.CBL", true)
+  comment(" Application : CardDemo", true)
+  comment(" Type        : BATCH COBOL Program", true)
+  comment(" Function    : Print Account Statements from Transaction data", true)
+  comment("               in two formats : 1/plain text and 2/HTML", true)
+  comment("*****************************************************************", true)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", true)
+  comment(" All Rights Reserved.", true)
+  comment("", true)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", true)
+  comment(" You may not use this file except in compliance with the License.", true)
+  comment(" You may obtain a copy of the License at", true)
+  comment("", true)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", true)
+  comment("", true)
+  comment(" Unless required by applicable law or agreed to in writing,", true)
+  comment(" software distributed under the License is distributed on an", true)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", true)
+  comment(" either express or implied. See the License for the specific", true)
+  comment(" language governing permissions and limitations under the License", true)
+  comment("*****************************************************************", true)
+  comment(" This program is to create statement based on the data in", true)
+  comment(" transaction file. The following features are excercised", true)
+  comment(" to help create excercise modernization tooling", true)
+  comment("*****************************************************************", true)
+  comment("  1. Mainframe Control block addressing", true)
+  comment("  2. Alter and GO TO statements", true)
+  comment("  3. COMP and COMP-3 variables", true)
+  comment("  4. 2 dimensional array", true)
+  comment("  5. Call to Subroutine", true)
+  comment("*****************************************************************", true)
+  comment("", true)
+  comment("****************************************************************", false)
+  comment("****************************************************************", false)
+  comment("    Check Unit Control blocks                                  *", false)
+  comment("****************************************************************", false)
+  DataUtils::bind(PSA-BLOCK, DataUtils::getRecord(PSAPTR))
+  DataUtils::bind(TCB-BLOCK, DataUtils::getRecord(TCB-POINT))
+  DataUtils::bind(TIOT-BLOCK, DataUtils::getRecord(TIOT-POINT))
+  DataUtils::setValue(TIOT-POINT, TIOT-INDEX)
+  LoggerUtils::info("Running JCL : ", TIOTNJOB, " Step ", TIOTJSTP)
+  BUMP-TIOT = (BUMP-TIOT + DataUtils::sizeOf(TIOT-BLOCK))
+  DataUtils::bind(TIOT-ENTRY, DataUtils::getRecord(TIOT-INDEX))
+  LoggerUtils::info("DD Names from TIOT: ")
+  while (!((END-OF-TIOT || DataUtils::isLowValue(TIO-LEN)))) {
+    if (!(NULL-UCB)) {
+      LoggerUtils::info(": ", TIOCDDNM, " -- valid UCB")
+    } else {
+      LoggerUtils::info(": ", TIOCDDNM, " --  null UCB")
+    }
+    BUMP-TIOT = (BUMP-TIOT + DataUtils::sizeOf(TIOT-SEG))
+    DataUtils::bind(TIOT-ENTRY, DataUtils::getRecord(TIOT-INDEX))
+  }
+  if (!(NULL-UCB)) {
+    LoggerUtils::info(": ", TIOCDDNM, " -- valid UCB")
+  } else {
+    LoggerUtils::info(": ", TIOCDDNM, " -- null  UCB")
+  }
+  SequentialFile::open("OUTPUT", "STMT-FILE")
+  SequentialFile::open("OUTPUT", "HTML-FILE")
+  DataUtils::initialize(WS-TRNX-TABLE)
+  DataUtils::initialize(WS-TRN-TBL-CNTR)
+  sendEvent _0000_START
+
+StateProcess _0000Start on entering _0000_START
+  while (true) {
+    multif ((WS-FL-DD == "TRNXFILE")) {
+      8100-FILE-OPEN-TARGET = 1
+      sendEvent _8100_FILE_OPEN
+    } else if ((WS-FL-DD == "XREFFILE")) {
+      8100-FILE-OPEN-TARGET = 2
+      sendEvent _8100_FILE_OPEN
+    } else if ((WS-FL-DD == "CUSTFILE")) {
+      8100-FILE-OPEN-TARGET = 3
+      sendEvent _8100_FILE_OPEN
+    } else if ((WS-FL-DD == "ACCTFILE")) {
+      8100-FILE-OPEN-TARGET = 4
+      sendEvent _8100_FILE_OPEN
+    } else if ((WS-FL-DD == "READTRNX")) {
+      callProcess _8500ReadtrnxRead()
+      continueLoop
+    } else {
+      callProcess _9999Goback()
+      sendEvent FINAL
+    }
+  }
+
+Process _9999Goback()
+  if (Context::isMainProgram()) {
+    ExecutionController::stopRunUnit()
+  }
+
+Process _1000XreffileGetNext()
+  comment("---------------------------------------------------------------*", true)
+  WS-M03B-DD = "XREFFILE"
+  M03B-READ = true
+  DataUtils::setToZeroes(WS-M03B-RC)
+  DataUtils::setToBlank(WS-M03B-FLDT)
+  @CallBuilder.newInstance().byReference(WS-M03B-AREA).call("CBSTM03B")
+  multif ((WS-M03B-RC == "00")) {
+    comment("Do nothing", false)
+  } else if ((WS-M03B-RC == "10")) {
+    END-OF-FILE = "Y"
+  } else {
+    LoggerUtils::info("ERROR READING XREFFILE")
+    LoggerUtils::info("RETURN CODE: ", WS-M03B-RC)
+    callProcess _9999AbendProgram()
+  }
+  CARD-XREF-RECORD = WS-M03B-FLDT
+
+Process _2000CustfileGet()
+  WS-M03B-DD = "CUSTFILE"
+  M03B-READ-K = true
+  WS-M03B-KEY = XREF-CUST-ID
+  DataUtils::setToZeroes(WS-M03B-KEY-LN)
+  WS-M03B-KEY-LN = DataUtils::sizeOf(XREF-CUST-ID)
+  DataUtils::setToZeroes(WS-M03B-RC)
+  DataUtils::setToBlank(WS-M03B-FLDT)
+  @CallBuilder.newInstance().byReference(WS-M03B-AREA).call("CBSTM03B")
+  multif ((WS-M03B-RC == "00")) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR READING CUSTFILE")
+    LoggerUtils::info("RETURN CODE: ", WS-M03B-RC)
+    callProcess _9999AbendProgram()
+  }
+  CUSTOMER-RECORD = WS-M03B-FLDT
+
+Process _3000AcctfileGet()
+  WS-M03B-DD = "ACCTFILE"
+  M03B-READ-K = true
+  WS-M03B-KEY = XREF-ACCT-ID
+  DataUtils::setToZeroes(WS-M03B-KEY-LN)
+  WS-M03B-KEY-LN = DataUtils::sizeOf(XREF-ACCT-ID)
+  DataUtils::setToZeroes(WS-M03B-RC)
+  DataUtils::setToBlank(WS-M03B-FLDT)
+  @CallBuilder.newInstance().byReference(WS-M03B-AREA).call("CBSTM03B")
+  multif ((WS-M03B-RC == "00")) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR READING ACCTFILE")
+    LoggerUtils::info("RETURN CODE: ", WS-M03B-RC)
+    callProcess _9999AbendProgram()
+  }
+  ACCOUNT-RECORD = WS-M03B-FLDT
+
+Process _4000TrnxfileGet()
+  CR-JMP = 1
+  while (!(((CR-JMP > CR-CNT) || (WS-TRNX-TABLE.WS-CARD-TBL[DataUtils::minusOne(CR-JMP)].WS-CARD-NUM > XREF-CARD-NUM)))) {
+    if ((XREF-CARD-NUM == WS-TRNX-TABLE.WS-CARD-TBL[DataUtils::minusOne(CR-JMP)].WS-CARD-NUM)) {
+      DataUtils::setValue(WS-TRNX-TABLE.WS-CARD-TBL[DataUtils::minusOne(CR-JMP)].WS-CARD-NUM, TRNX-CARD-NUM)
+      TR-JMP = 1
+      while ((TR-JMP <= WS-TRN-TBL-CNTR.WS-TRN-TBL-CTR[DataUtils::minusOne(CR-JMP)].WS-TRCT)) {
+        DataUtils::setValue(WS-TRNX-TABLE.WS-CARD-TBL[DataUtils::minusOne(CR-JMP)].WS-TRAN-TBL[DataUtils::minusOne(TR-JMP)].WS-TRAN-NUM, TRNX-ID)
+        TRNX-REST = WS-TRNX-TABLE.WS-CARD-TBL[DataUtils::minusOne(CR-JMP)].WS-TRAN-TBL[DataUtils::minusOne(TR-JMP)].WS-TRAN-REST
+        callProcess _6000WriteTrans()
+        WS-TOTAL-AMT = (WS-TOTAL-AMT + TRNX-AMT)
+        TR-JMP = DataUtils::plusOne(TR-JMP)
+      }
+    }
+    CR-JMP = DataUtils::plusOne(CR-JMP)
+  }
+  WS-TRN-AMT = WS-TOTAL-AMT
+  ST-TOTAL-TRAMT = WS-TRN-AMT
+  FD-STMTFILE-REC = ST-LINE12
+  SequentialFile::write("STMT-FILE.FD-STMTFILE-REC")
+  FD-STMTFILE-REC = ST-LINE14A
+  SequentialFile::write("STMT-FILE.FD-STMTFILE-REC")
+  FD-STMTFILE-REC = ST-LINE15
+  SequentialFile::write("STMT-FILE.FD-STMTFILE-REC")
+  HTML-LTRS = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L10 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L75 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTDE = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTRE = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L78 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L79 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L80 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+
+Process _5000CreateStatement()
+  comment("---------------------------------------------------------------*", true)
+  DataUtils::initialize(STATEMENT-LINES)
+  FD-STMTFILE-REC = ST-LINE0
+  SequentialFile::write("STMT-FILE.FD-STMTFILE-REC")
+  callProcess _5100WriteHtmlHeader()
+  @StringConcatenationBuilder.newInstance(ST-NAME).addDelimitedByLiteral(CUST-FIRST-NAME, " ").addDelimitedBySize(" ").addDelimitedByLiteral(CUST-MIDDLE-NAME, " ").addDelimitedBySize(" ").addDelimitedByLiteral(CUST-LAST-NAME, " ").addDelimitedBySize(" ").end()
+  DataUtils::setValue(CUST-ADDR-LINE-1, ST-ADD1)
+  DataUtils::setValue(CUST-ADDR-LINE-2, ST-ADD2)
+  @StringConcatenationBuilder.newInstance(ST-ADD3).addDelimitedByLiteral(CUST-ADDR-LINE-3, " ").addDelimitedBySize(" ").addDelimitedByLiteral(CUST-ADDR-STATE-CD, " ").addDelimitedBySize(" ").addDelimitedByLiteral(CUST-ADDR-COUNTRY-CD, " ").addDelimitedBySize(" ").addDelimitedByLiteral(CUST-ADDR-ZIP, " ").addDelimitedBySize(" ").end()
+  ST-ACCT-ID = ACCT-ID
+  ST-CURR-BAL = ACCT-CURR-BAL
+  ST-FICO-SCORE = CUST-FICO-CREDIT-SCORE
+  callProcess _5200WriteHtmlNmadbs()
+  FD-STMTFILE-REC = ST-LINE1
+  SequentialFile::write("STMT-FILE.FD-STMTFILE-REC")
+  FD-STMTFILE-REC = ST-LINE2
+  SequentialFile::write("STMT-FILE.FD-STMTFILE-REC")
+  FD-STMTFILE-REC = ST-LINE3
+  SequentialFile::write("STMT-FILE.FD-STMTFILE-REC")
+  FD-STMTFILE-REC = ST-LINE4
+  SequentialFile::write("STMT-FILE.FD-STMTFILE-REC")
+  FD-STMTFILE-REC = ST-LINE5
+  SequentialFile::write("STMT-FILE.FD-STMTFILE-REC")
+  FD-STMTFILE-REC = ST-LINE6
+  SequentialFile::write("STMT-FILE.FD-STMTFILE-REC")
+  FD-STMTFILE-REC = ST-LINE5
+  SequentialFile::write("STMT-FILE.FD-STMTFILE-REC")
+  FD-STMTFILE-REC = ST-LINE7
+  SequentialFile::write("STMT-FILE.FD-STMTFILE-REC")
+  FD-STMTFILE-REC = ST-LINE8
+  SequentialFile::write("STMT-FILE.FD-STMTFILE-REC")
+  FD-STMTFILE-REC = ST-LINE9
+  SequentialFile::write("STMT-FILE.FD-STMTFILE-REC")
+  FD-STMTFILE-REC = ST-LINE10
+  SequentialFile::write("STMT-FILE.FD-STMTFILE-REC")
+  FD-STMTFILE-REC = ST-LINE11
+  SequentialFile::write("STMT-FILE.FD-STMTFILE-REC")
+  FD-STMTFILE-REC = ST-LINE12
+  SequentialFile::write("STMT-FILE.FD-STMTFILE-REC")
+  FD-STMTFILE-REC = ST-LINE13
+  SequentialFile::write("STMT-FILE.FD-STMTFILE-REC")
+  FD-STMTFILE-REC = ST-LINE12
+  SequentialFile::write("STMT-FILE.FD-STMTFILE-REC")
+
+Process _5100WriteHtmlHeader()
+  HTML-L01 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L02 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L03 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L04 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L05 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L06 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L07 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L08 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTRS = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L10 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  L11-ACCT = ACCT-ID
+  FD-HTMLFILE-REC = HTML-L11
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTDE = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTRE = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTRS = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L15 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L16 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L17 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L18 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTDE = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTRE = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTRS = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L22-35 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+
+Process _5200WriteHtmlNmadbs()
+  comment("---------------------------------------------------------------*", true)
+  L23-NAME = ST-NAME
+  DataUtils::setToBlank(FD-HTMLFILE-REC)
+  @StringConcatenationBuilder.newInstance(FD-HTMLFILE-REC).addDelimitedByLiteral("<p style=\"font-size:16px\">", "*").addDelimitedByLiteral(L23-NAME, "  ").addDelimitedBySize("  ").addDelimitedByLiteral("</p>", "*").end()
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  DataUtils::setToBlank(HTML-ADDR-LN)
+  @StringConcatenationBuilder.newInstance(HTML-ADDR-LN).addDelimitedByLiteral("<p>", "*").addDelimitedByLiteral(ST-ADD1, "  ").addDelimitedBySize("  ").addDelimitedByLiteral("</p>", "*").end()
+  DataUtils::setValue(HTML-ADDR-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  DataUtils::setToBlank(HTML-ADDR-LN)
+  @StringConcatenationBuilder.newInstance(HTML-ADDR-LN).addDelimitedByLiteral("<p>", "*").addDelimitedByLiteral(ST-ADD2, "  ").addDelimitedBySize("  ").addDelimitedByLiteral("</p>", "*").end()
+  DataUtils::setValue(HTML-ADDR-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  DataUtils::setToBlank(HTML-ADDR-LN)
+  @StringConcatenationBuilder.newInstance(HTML-ADDR-LN).addDelimitedByLiteral("<p>", "*").addDelimitedByLiteral(ST-ADD3, "  ").addDelimitedBySize("  ").addDelimitedByLiteral("</p>", "*").end()
+  DataUtils::setValue(HTML-ADDR-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTDE = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTRE = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTRS = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L30-42 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L31 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTDE = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTRE = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTRS = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L22-35 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  DataUtils::setToBlank(HTML-BSIC-LN)
+  @StringConcatenationBuilder.newInstance(HTML-BSIC-LN).addDelimitedByLiteral("<p>Account ID         : ", "*").addDelimitedByLiteral(ST-ACCT-ID, "*").addDelimitedByLiteral("</p>", "*").end()
+  DataUtils::setValue(HTML-BSIC-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  DataUtils::setToBlank(HTML-BSIC-LN)
+  @StringConcatenationBuilder.newInstance(HTML-BSIC-LN).addDelimitedByLiteral("<p>Current Balance    : ", "*").addDelimitedByLiteral(ST-CURR-BAL, "*").addDelimitedByLiteral("</p>", "*").end()
+  DataUtils::setValue(HTML-BSIC-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  DataUtils::setToBlank(HTML-BSIC-LN)
+  @StringConcatenationBuilder.newInstance(HTML-BSIC-LN).addDelimitedByLiteral("<p>FICO Score         : ", "*").addDelimitedByLiteral(ST-FICO-SCORE, "*").addDelimitedByLiteral("</p>", "*").end()
+  DataUtils::setValue(HTML-BSIC-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTDE = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTRE = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTRS = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L30-42 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L43 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTDE = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTRE = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTRS = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L47 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L48 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTDE = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L50 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L51 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTDE = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L53 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L54 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTDE = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTRE = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+
+Process _6000WriteTrans()
+  comment("---------------------------------------------------------------*", true)
+  DataUtils::setValue(TRNX-ID, ST-TRANID)
+  ST-TRANDT = TRNX-DESC
+  ST-TRANAMT = TRNX-AMT
+  FD-STMTFILE-REC = ST-LINE14
+  SequentialFile::write("STMT-FILE.FD-STMTFILE-REC")
+  HTML-LTRS = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L58 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  DataUtils::setToBlank(HTML-TRAN-LN)
+  @StringConcatenationBuilder.newInstance(HTML-TRAN-LN).addDelimitedByLiteral("<p>", "*").addDelimitedByLiteral(ST-TRANID, "*").addDelimitedByLiteral("</p>", "*").end()
+  DataUtils::setValue(HTML-TRAN-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTDE = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L61 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  DataUtils::setToBlank(HTML-TRAN-LN)
+  @StringConcatenationBuilder.newInstance(HTML-TRAN-LN).addDelimitedByLiteral("<p>", "*").addDelimitedByLiteral(ST-TRANDT, "*").addDelimitedByLiteral("</p>", "*").end()
+  DataUtils::setValue(HTML-TRAN-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTDE = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-L64 = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  DataUtils::setToBlank(HTML-TRAN-LN)
+  @StringConcatenationBuilder.newInstance(HTML-TRAN-LN).addDelimitedByLiteral("<p>", "*").addDelimitedByLiteral(ST-TRANAMT, "*").addDelimitedByLiteral("</p>", "*").end()
+  DataUtils::setValue(HTML-TRAN-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTDE = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+  HTML-LTRE = true
+  DataUtils::setValue(HTML-FIXED-LN, FD-HTMLFILE-REC)
+  SequentialFile::write("HTML-FILE.FD-HTMLFILE-REC")
+
+StateProcess _8100FileOpen on entering _8100_FILE_OPEN
+  multif ((8100-FILE-OPEN-TARGET == 1)) {
+    callProcess _8100TrnxfileOpen()
+    sendEvent _0000_START
+  } else if ((8100-FILE-OPEN-TARGET == 2)) {
+    callProcess _8200XreffileOpen()
+    sendEvent _0000_START
+  } else if ((8100-FILE-OPEN-TARGET == 3)) {
+    callProcess _8300CustfileOpen()
+    sendEvent _0000_START
+  } else if ((8100-FILE-OPEN-TARGET == 4)) {
+    callProcess _8400AcctfileOpen()
+    callProcess _9999Goback()
+    sendEvent FINAL
+  }
+  comment("---------------------------------------------------------------*", false)
+  callProcess _8100TrnxfileOpen()
+  sendEvent _0000_START
+
+Process _8100TrnxfileOpen()
+  WS-M03B-DD = "TRNXFILE"
+  M03B-OPEN = true
+  DataUtils::setToZeroes(WS-M03B-RC)
+  @CallBuilder.newInstance().byReference(WS-M03B-AREA).call("CBSTM03B")
+  if (((WS-M03B-RC == "00") || (WS-M03B-RC == "04"))) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING TRNXFILE")
+    LoggerUtils::info("RETURN CODE: ", WS-M03B-RC)
+    callProcess _9999AbendProgram()
+  }
+  M03B-READ = true
+  DataUtils::setToBlank(WS-M03B-FLDT)
+  @CallBuilder.newInstance().byReference(WS-M03B-AREA).call("CBSTM03B")
+  if (((WS-M03B-RC == "00") || (WS-M03B-RC == "04"))) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR READING TRNXFILE")
+    LoggerUtils::info("RETURN CODE: ", WS-M03B-RC)
+    callProcess _9999AbendProgram()
+  }
+  TRNX-RECORD = WS-M03B-FLDT
+  DataUtils::setValue(TRNX-CARD-NUM, WS-SAVE-CARD)
+  CR-CNT = 1
+  TR-CNT = 0
+  WS-FL-DD = "READTRNX"
+
+Process _8200XreffileOpen()
+  comment("---------------------------------------------------------------*", true)
+  WS-M03B-DD = "XREFFILE"
+  M03B-OPEN = true
+  DataUtils::setToZeroes(WS-M03B-RC)
+  @CallBuilder.newInstance().byReference(WS-M03B-AREA).call("CBSTM03B")
+  if (((WS-M03B-RC == "00") || (WS-M03B-RC == "04"))) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING XREFFILE")
+    LoggerUtils::info("RETURN CODE: ", WS-M03B-RC)
+    callProcess _9999AbendProgram()
+  }
+  WS-FL-DD = "CUSTFILE"
+
+Process _8300CustfileOpen()
+  comment("---------------------------------------------------------------*", true)
+  WS-M03B-DD = "CUSTFILE"
+  M03B-OPEN = true
+  DataUtils::setToZeroes(WS-M03B-RC)
+  @CallBuilder.newInstance().byReference(WS-M03B-AREA).call("CBSTM03B")
+  if (((WS-M03B-RC == "00") || (WS-M03B-RC == "04"))) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING CUSTFILE")
+    LoggerUtils::info("RETURN CODE: ", WS-M03B-RC)
+    callProcess _9999AbendProgram()
+  }
+  WS-FL-DD = "ACCTFILE"
+
+Process _8400AcctfileOpen()
+  callProcess _8400AcctfileOpen1()
+  while ((END-OF-FILE != "Y")) {
+    if ((END-OF-FILE == "N")) {
+      callProcess _1000XreffileGetNext()
+      if ((END-OF-FILE == "N")) {
+        callProcess _2000CustfileGet()
+        callProcess _3000AcctfileGet()
+        callProcess _5000CreateStatement()
+        CR-JMP = 1
+        DataUtils::setToZeroes(WS-TOTAL-AMT)
+        callProcess _4000TrnxfileGet()
+      }
+    }
+  }
+  callProcess _9100TrnxfileClose()
+  callProcess _9200XreffileClose()
+  callProcess _9300CustfileClose()
+  callProcess _9400AcctfileClose()
+  SequentialFile::close("STMT-FILE")
+  SequentialFile::close("HTML-FILE")
+
+Process _8400AcctfileOpen1()
+  comment("---------------------------------------------------------------*", true)
+  WS-M03B-DD = "ACCTFILE"
+  M03B-OPEN = true
+  DataUtils::setToZeroes(WS-M03B-RC)
+  @CallBuilder.newInstance().byReference(WS-M03B-AREA).call("CBSTM03B")
+  if (((WS-M03B-RC == "00") || (WS-M03B-RC == "04"))) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING ACCTFILE")
+    LoggerUtils::info("RETURN CODE: ", WS-M03B-RC)
+    callProcess _9999AbendProgram()
+  }
+
+Process _8500ReadtrnxRead()
+  comment("---------------------------------------------------------------*", true)
+  while (true) {
+    if ((WS-SAVE-CARD == TRNX-CARD-NUM)) {
+      TR-CNT = (TR-CNT + 1)
+    } else {
+      DataUtils::setValue(TR-CNT, WS-TRN-TBL-CNTR.WS-TRN-TBL-CTR[DataUtils::minusOne(CR-CNT)].WS-TRCT)
+      CR-CNT = (CR-CNT + 1)
+      TR-CNT = 1
+    }
+    DataUtils::setValue(TRNX-CARD-NUM, WS-TRNX-TABLE.WS-CARD-TBL[DataUtils::minusOne(CR-CNT)].WS-CARD-NUM)
+    DataUtils::setValue(TRNX-ID, WS-TRNX-TABLE.WS-CARD-TBL[DataUtils::minusOne(CR-CNT)].WS-TRAN-TBL[DataUtils::minusOne(TR-CNT)].WS-TRAN-NUM)
+    WS-TRNX-TABLE.WS-CARD-TBL[DataUtils::minusOne(CR-CNT)].WS-TRAN-TBL[DataUtils::minusOne(TR-CNT)].WS-TRAN-REST = TRNX-REST
+    DataUtils::setValue(TRNX-CARD-NUM, WS-SAVE-CARD)
+    WS-M03B-DD = "TRNXFILE"
+    M03B-READ = true
+    DataUtils::setToBlank(WS-M03B-FLDT)
+    @CallBuilder.newInstance().byReference(WS-M03B-AREA).call("CBSTM03B")
+    multif ((WS-M03B-RC == "00")) {
+      TRNX-RECORD = WS-M03B-FLDT
+      continueLoop
+    } else if ((WS-M03B-RC == "10")) {
+      callProcess _8599Exit()
+      return
+    } else {
+      LoggerUtils::info("ERROR READING TRNXFILE")
+      LoggerUtils::info("RETURN CODE: ", WS-M03B-RC)
+      callProcess _9999AbendProgram()
+    }
+  }
+
+Process _8599Exit()
+  DataUtils::setValue(TR-CNT, WS-TRN-TBL-CNTR.WS-TRN-TBL-CTR[DataUtils::minusOne(CR-CNT)].WS-TRCT)
+  WS-FL-DD = "XREFFILE"
+
+Process _9100TrnxfileClose()
+  comment("---------------------------------------------------------------*", true)
+  WS-M03B-DD = "TRNXFILE"
+  M03B-CLOSE = true
+  DataUtils::setToZeroes(WS-M03B-RC)
+  @CallBuilder.newInstance().byReference(WS-M03B-AREA).call("CBSTM03B")
+  if (((WS-M03B-RC == "00") || (WS-M03B-RC == "04"))) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING TRNXFILE")
+    LoggerUtils::info("RETURN CODE: ", WS-M03B-RC)
+    callProcess _9999AbendProgram()
+  }
+
+Process _9200XreffileClose()
+  comment("---------------------------------------------------------------*", true)
+  WS-M03B-DD = "XREFFILE"
+  M03B-CLOSE = true
+  DataUtils::setToZeroes(WS-M03B-RC)
+  @CallBuilder.newInstance().byReference(WS-M03B-AREA).call("CBSTM03B")
+  if (((WS-M03B-RC == "00") || (WS-M03B-RC == "04"))) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING XREFFILE")
+    LoggerUtils::info("RETURN CODE: ", WS-M03B-RC)
+    callProcess _9999AbendProgram()
+  }
+
+Process _9300CustfileClose()
+  comment("---------------------------------------------------------------*", true)
+  WS-M03B-DD = "CUSTFILE"
+  M03B-CLOSE = true
+  DataUtils::setToZeroes(WS-M03B-RC)
+  @CallBuilder.newInstance().byReference(WS-M03B-AREA).call("CBSTM03B")
+  if (((WS-M03B-RC == "00") || (WS-M03B-RC == "04"))) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING CUSTFILE")
+    LoggerUtils::info("RETURN CODE: ", WS-M03B-RC)
+    callProcess _9999AbendProgram()
+  }
+
+Process _9400AcctfileClose()
+  comment("---------------------------------------------------------------*", true)
+  WS-M03B-DD = "ACCTFILE"
+  M03B-CLOSE = true
+  DataUtils::setToZeroes(WS-M03B-RC)
+  @CallBuilder.newInstance().byReference(WS-M03B-AREA).call("CBSTM03B")
+  if (((WS-M03B-RC == "00") || (WS-M03B-RC == "04"))) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING ACCTFILE")
+    LoggerUtils::info("RETURN CODE: ", WS-M03B-RC)
+    callProcess _9999AbendProgram()
+  }
+
+Process _9999AbendProgram()
+  LoggerUtils::info("ABENDING PROGRAM")
+  @CallBuilder.newInstance().call("CEE3ABD")

@@ -1,0 +1,303 @@
+Module Cbact01c (entry: procedureDivision)
+Source: ""
+ProgramId: "CBACT01C"
+
+
+Process procedureDivision()
+  comment("PROGRAM-ID.CBACT01C.", true)
+  comment(" AUTHOR.        AWS.", true)
+  comment("", true)
+  comment("*****************************************************************", true)
+  comment(" PROGRAM     : CBACT01C.CBL", true)
+  comment(" Application : CardDemo", true)
+  comment(" Type        : BATCH COBOL Program", true)
+  comment(" FUNCTION    : READ THE ACCOUNT FILE AND WRITE INTO FILES.", true)
+  comment("*****************************************************************", true)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", true)
+  comment(" All Rights Reserved.", true)
+  comment("", true)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", true)
+  comment(" You may not use this file except in compliance with the License.", true)
+  comment(" You may obtain a copy of the License at", true)
+  comment("", true)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", true)
+  comment("", true)
+  comment(" Unless required by applicable law or agreed to in writing,", true)
+  comment(" software distributed under the License is distributed on an", true)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", true)
+  comment(" either express or implied. See the License for the specific", true)
+  comment(" language governing permissions and limitations under the License", true)
+  comment("*****************************************************************", true)
+  comment("", true)
+  comment("****************************************************************", false)
+  LoggerUtils::info("START OF EXECUTION OF PROGRAM CBACT01C")
+  callProcess _0000AcctfileOpen()
+  callProcess _2000OutfileOpen()
+  callProcess _3000ArrfileOpen()
+  callProcess _4000VbrfileOpen()
+  while ((END-OF-FILE != "Y")) {
+    if ((END-OF-FILE == "N")) {
+      callProcess _1000AcctfileGetNext()
+      if ((END-OF-FILE == "N")) {
+        LoggerUtils::info(ACCOUNT-RECORD)
+      }
+    }
+  }
+  callProcess _9000AcctfileClose()
+  LoggerUtils::info("END OF EXECUTION OF PROGRAM CBACT01C")
+  if (Context::isMainProgram()) {
+    ExecutionController::stopRunUnit()
+  }
+
+Process _1000AcctfileGetNext()
+  comment("****************************************************************", true)
+  comment(" I/O ROUTINES TO ACCESS A KSDS, VSAM DATA SET...               *", true)
+  comment("****************************************************************", true)
+  if (IndexedFile::read("ACCTFILE-FILE")) {
+    ACCOUNT-RECORD = FD-ACCTFILE-REC
+  }
+  if ((ACCTFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+    DataUtils::initialize(ARR-ARRAY-REC)
+    callProcess _1100DisplayAcctRecord()
+    callProcess _1300PopulAcctRecord()
+    callProcess _1350WriteAcctRecord()
+    callProcess _1400PopulArrayRecord()
+    callProcess _1450WriteArryRecord()
+    DataUtils::initialize(VBRC-REC1)
+    callProcess _1500PopulVbrcRecord()
+    callProcess _1550WriteVb1Record()
+    callProcess _1575WriteVb2Record()
+  } else {
+    if ((ACCTFILE-STATUS == "10")) {
+      APPL-RESULT = 16
+    } else {
+      APPL-RESULT = 12
+    }
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    if (APPL-EOF) {
+      END-OF-FILE = "Y"
+    } else {
+      LoggerUtils::info("ERROR READING ACCOUNT FILE")
+      IO-STATUS = ACCTFILE-STATUS
+      callProcess _9910DisplayIoStatus()
+      callProcess _9999AbendProgram()
+    }
+  }
+
+Process _1100DisplayAcctRecord()
+  comment("---------------------------------------------------------------*", true)
+  LoggerUtils::info("ACCT-ID                 :", ACCT-ID)
+  LoggerUtils::info("ACCT-ACTIVE-STATUS      :", ACCT-ACTIVE-STATUS)
+  LoggerUtils::info("ACCT-CURR-BAL           :", ACCT-CURR-BAL)
+  LoggerUtils::info("ACCT-CREDIT-LIMIT       :", ACCT-CREDIT-LIMIT)
+  LoggerUtils::info("ACCT-CASH-CREDIT-LIMIT  :", ACCT-CASH-CREDIT-LIMIT)
+  LoggerUtils::info("ACCT-OPEN-DATE          :", ACCT-OPEN-DATE)
+  LoggerUtils::info("ACCT-EXPIRAION-DATE     :", ACCT-EXPIRAION-DATE)
+  LoggerUtils::info("ACCT-REISSUE-DATE       :", ACCT-REISSUE-DATE)
+  LoggerUtils::info("ACCT-CURR-CYC-CREDIT    :", ACCT-CURR-CYC-CREDIT)
+  LoggerUtils::info("ACCT-CURR-CYC-DEBIT     :", ACCT-CURR-CYC-DEBIT)
+  LoggerUtils::info("ACCT-GROUP-ID           :", ACCT-GROUP-ID)
+  LoggerUtils::info("-------------------------------------------------")
+
+Process _1300PopulAcctRecord()
+  comment("---------------------------------------------------------------*", true)
+  OUT-ACCT-ID = ACCT-ID
+  DataUtils::setValue(ACCT-ACTIVE-STATUS, OUT-ACCT-ACTIVE-STATUS)
+  OUT-ACCT-CURR-BAL = ACCT-CURR-BAL
+  OUT-ACCT-CREDIT-LIMIT = ACCT-CREDIT-LIMIT
+  OUT-ACCT-CASH-CREDIT-LIMIT = ACCT-CASH-CREDIT-LIMIT
+  DataUtils::setValue(ACCT-OPEN-DATE, OUT-ACCT-OPEN-DATE)
+  DataUtils::setValue(ACCT-EXPIRAION-DATE, OUT-ACCT-EXPIRAION-DATE)
+  CODATECN-INP-DATE = ACCT-REISSUE-DATE
+  DataUtils::setValue(ACCT-REISSUE-DATE, WS-REISSUE-DATE)
+  CODATECN-TYPE = "2"
+  CODATECN-OUTTYPE = "2"
+  comment("---------------------------------------------------------------*", false)
+  comment("CALL ASSEMBLER PROGRAM FOR DATE FORMATTING                     *", false)
+  comment("---------------------------------------------------------------*", false)
+  @CallBuilder.newInstance().byReference(CODATECN-REC).call("COBDATFT")
+  OUT-ACCT-REISSUE-DATE = CODATECN-0UT-DATE
+  OUT-ACCT-CURR-CYC-CREDIT = ACCT-CURR-CYC-CREDIT
+  if ((ACCT-CURR-CYC-DEBIT == 0)) {
+    OUT-ACCT-CURR-CYC-DEBIT = 2525.00
+  }
+  DataUtils::setValue(ACCT-GROUP-ID, OUT-ACCT-GROUP-ID)
+
+Process _1350WriteAcctRecord()
+  comment("---------------------------------------------------------------*", true)
+  SequentialFile::write("OUT-FILE.OUT-ACCT-REC")
+  if (((OUTFILE-STATUS != "00") && (OUTFILE-STATUS != "10"))) {
+    LoggerUtils::info("ACCOUNT FILE WRITE STATUS IS:", OUTFILE-STATUS)
+    IO-STATUS = OUTFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _1400PopulArrayRecord()
+  comment("---------------------------------------------------------------*", true)
+  ARR-ACCT-ID = ACCT-ID
+  ARRY-FILE.ARR-ARRAY-REC.ARR-ACCT-BAL[0].ARR-ACCT-CURR-BAL = ACCT-CURR-BAL
+  ARRY-FILE.ARR-ARRAY-REC.ARR-ACCT-BAL[0].ARR-ACCT-CURR-CYC-DEBIT = 1005.00
+  ARRY-FILE.ARR-ARRAY-REC.ARR-ACCT-BAL[1].ARR-ACCT-CURR-BAL = ACCT-CURR-BAL
+  ARRY-FILE.ARR-ARRAY-REC.ARR-ACCT-BAL[1].ARR-ACCT-CURR-CYC-DEBIT = 1525.00
+  ARRY-FILE.ARR-ARRAY-REC.ARR-ACCT-BAL[2].ARR-ACCT-CURR-BAL = -1025.00
+  ARRY-FILE.ARR-ARRAY-REC.ARR-ACCT-BAL[2].ARR-ACCT-CURR-CYC-DEBIT = -2500.00
+
+Process _1450WriteArryRecord()
+  comment("---------------------------------------------------------------*", true)
+  SequentialFile::write("ARRY-FILE.ARR-ARRAY-REC")
+  if (((ARRYFILE-STATUS != "00") && (ARRYFILE-STATUS != "10"))) {
+    LoggerUtils::info("ACCOUNT FILE WRITE STATUS IS:", ARRYFILE-STATUS)
+    IO-STATUS = ARRYFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _1500PopulVbrcRecord()
+  comment("---------------------------------------------------------------*", true)
+  VB1-ACCT-ID = ACCT-ID
+  VB2-ACCT-ID = ACCT-ID
+  DataUtils::setValue(ACCT-ACTIVE-STATUS, VB1-ACCT-ACTIVE-STATUS)
+  VB2-ACCT-CURR-BAL = ACCT-CURR-BAL
+  VB2-ACCT-CREDIT-LIMIT = ACCT-CREDIT-LIMIT
+  DataUtils::setValue(WS-ACCT-REISSUE-YYYY, VB2-ACCT-REISSUE-YYYY)
+  LoggerUtils::info("VBRC-REC1:", VBRC-REC1)
+  LoggerUtils::info("VBRC-REC2:", VBRC-REC2)
+
+Process _1550WriteVb1Record()
+  comment("---------------------------------------------------------------*", true)
+  WS-RECD-LEN = 12
+  VBRC-FILE.VBR-REC[0:WS-RECD-LEN] = VBRC-REC1
+  SequentialFile::write("VBRC-FILE.VBR-REC")
+  if (((VBRCFILE-STATUS != "00") && (VBRCFILE-STATUS != "10"))) {
+    LoggerUtils::info("ACCOUNT FILE WRITE STATUS IS:", VBRCFILE-STATUS)
+    IO-STATUS = VBRCFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _1575WriteVb2Record()
+  comment("---------------------------------------------------------------*", true)
+  WS-RECD-LEN = 39
+  VBRC-FILE.VBR-REC[0:WS-RECD-LEN] = VBRC-REC2
+  SequentialFile::write("VBRC-FILE.VBR-REC")
+  if (((VBRCFILE-STATUS != "00") && (VBRCFILE-STATUS != "10"))) {
+    LoggerUtils::info("ACCOUNT FILE WRITE STATUS IS:", VBRCFILE-STATUS)
+    IO-STATUS = VBRCFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _0000AcctfileOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::open("INPUT", "ACCTFILE-FILE")
+  if ((ACCTFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING ACCTFILE")
+    IO-STATUS = ACCTFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _2000OutfileOpen()
+  APPL-RESULT = 8
+  SequentialFile::open("OUTPUT", "OUT-FILE")
+  if ((OUTFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING OUTFILE", OUTFILE-STATUS)
+    IO-STATUS = OUTFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _3000ArrfileOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  SequentialFile::open("OUTPUT", "ARRY-FILE")
+  if ((ARRYFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING ARRAYFILE", ARRYFILE-STATUS)
+    IO-STATUS = ARRYFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _4000VbrfileOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  SequentialFile::open("OUTPUT", "VBRC-FILE")
+  if ((VBRCFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING VBRC FILE", VBRCFILE-STATUS)
+    IO-STATUS = VBRCFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _9000AcctfileClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::close("ACCTFILE-FILE")
+  if ((ACCTFILE-STATUS == "00")) {
+    APPL-RESULT = (APPL-RESULT - APPL-RESULT)
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING ACCOUNT FILE")
+    IO-STATUS = ACCTFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _9999AbendProgram()
+  LoggerUtils::info("ABENDING PROGRAM")
+  TIMING = 0
+  ABCODE = 999
+  @CallBuilder.newInstance().byReference(ABCODE).byReference(TIMING).call("CEE3ABD")
+
+Process _9910DisplayIoStatus()
+  comment("****************************************************************", true)
+  if ((!(DataUtils::isNumeric(IO-STATUS)) || (IO-STAT1 == "9"))) {
+    IO-STATUS-04[0:1] = IO-STAT1
+    TWO-BYTES-BINARY = 0
+    DataUtils::setValue(IO-STAT2, TWO-BYTES-RIGHT)
+    IO-STATUS-0403 = TWO-BYTES-BINARY
+    LoggerUtils::info("FILE STATUS IS: NNNN", IO-STATUS-04)
+  } else {
+    IO-STATUS-04 = "0000"
+    IO-STATUS-04[2:2] = IO-STATUS
+    LoggerUtils::info("FILE STATUS IS: NNNN", IO-STATUS-04)
+  }
+  comment(" Ver: CardDemo_v2.0-25-gdb72e6b-235 Date: 2025-04-29 11:01:27 CDT", false)

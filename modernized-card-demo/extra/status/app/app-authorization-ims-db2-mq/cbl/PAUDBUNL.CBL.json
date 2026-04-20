@@ -1,0 +1,19 @@
+{
+  "name": "PAUDBUNL.CBL",
+  "relPath": "app/app-authorization-ims-db2-mq/cbl/PAUDBUNL.CBL",
+  "nbLines": 317,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.027",
+    "endDate": "2026-02-05 17:39:02.194",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/app-authorization-ims-db2-mq/cbl/PAUDBUNL.CBL.ds",
+      "cobol/dsl/app/app-authorization-ims-db2-mq/cbl/PAUDBUNL.CBL.prepro",
+      "cobol/dsl/app/app-authorization-ims-db2-mq/cbl/PAUDBUNL.CBL.stm"
+    ],
+    "tags": []
+  }
+}

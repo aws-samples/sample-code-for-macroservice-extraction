@@ -1,0 +1,47 @@
+//COMBTRAN JOB 'COMBINE TRANSACTIONS',CLASS=A,MSGCLASS=0,  NOTIFY=&SYSUID
+<COMMENT>//******************************************************************</COMMENT>
+<COMMENT>//* Copyright Amazon.com, Inc. or its affiliates.                   </COMMENT>
+<COMMENT>//* All Rights Reserved.                                            </COMMENT>
+<COMMENT>//*                                                                 </COMMENT>
+<COMMENT>//* Licensed under the Apache License, Version 2.0 (the "License"). </COMMENT>
+<COMMENT>//* You may not use this file except in compliance with the License.</COMMENT>
+<COMMENT>//* You may obtain a copy of the License at                         </COMMENT>
+<COMMENT>//*                                                                 </COMMENT>
+<COMMENT>//*    http://www.apache.org/licenses/LICENSE-2.0                   </COMMENT>
+<COMMENT>//*                                                                 </COMMENT>
+<COMMENT>//* Unless required by applicable law or agreed to in writing,      </COMMENT>
+<COMMENT>//* software distributed under the License is distributed on an     </COMMENT>
+<COMMENT>//* "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    </COMMENT>
+<COMMENT>//* either express or implied. See the License for the specific     </COMMENT>
+<COMMENT>//* language governing permissions and limitations under the License</COMMENT>
+<COMMENT>//******************************************************************</COMMENT>
+<COMMENT>//* ******************************************************************* </COMMENT>
+<COMMENT>//* Sort current transaction file and system generated transactions</COMMENT>
+<COMMENT>//* ******************************************************************* </COMMENT>
+//STEP05R  EXEC PGM=SORT
+//SORTIN   DD DISP=SHR,         DSN=AWS.M2.CARDDEMO.TRANSACT.BKUP(0)
+//         DD DISP=SHR,         DSN=AWS.M2.CARDDEMO.SYSTRAN(0)
+//SYMNAMES DD *
+<EXTRA>
+TRAN-ID,1,16,CH                                                         <END_JCL_LINE>
+</EXTRA>
+//SYSIN    DD *
+<EXTRA>
+ SORT FIELDS=(TRAN-ID,A)                                                <END_JCL_LINE>
+</EXTRA>
+//SYSOUT   DD SYSOUT=*
+//SORTOUT  DD DISP=(NEW,CATLG,DELETE),         UNIT=SYSDA,         DCB=(*.SORTIN),         SPACE=(CYL,(1,1),RLSE),         DSN=AWS.M2.CARDDEMO.TRANSACT.COMBINED(+1)
+<COMMENT>//* ******************************************************************* </COMMENT>
+<COMMENT>//* Load combined file to transaction master</COMMENT>
+<COMMENT>//* ******************************************************************* </COMMENT>
+//STEP10 EXEC PGM=IDCAMS
+//SYSPRINT DD   SYSOUT=*
+//TRANSACT DD DISP=SHR,         DSN=AWS.M2.CARDDEMO.TRANSACT.COMBINED(+1)
+//TRANVSAM DD DISP=SHR,         DSN=AWS.M2.CARDDEMO.TRANSACT.VSAM.KSDS
+//SYSIN    DD   *
+<EXTRA>
+   REPRO INFILE(TRANSACT) OUTFILE(TRANVSAM)                                     <END_JCL_LINE>
+</EXTRA>
+<COMMENT>//*</COMMENT>
+<COMMENT>//* Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:23:05 CDT</COMMENT>
+<COMMENT>//*</COMMENT>

@@ -1,0 +1,18 @@
+{
+  "name": "INTRDRJ1.JCL",
+  "relPath": "app/jcl/INTRDRJ1.JCL",
+  "nbLines": 19,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:29.696",
+    "endDate": "2026-02-05 17:39:29.779",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/jcl/INTRDRJ1.JCL.groovy",
+      "jcl/prepro/app/jcl/INTRDRJ1.JCL.prepro"
+    ],
+    "tags": []
+  }
+}

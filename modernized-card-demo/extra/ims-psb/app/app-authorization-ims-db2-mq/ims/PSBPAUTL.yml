@@ -1,0 +1,17 @@
+!com.netfective.bluage.gapwalk.jhdb.metadata.ProgramSpecificationBlock
+name: PSBPAUTL
+language: ASSEM
+pcbs: 
+- !com.netfective.bluage.gapwalk.jhdb.metadata.ProgramCommunicationBlock
+   name: PAUTLPCB
+   databaseDefinitionName: DBPAUTP0
+   keyLength: 14
+   processingOptions: L
+   sensitiveSegments: 
+   - !com.netfective.bluage.gapwalk.jhdb.metadata.items.SensitiveSegment
+      name: PAUTSUM0
+      parent: 0
+   - !com.netfective.bluage.gapwalk.jhdb.metadata.items.SensitiveSegment
+      name: PAUTDTL1
+      parent: PAUTSUM0
+   type: DB

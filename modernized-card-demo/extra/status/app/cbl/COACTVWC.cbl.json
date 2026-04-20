@@ -1,0 +1,22 @@
+{
+  "name": "COACTVWC.cbl",
+  "relPath": "app/cbl/COACTVWC.cbl",
+  "nbLines": 941,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:03.192",
+    "endDate": "2026-02-05 17:39:25.093",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/cbl/COACTVWC.cbl.ds",
+      "cobol/dsl/app/cbl/COACTVWC.cbl.prepro",
+      "cobol/dsl/app/cbl/COACTVWC.cbl.stm"
+    ],
+    "tags": [
+      "HAS_CICS",
+      "HAS_STATEMACHINES"
+    ]
+  }
+}

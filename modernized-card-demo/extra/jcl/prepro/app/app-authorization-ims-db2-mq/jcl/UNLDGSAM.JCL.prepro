@@ -1,0 +1,48 @@
+//UNLDGSAM JOB 'M2APP',CLASS=A,MSGCLASS=H,MSGLEVEL=(1,1),             REGION=0M,NOTIFY=&SYSUID,TIME=1440
+<COMMENT>//******************************************************************</COMMENT>
+<COMMENT>//* Copyright Amazon.com, Inc. or its affiliates.</COMMENT>
+<COMMENT>//* All Rights Reserved.</COMMENT>
+<COMMENT>//*</COMMENT>
+<COMMENT>//* Licensed under the Apache License, Version 2.0 (the "License").</COMMENT>
+<COMMENT>//* You may not use this file except in compliance with the License.</COMMENT>
+<COMMENT>//* You may obtain a copy of the License at</COMMENT>
+<COMMENT>//*</COMMENT>
+<COMMENT>//*    http://www.apache.org/licenses/LICENSE-2.0</COMMENT>
+<COMMENT>//*</COMMENT>
+<COMMENT>//* Unless required by applicable law or agreed to in writing,</COMMENT>
+<COMMENT>//* software distributed under the License is distributed on an</COMMENT>
+<COMMENT>//* "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,</COMMENT>
+<COMMENT>//* either express or implied. See the License for the specific</COMMENT>
+<COMMENT>//* language governing permissions and limitations under the License</COMMENT>
+<COMMENT>//******************************************************************</COMMENT>
+<COMMENT>//*</COMMENT>
+<COMMENT>//*</COMMENT>
+<COMMENT>//*</COMMENT>
+<COMMENT>//**********************************************************************</COMMENT>
+<COMMENT>//*  EXECUTE IMS PROGRAM</COMMENT>
+<COMMENT>//**********************************************************************</COMMENT>
+<COMMENT>//*</COMMENT>
+//STEP01  EXEC PGM=DFSRRC00,             PARM='DLI,DBUNLDGS,DLIGSAMP,,,,,,,,,,,N'
+//STEPLIB    DD DISP=SHR,DSN=OEMA.IMS.IMSP.SDFSRESL
+//           DD DISP=SHR,DSN=OEMA.IMS.IMSP.SDFSRESL.V151
+//           DD DISP=SHR,DSN=AWS.M2.CARDDEMO.LOADLIB
+//DFSRESLB   DD DISP=SHR,DSN=OEMA.IMS.IMSP.SDFSRESL
+<COMMENT>//*</COMMENT>
+//IMS        DD DISP=SHR,DSN=OEM.IMS.IMSP.PSBLIB
+//           DD DISP=SHR,DSN=OEM.IMS.IMSP.DBDLIB
+<COMMENT>//*</COMMENT>
+//PASFILOP   DD DSN=AWS.M2.CARDDEMO.PAUTDB.ROOT.GSAM,           DISP=(OLD,KEEP,KEEP)
+<COMMENT>//*</COMMENT>
+//PADFILOP   DD DSN=AWS.M2.CARDDEMO.PAUTDB.CHILD.GSAM,            DISP=(OLD,KEEP,KEEP)
+<COMMENT>//*</COMMENT>
+//DDPAUTP0   DD DSN=OEM.IMS.IMSP.PAUTHDB,DISP=SHR
+//DDPAUTX0   DD DSN=OEM.IMS.IMSP.PAUTHDBX,DISP=SHR
+<COMMENT>//*</COMMENT>
+<COMMENT>//*FSVSAMP   DD DUMMY</COMMENT>
+//DFSVSAMP DD DISP=SHR,            DSN=OEMPP.IMS.V15R01MB.PROCLIB(DFSVSMDB)
+//IMSLOGR    DD DUMMY
+//IEFRDER    DD DUMMY
+//SYSPRINT   DD SYSOUT=*
+//SYSUDUMP   DD SYSOUT=*
+//IMSERR     DD SYSOUT=*
+<COMMENT>//*</COMMENT>

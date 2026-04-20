@@ -1,0 +1,28 @@
+{
+  "name": "READCARD.jcl",
+  "relPath": "app/jcl/READCARD.jcl",
+  "nbLines": 31,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:30.837",
+    "endDate": "2026-02-05 17:39:30.983",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/jcl/READCARD.jcl.groovy",
+      "jcl/prepro/app/jcl/READCARD.jcl.prepro"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.483",
+    "status": "SUCCESS",
+    "outputs": [],
+    "tags": []
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "name": "XAUTHFRD.ddl",
+  "relPath": "app/app-authorization-ims-db2-mq/ddl/XAUTHFRD.ddl",
+  "nbLines": 4,
+  "language": "SQL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:26.895",
+    "endDate": "2026-02-05 17:39:27.480",
+    "status": "SUCCESS",
+    "outputs": [
+      "database/indexes-drop/XAUTHFRD.idx.sql",
+      "database/indexes/XAUTHFRD.idx.sql",
+      "database/schemas-drop/CARDDEMO.schema.sql",
+      "database/schemas/CARDDEMO.schema.sql",
+      "database/tablespaces-drop/XAUTHFRD.tablespace.sql",
+      "database/tablespaces/XAUTHFRD.tablespace.sql"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": []
+  }
+}

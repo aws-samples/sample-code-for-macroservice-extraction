@@ -1,0 +1,23 @@
+{
+  "name": "CCPAURLY.cpy",
+  "relPath": "app/app-authorization-ims-db2-mq/cpy/CCPAURLY.cpy",
+  "nbLines": 24,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": []
+  }
+}

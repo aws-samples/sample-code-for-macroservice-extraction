@@ -1,0 +1,25 @@
+{
+  "name": "TRNTYCAT.ddl",
+  "relPath": "app/app-transaction-type-db2/ddl/TRNTYCAT.ddl",
+  "nbLines": 7,
+  "language": "SQL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:27.907",
+    "endDate": "2026-02-05 17:39:28.173",
+    "status": "SUCCESS",
+    "outputs": [
+      "database/foreign-keys-drop/TRNTYCAT-1.fk.sql",
+      "database/foreign-keys/TRNTYCAT-1.fk.sql",
+      "database/primary-keys-drop/TRNTYCAT.pk.sql",
+      "database/primary-keys/TRNTYCAT.pk.sql",
+      "database/tables-drop/TRNTYCAT.table.sql",
+      "database/tables-truncate/TRNTYCAT.table.sql",
+      "database/tables/TRNTYCAT.table.sql",
+      "database/tablespaces-drop/TRNTYCAT.tablespace.sql",
+      "database/tablespaces/TRNTYCAT.tablespace.sql"
+    ],
+    "tags": []
+  }
+}

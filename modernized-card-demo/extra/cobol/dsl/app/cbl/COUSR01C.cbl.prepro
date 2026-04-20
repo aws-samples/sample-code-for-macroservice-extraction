@@ -1,0 +1,811 @@
+      ******************************************************************
+      * Program     : COUSR01C.CBL                                      
+      * Application : CardDemo                                          
+      * Type        : CICS COBOL Program                                
+      * Function    : Add a new Regular/Admin user to USRSEC file       
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ******************************************************************
+       IDENTIFICATION DIVISION.                                         
+       PROGRAM-ID. COUSR01C.                                            
+      * AUTHOR.     AWS.                                                 
+      *                                                                  
+       ENVIRONMENT DIVISION.                                            
+       CONFIGURATION SECTION.                                           
+                                                                        
+       DATA DIVISION.                                                   
+      *----------------------------------------------------------------*
+      *                     WORKING STORAGE SECTION                     
+      *----------------------------------------------------------------*
+       WORKING-STORAGE SECTION.                                         
+                                                                        
+       01 WS-VARIABLES.                                                 
+         05 WS-PGMNAME                 PIC X(08) VALUE 'COUSR01C'.      
+         05 WS-TRANID                  PIC X(04) VALUE 'CU01'.          
+         05 WS-MESSAGE                 PIC X(80) VALUE SPACES.          
+         05 WS-USRSEC-FILE             PIC X(08) VALUE 'USRSEC  '.      
+         05 WS-ERR-FLG                 PIC X(01) VALUE 'N'.             
+           88 ERR-FLG-ON                         VALUE 'Y'.             
+           88 ERR-FLG-OFF                        VALUE 'N'.             
+         05 WS-RESP-CD                 PIC S9(09) COMP VALUE ZEROS.     
+         05 WS-REAS-CD                 PIC S9(09) COMP VALUE ZEROS.     
+                                                                        
+       
+      * <--START COPYBOOK COCOM01Y 46 true 47 "/app/inputs/app/cpy/COCOM01Y.cpy" 21 COPYBOOK "" -->
+      ******************************************************************
+      * Communication area for CardDemo application programs            
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ******************************************************************
+       01 CARDDEMO-COMMAREA.                                            
+          05 CDEMO-GENERAL-INFO.                                        
+             10 CDEMO-FROM-TRANID             PIC X(04).                
+             10 CDEMO-FROM-PROGRAM            PIC X(08).                
+             10 CDEMO-TO-TRANID               PIC X(04).                
+             10 CDEMO-TO-PROGRAM              PIC X(08).                
+             10 CDEMO-USER-ID                 PIC X(08).                
+             10 CDEMO-USER-TYPE               PIC X(01).                
+                88 CDEMO-USRTYP-ADMIN         VALUE 'A'.                
+                88 CDEMO-USRTYP-USER          VALUE 'U'.                
+             10 CDEMO-PGM-CONTEXT             PIC 9(01).                
+                88 CDEMO-PGM-ENTER            VALUE 0.                  
+                88 CDEMO-PGM-REENTER          VALUE 1.                  
+          05 CDEMO-CUSTOMER-INFO.                                       
+             10 CDEMO-CUST-ID                 PIC 9(09).                
+             10 CDEMO-CUST-FNAME              PIC X(25).                
+             10 CDEMO-CUST-MNAME              PIC X(25).                
+             10 CDEMO-CUST-LNAME              PIC X(25).                
+          05 CDEMO-ACCOUNT-INFO.                                        
+             10 CDEMO-ACCT-ID                 PIC 9(11).                
+             10 CDEMO-ACCT-STATUS             PIC X(01).                
+          05 CDEMO-CARD-INFO.                                           
+             10 CDEMO-CARD-NUM                PIC 9(16).                
+          05 CDEMO-MORE-INFO.                                           
+             10  CDEMO-LAST-MAP               PIC X(7).                 
+             10  CDEMO-LAST-MAPSET            PIC X(7).                 
+      *                                                                 
+      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:57 CDT 
+      *                                                                 
+      * <--END COPYBOOK-->
+                                                         
+                                                                        
+       
+      * <--START COPYBOOK COUSR01 48 true 164 "/app/inputs/app/cpy-bms/COUSR01.CPY" 16 COPYBOOK "" -->
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ******************************************************************
+       01  COUSR1AI.                                                    
+           02  FILLER PIC X(12).                                        
+           02  TRNNAMEL    COMP  PIC  S9(4).                            
+           02  TRNNAMEF    PICTURE X.                                   
+           02  FILLER REDEFINES TRNNAMEF.                               
+             03 TRNNAMEA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  TRNNAMEI  PIC X(4).                                      
+           02  TITLE01L    COMP  PIC  S9(4).                            
+           02  TITLE01F    PICTURE X.                                   
+           02  FILLER REDEFINES TITLE01F.                               
+             03 TITLE01A    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  TITLE01I  PIC X(40).                                     
+           02  CURDATEL    COMP  PIC  S9(4).                            
+           02  CURDATEF    PICTURE X.                                   
+           02  FILLER REDEFINES CURDATEF.                               
+             03 CURDATEA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  CURDATEI  PIC X(8).                                      
+           02  PGMNAMEL    COMP  PIC  S9(4).                            
+           02  PGMNAMEF    PICTURE X.                                   
+           02  FILLER REDEFINES PGMNAMEF.                               
+             03 PGMNAMEA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  PGMNAMEI  PIC X(8).                                      
+           02  TITLE02L    COMP  PIC  S9(4).                            
+           02  TITLE02F    PICTURE X.                                   
+           02  FILLER REDEFINES TITLE02F.                               
+             03 TITLE02A    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  TITLE02I  PIC X(40).                                     
+           02  CURTIMEL    COMP  PIC  S9(4).                            
+           02  CURTIMEF    PICTURE X.                                   
+           02  FILLER REDEFINES CURTIMEF.                               
+             03 CURTIMEA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  CURTIMEI  PIC X(8).                                      
+           02  FNAMEL    COMP  PIC  S9(4).                              
+           02  FNAMEF    PICTURE X.                                     
+           02  FILLER REDEFINES FNAMEF.                                 
+             03 FNAMEA    PICTURE X.                                    
+           02  FILLER   PICTURE X(4).                                   
+           02  FNAMEI  PIC X(20).                                       
+           02  LNAMEL    COMP  PIC  S9(4).                              
+           02  LNAMEF    PICTURE X.                                     
+           02  FILLER REDEFINES LNAMEF.                                 
+             03 LNAMEA    PICTURE X.                                    
+           02  FILLER   PICTURE X(4).                                   
+           02  LNAMEI  PIC X(20).                                       
+           02  USERIDL    COMP  PIC  S9(4).                             
+           02  USERIDF    PICTURE X.                                    
+           02  FILLER REDEFINES USERIDF.                                
+             03 USERIDA    PICTURE X.                                   
+           02  FILLER   PICTURE X(4).                                   
+           02  USERIDI  PIC X(8).                                       
+           02  PASSWDL    COMP  PIC  S9(4).                             
+           02  PASSWDF    PICTURE X.                                    
+           02  FILLER REDEFINES PASSWDF.                                
+             03 PASSWDA    PICTURE X.                                   
+           02  FILLER   PICTURE X(4).                                   
+           02  PASSWDI  PIC X(8).                                       
+           02  USRTYPEL    COMP  PIC  S9(4).                            
+           02  USRTYPEF    PICTURE X.                                   
+           02  FILLER REDEFINES USRTYPEF.                               
+             03 USRTYPEA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  USRTYPEI  PIC X(1).                                      
+           02  ERRMSGL    COMP  PIC  S9(4).                             
+           02  ERRMSGF    PICTURE X.                                    
+           02  FILLER REDEFINES ERRMSGF.                                
+             03 ERRMSGA    PICTURE X.                                   
+           02  FILLER   PICTURE X(4).                                   
+           02  ERRMSGI  PIC X(78).                                      
+       01  COUSR1AO REDEFINES COUSR1AI.                                 
+           02  FILLER PIC X(12).                                        
+           02  FILLER PICTURE X(3).                                     
+           02  TRNNAMEC    PICTURE X.                                   
+           02  TRNNAMEP    PICTURE X.                                   
+           02  TRNNAMEH    PICTURE X.                                   
+           02  TRNNAMEV    PICTURE X.                                   
+           02  TRNNAMEO  PIC X(4).                                      
+           02  FILLER PICTURE X(3).                                     
+           02  TITLE01C    PICTURE X.                                   
+           02  TITLE01P    PICTURE X.                                   
+           02  TITLE01H    PICTURE X.                                   
+           02  TITLE01V    PICTURE X.                                   
+           02  TITLE01O  PIC X(40).                                     
+           02  FILLER PICTURE X(3).                                     
+           02  CURDATEC    PICTURE X.                                   
+           02  CURDATEP    PICTURE X.                                   
+           02  CURDATEH    PICTURE X.                                   
+           02  CURDATEV    PICTURE X.                                   
+           02  CURDATEO  PIC X(8).                                      
+           02  FILLER PICTURE X(3).                                     
+           02  PGMNAMEC    PICTURE X.                                   
+           02  PGMNAMEP    PICTURE X.                                   
+           02  PGMNAMEH    PICTURE X.                                   
+           02  PGMNAMEV    PICTURE X.                                   
+           02  PGMNAMEO  PIC X(8).                                      
+           02  FILLER PICTURE X(3).                                     
+           02  TITLE02C    PICTURE X.                                   
+           02  TITLE02P    PICTURE X.                                   
+           02  TITLE02H    PICTURE X.                                   
+           02  TITLE02V    PICTURE X.                                   
+           02  TITLE02O  PIC X(40).                                     
+           02  FILLER PICTURE X(3).                                     
+           02  CURTIMEC    PICTURE X.                                   
+           02  CURTIMEP    PICTURE X.                                   
+           02  CURTIMEH    PICTURE X.                                   
+           02  CURTIMEV    PICTURE X.                                   
+           02  CURTIMEO  PIC X(8).                                      
+           02  FILLER PICTURE X(3).                                     
+           02  FNAMEC    PICTURE X.                                     
+           02  FNAMEP    PICTURE X.                                     
+           02  FNAMEH    PICTURE X.                                     
+           02  FNAMEV    PICTURE X.                                     
+           02  FNAMEO  PIC X(20).                                       
+           02  FILLER PICTURE X(3).                                     
+           02  LNAMEC    PICTURE X.                                     
+           02  LNAMEP    PICTURE X.                                     
+           02  LNAMEH    PICTURE X.                                     
+           02  LNAMEV    PICTURE X.                                     
+           02  LNAMEO  PIC X(20).                                       
+           02  FILLER PICTURE X(3).                                     
+           02  USERIDC    PICTURE X.                                    
+           02  USERIDP    PICTURE X.                                    
+           02  USERIDH    PICTURE X.                                    
+           02  USERIDV    PICTURE X.                                    
+           02  USERIDO  PIC X(8).                                       
+           02  FILLER PICTURE X(3).                                     
+           02  PASSWDC    PICTURE X.                                    
+           02  PASSWDP    PICTURE X.                                    
+           02  PASSWDH    PICTURE X.                                    
+           02  PASSWDV    PICTURE X.                                    
+           02  PASSWDO  PIC X(8).                                       
+           02  FILLER PICTURE X(3).                                     
+           02  USRTYPEC    PICTURE X.                                   
+           02  USRTYPEP    PICTURE X.                                   
+           02  USRTYPEH    PICTURE X.                                   
+           02  USRTYPEV    PICTURE X.                                   
+           02  USRTYPEO  PIC X(1).                                      
+           02  FILLER PICTURE X(3).                                     
+           02  ERRMSGC    PICTURE X.                                    
+           02  ERRMSGP    PICTURE X.                                    
+           02  ERRMSGH    PICTURE X.                                    
+           02  ERRMSGV    PICTURE X.                                    
+           02  ERRMSGO  PIC X(78).                                      
+      * <--END COPYBOOK-->
+                                                          
+                                                                        
+       
+      * <--START COPYBOOK COTTL01Y 50 true 27 "/app/inputs/app/cpy/COTTL01Y.cpy" 20 COPYBOOK "" -->
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ******************************************************************
+       01 CCDA-SCREEN-TITLE.                                            
+         05 CCDA-TITLE01    PIC X(40) VALUE                             
+            '      AWS Mainframe Modernization       '.                 
+         05 CCDA-TITLE02    PIC X(40) VALUE                             
+      *     '  Credit Card Demo Application (CCDA)   '.                 
+            '              CardDemo                  '.                 
+         05 CCDA-THANK-YOU  PIC X(40) VALUE                             
+            'Thank you for using CCDA application... '.                 
+      *                                                                 
+      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT 
+      *                                                                 
+      * <--END COPYBOOK-->
+                                                         
+       
+      * <--START COPYBOOK CSDAT01Y 51 true 58 "/app/inputs/app/cpy/CSDAT01Y.cpy" 19 COPYBOOK "" -->
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ******************************************************************
+       01 WS-DATE-TIME.                                                 
+         05 WS-CURDATE-DATA.                                            
+           10  WS-CURDATE.                                              
+             15  WS-CURDATE-YEAR         PIC 9(04).                     
+             15  WS-CURDATE-MONTH        PIC 9(02).                     
+             15  WS-CURDATE-DAY          PIC 9(02).                     
+           10 WS-CURDATE-N REDEFINES WS-CURDATE PIC 9(08).              
+           10  WS-CURTIME.                                              
+             15  WS-CURTIME-HOURS        PIC 9(02).                     
+             15  WS-CURTIME-MINUTE       PIC 9(02).                     
+             15  WS-CURTIME-SECOND       PIC 9(02).                     
+             15  WS-CURTIME-MILSEC       PIC 9(02).                     
+           10 WS-CURTIME-N REDEFINES WS-CURTIME PIC 9(08).              
+         05 WS-CURDATE-MM-DD-YY.                                        
+           10  WS-CURDATE-MM             PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE '/'.           
+           10  WS-CURDATE-DD             PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE '/'.           
+           10  WS-CURDATE-YY             PIC 9(02).                     
+         05 WS-CURTIME-HH-MM-SS.                                        
+           10  WS-CURTIME-HH             PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE ':'.           
+           10  WS-CURTIME-MM             PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE ':'.           
+           10  WS-CURTIME-SS             PIC 9(02).                     
+         05 WS-TIMESTAMP.                                               
+           10  WS-TIMESTAMP-DT-YYYY      PIC 9(04).                     
+           10  FILLER                    PIC X(01) VALUE '-'.           
+           10  WS-TIMESTAMP-DT-MM        PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE '-'.           
+           10  WS-TIMESTAMP-DT-DD        PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE ' '.           
+           10  WS-TIMESTAMP-TM-HH        PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE ':'.           
+           10  WS-TIMESTAMP-TM-MM        PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE ':'.           
+           10  WS-TIMESTAMP-TM-SS        PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE '.'.           
+           10  WS-TIMESTAMP-TM-MS6       PIC 9(06).                     
+      *                                                                 
+      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT 
+      *                                                                 
+      * <--END COPYBOOK-->
+                                                         
+       
+      * <--START COPYBOOK CSMSG01Y 52 true 24 "/app/inputs/app/cpy/CSMSG01Y.cpy" 19 COPYBOOK "" -->
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ******************************************************************
+       01 CCDA-COMMON-MESSAGES.                                         
+         05 CCDA-MSG-THANK-YOU         PIC X(50) VALUE                  
+              'Thank you for using CardDemo application...      '.      
+         05 CCDA-MSG-INVALID-KEY       PIC X(50) VALUE                  
+              'Invalid key pressed. Please see below...         '.      
+      *                                                                 
+      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT 
+      *                                                                 
+      * <--END COPYBOOK-->
+                                                         
+       
+      * <--START COPYBOOK CSUSR01Y 53 true 26 "/app/inputs/app/cpy/CSUSR01Y.cpy" 19 COPYBOOK "" -->
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ******************************************************************
+       01 SEC-USER-DATA.                                                
+         05 SEC-USR-ID                 PIC X(08).                       
+         05 SEC-USR-FNAME              PIC X(20).                       
+         05 SEC-USR-LNAME              PIC X(20).                       
+         05 SEC-USR-PWD                PIC X(08).                       
+         05 SEC-USR-TYPE               PIC X(01).                       
+         05 SEC-USR-FILLER             PIC X(23).                       
+      *                                                                 
+      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:59 CDT 
+      *                                                                 
+      * <--END COPYBOOK-->
+                                                         
+                                                                        
+       
+      * <--START COPYBOOK DFHAID 55 true 37 "/app/extra/copybook-system/COBOL/CICS/DFHAID.CPY" 0 COPYBOOK "" -->
+       01    DFHAID.                                                    
+          02  DFHNULL   PIC  X  VALUE IS X'00'.                         
+          02  DFHENTER  PIC  X  VALUE IS X'7D'.                         
+          02  DFHCLEAR  PIC  X  VALUE IS X'6D'.                         
+          02  DFHCLRP   PIC  X  VALUE IS X'6A'.                         
+          02  DFHPEN    PIC  X  VALUE IS X'7E'.                         
+          02  DFHOPID   PIC  X  VALUE IS X'E6'.                         
+          02  DFHMSRE   PIC  X  VALUE IS X'E7'.                         
+          02  DFHSTRF   PIC  X  VALUE IS X'88'.                         
+          02  DFHTRIG   PIC  X  VALUE IS X'7F'.                         
+          02  DFHPA1    PIC  X  VALUE IS X'6C'.                         
+          02  DFHPA2    PIC  X  VALUE IS X'6E'.                         
+          02  DFHPA3    PIC  X  VALUE IS X'6B'.                         
+          02  DFHPF1    PIC  X  VALUE IS X'F1'.                         
+          02  DFHPF2    PIC  X  VALUE IS X'F2'.                         
+          02  DFHPF3    PIC  X  VALUE IS X'F3'.                         
+          02  DFHPF4    PIC  X  VALUE IS X'F4'.                         
+          02  DFHPF5    PIC  X  VALUE IS X'F5'.                         
+          02  DFHPF6    PIC  X  VALUE IS X'F6'.                         
+          02  DFHPF7    PIC  X  VALUE IS X'F7'.                         
+          02  DFHPF8    PIC  X  VALUE IS X'F8'.                         
+          02  DFHPF9    PIC  X  VALUE IS X'F9'.                         
+          02  DFHPF10   PIC  X  VALUE IS X'7A'.                         
+          02  DFHPF11   PIC  X  VALUE IS X'7B'.                         
+          02  DFHPF12   PIC  X  VALUE IS X'7C'.                         
+          02  DFHPF13   PIC  X  VALUE IS X'C1'.                         
+          02  DFHPF14   PIC  X  VALUE IS X'C2'.                         
+          02  DFHPF15   PIC  X  VALUE IS X'C3'.                         
+          02  DFHPF16   PIC  X  VALUE IS X'C4'.                         
+          02  DFHPF17   PIC  X  VALUE IS X'C5'.                         
+          02  DFHPF18   PIC  X  VALUE IS X'C6'.                         
+          02  DFHPF19   PIC  X  VALUE IS X'C7'.                         
+          02  DFHPF20   PIC  X  VALUE IS X'C8'.                         
+          02  DFHPF21   PIC  X  VALUE IS X'C9'.                         
+          02  DFHPF22   PIC  X  VALUE IS X'4A'.                         
+          02  DFHPF23   PIC  X  VALUE IS X'4B'.                         
+          02  DFHPF24   PIC  X  VALUE IS X'4C'.                         
+      * <--END COPYBOOK-->
+                                                           
+       
+      * <--START COPYBOOK DFHBMSCA 56 true 72 "/app/extra/copybook-system/COBOL/CICS/DFHBMSCA.CPY" 2 COPYBOOK "" -->
+      * Part of source :                                                
+      * http://www.cedix.de/Literature/Textbooks/Cobol/CicsCobPrimer.pdf
+       01    DFHBMSCA.                                                  
+          02  DFHBMPEM  PIC X VALUE X'40'. *> Printer end-of-message    
+          02  DFHBMPNL  PIC X VALUE X'40'. *> Printer new-line          
+          02  DFHBMPFF  PIC X. *> Printer form feed                     
+          02  DFHBMPCR  PIC X. *> Printer carriage return               
+          02  DFHBMASK  PIC X VALUE X'F0'. *> Autoskip                  
+          02  DFHBMUNP  PIC X VALUE X'40'. *> Unprotected               
+          02  DFHBMUNN  PIC X VALUE X'50'. *> Unprotected and numeric   
+          02  DFHBMPRO  PIC X VALUE X'60'. *> Protected                 
+          02  DFHBMBRY  PIC X VALUE X'C9'. *> Bright                    
+          02  DFHBMDAR  PIC X VALUE X'4C'. *> Dark                      
+          02  DFHBMFSE  PIC X VALUE X'C1'. *> MDT set                   
+          02  DFHBMPRF  PIC X VALUE X'61'. *> Protected and MDT set     
+          02  DFHBMASF  PIC X VALUE X'F1'. *> Autoskip and MDT set      
+          02  DFHBMASB  PIC X VALUE X'F8'. *> Autoskip and bright       
+          02  DFHBMPSO  PIC X VALUE X'0E'. *> shift-out.                
+          02  DFHBMPSI  PIC X VALUE X'0F'. *> shift-in.                 
+          02  DFHBMEOF  PIC X. *> Field erased                          
+          02  DFHBMCUR  PIC X. *> Field containing cursor flagged       
+          02  DFHBMEC   PIC X. *> Erased field containing cursor (COBOL 
+          02  DFHBMFLG  PIC X. *> Flags (COBOL only)                    
+          02  DFHBMDET  PIC X. *> Field detected                        
+          02  DFHSA     PIC X. *> Set attribute (SA) order              
+          02  DFHERROR  PIC X. *> Error code                            
+          02  DFHCOLOR  PIC X. *> Color                                 
+          02  DFHPS     PIC X. *> Programmed symbols                    
+          02  DFHHLT    PIC X. *> Highlight                             
+          02  DFH3270   PIC X. *> Base 3270 field attribute             
+          02  DFHVAL    PIC X. *> Validation                            
+          02  DFHOUTLN  PIC X. *> Field outlining attribute code        
+          02  DFHBKTRN  PIC X. *> Background transparency attribute code
+          02  DFHALL    PIC X. *> Reset all to defaults                 
+          02  DFHDFT    PIC X. *> Default                               
+          02  DFHDFCOL  PIC X VALUE X'00'. *> Default color             
+          02  DFHBLUE   PIC X VALUE X'F1'. *> Blue                      
+          02  DFHRED    PIC X VALUE X'F2'. *> Red                       
+          02  DFHPINK   PIC X VALUE X'F3'. *> Pink                      
+          02  DFHGREEN  PIC X VALUE X'F4'. *> Green                     
+          02  DFHTURQ   PIC X VALUE X'F5'. *> Turquoise                 
+          02  DFHYELLO  PIC X VALUE X'F6'. *> Yellow                    
+          02  DFHNEUTR  PIC X VALUE X'F7'. *> Neutral                   
+          02  DFHBASE   PIC X. *> Base programmed symbols               
+          02  DFHDFHI   PIC X VALUE X'00'. *> Normal                    
+          02  DFHBLINK  PIC X VALUE X'F1'. *> Blink                     
+          02  DFHREVRS  PIC X VALUE X'F2'. *> Reverse video             
+          02  DFHUNDLN  PIC X VALUE X'F3'. *> Underscore                
+          02  DFHMFIL   PIC X. *> Mandatory fill                        
+          02  DFHMENT   PIC X. *> Mandatory enter                       
+          02  DFHMFE    PIC X. *> Mandatory fill and mandatory enter    
+          02  DFHMT     PIC X. *> Trigger                               
+          02  DFHMFT    PIC X. *> Mandatory fill and trigger            
+          02  DFHMET    PIC X. *> Mandatory enter and trigger           
+          02  DFHMFET   PIC X. *> Mandatory fill and mandatory enter and
+          02  DFHUNNOD  PIC X VALUE X'4D'. *> Unprotected, nondisplay, n
+          02  DFHUNIMD  PIC X VALUE X'C9'. *> Unprotected, intensify, li
+          02  DFHUNNUM  PIC X VALUE X'D1'. *> Unprotected, numeric, MDT 
+          02  DFHUNNUB  PIC X VALUE X'D8'. *> Unprotected, numeric, inte
+          02  DFHUNINT  PIC X VALUE X'D9'. *> Unprotected, numeric, inte
+          02  DFHUNNON  PIC X VALUE X'5D'. *> Unprotected, numeric, nond
+          02  DFHPROTI  PIC X VALUE X'E8'. *> Protected, intensify, ligh
+          02  DFHPROTN  PIC X VALUE X'6C'. *> Protected, nondisplay, non
+          02  DFHDFFR   PIC X. *> Default outline                       
+          02  DFHUNDER  PIC X. *> Underline                             
+          02  DFHRIGHT  PIC X. *> Right vertical line                   
+          02  DFHOVER   PIC X. *> Overline                              
+          02  DFHLEFT   PIC X. *> Left vertical line                    
+          02  DFHBOX    PIC X. *> Underline and right vertical and overl
+          02  DFHSOSI   PIC X. *> SOSI=yes                              
+          02  DFHTRANS  PIC X. *> Background transparency               
+          02  DFHOPAQ   PIC X. *> No background transparency            
+      * <--END COPYBOOK-->
+                                                         
+      *COPY DFHATTR.                                                    
+                                                                        
+      *----------------------------------------------------------------*
+      *                        LINKAGE SECTION                          
+      *----------------------------------------------------------------*
+       LINKAGE SECTION.
+             01  DFHEIBLK.
+                 02  EIBTIME  COMP-3 PIC S9(7).
+                 02  EIBDATE  COMP-3 PIC S9(7).
+                 02  EIBTRNID PIC X(4).
+                 02  EIBTASKN COMP-3 PIC S9(7).
+                 02  EIBTRMID PIC X(4).
+                 02  DFHEIGDI COMP PIC S9(4).
+                 02  EIBCPOSN COMP PIC S9(4).
+                 02  EIBCALEN COMP-5 PIC S9(4).
+                 02  EIBAID   PIC X(1).
+                 02  EIBFN    PIC X(2).
+                 02  EIBRCODE PIC X(6).
+                 02  EIBDS    PIC X(8).
+                 02  EIBREQID PIC X(8).
+                 02  EIBRSRCE PIC X(8).
+                 02  EIBSYNC  PIC X(1).
+                 02  EIBFREE  PIC X(1).
+                 02  EIBRECV  PIC X(1).
+                 02  EIBFIL   PIC X(1).
+                 02  EIBATT   PIC X(1).
+                 02  EIBEOC   PIC X(1).
+                 02  EIBFMH   PIC X(1).
+                 02  EIBCOMPL PIC X(1).
+                 02  EIBSIG   PIC X(1).
+                 02  EIBCONF  PIC X(1).
+                 02  EIBERR   PIC X(1).
+                 02  EIBERRCD PIC X(4).
+                 02  EIBSYNRB PIC X(1).
+                 02  EIBNODAT PIC X(1).
+                 02  EIBRESP  COMP PIC S9(8).
+                 02  EIBRESP2 COMP PIC S9(8).
+                 02  EIBRLDBK PIC X(1).
+                                                       
+       01  DFHCOMMAREA.                                                 
+         05  LK-COMMAREA                           PIC X(01)            
+             OCCURS 1 TO 32767 TIMES DEPENDING ON EIBCALEN.             
+                                                                        
+      *----------------------------------------------------------------*
+      *                      PROCEDURE DIVISION                         
+      *----------------------------------------------------------------*
+       PROCEDURE DIVISION USING DFHEIBLK DFHCOMMAREA.                                              
+       MAIN-PARA.                                                       
+                                                                        
+           SET ERR-FLG-OFF TO TRUE                                      
+                                                                        
+           MOVE SPACES TO WS-MESSAGE                                    
+                          ERRMSGO OF COUSR1AO                           
+                                                                        
+           IF EIBCALEN = 0                                              
+               MOVE 'COSGN00C' TO CDEMO-TO-PROGRAM                      
+               PERFORM RETURN-TO-PREV-SCREEN                            
+           ELSE                                                         
+               MOVE DFHCOMMAREA(1:EIBCALEN) TO CARDDEMO-COMMAREA        
+               IF NOT CDEMO-PGM-REENTER                                 
+                   SET CDEMO-PGM-REENTER    TO TRUE                     
+                   MOVE LOW-VALUES          TO COUSR1AO                 
+                   MOVE -1       TO FNAMEL OF COUSR1AI                  
+                   PERFORM SEND-USRADD-SCREEN                           
+               ELSE                                                     
+                   PERFORM RECEIVE-USRADD-SCREEN                        
+                   EVALUATE EIBAID                                      
+                       WHEN DFHENTER                                    
+                           PERFORM PROCESS-ENTER-KEY                    
+                       WHEN DFHPF3                                      
+                           MOVE 'COADM01C' TO CDEMO-TO-PROGRAM          
+                           PERFORM RETURN-TO-PREV-SCREEN                
+                       WHEN DFHPF4                                      
+                           PERFORM CLEAR-CURRENT-SCREEN                 
+                       WHEN OTHER                                       
+                           MOVE 'Y'                       TO WS-ERR-FLG 
+                           MOVE -1       TO FNAMEL OF COUSR1AI          
+                           MOVE CCDA-MSG-INVALID-KEY      TO WS-MESSAGE 
+                           PERFORM SEND-USRADD-SCREEN                   
+                   END-EVALUATE                                         
+               END-IF                                                   
+           END-IF                                                       
+                                                                        
+           EXEC CICS RETURN                                             
+                     TRANSID (WS-TRANID)                                
+                     COMMAREA (CARDDEMO-COMMAREA)                       
+           END-EXEC.                                                    
+                                                                        
+      *----------------------------------------------------------------*
+      *                      PROCESS-ENTER-KEY                          
+      *----------------------------------------------------------------*
+       PROCESS-ENTER-KEY.                                               
+                                                                        
+           EVALUATE TRUE                                                
+               WHEN FNAMEI OF COUSR1AI = SPACES OR LOW-VALUES           
+                   MOVE 'Y'     TO WS-ERR-FLG                           
+                   MOVE 'First Name can NOT be empty...' TO             
+                                   WS-MESSAGE                           
+                   MOVE -1       TO FNAMEL OF COUSR1AI                  
+                   PERFORM SEND-USRADD-SCREEN                           
+               WHEN LNAMEI OF COUSR1AI = SPACES OR LOW-VALUES           
+                   MOVE 'Y'     TO WS-ERR-FLG                           
+                   MOVE 'Last Name can NOT be empty...' TO              
+                                   WS-MESSAGE                           
+                   MOVE -1       TO LNAMEL OF COUSR1AI                  
+                   PERFORM SEND-USRADD-SCREEN                           
+               WHEN USERIDI OF COUSR1AI = SPACES OR LOW-VALUES          
+                   MOVE 'Y'     TO WS-ERR-FLG                           
+                   MOVE 'User ID can NOT be empty...' TO                
+                                   WS-MESSAGE                           
+                   MOVE -1       TO USERIDL OF COUSR1AI                 
+                   PERFORM SEND-USRADD-SCREEN                           
+               WHEN PASSWDI OF COUSR1AI = SPACES OR LOW-VALUES          
+                   MOVE 'Y'     TO WS-ERR-FLG                           
+                   MOVE 'Password can NOT be empty...' TO               
+                                   WS-MESSAGE                           
+                   MOVE -1       TO PASSWDL OF COUSR1AI                 
+                   PERFORM SEND-USRADD-SCREEN                           
+               WHEN USRTYPEI OF COUSR1AI = SPACES OR LOW-VALUES         
+                   MOVE 'Y'     TO WS-ERR-FLG                           
+                   MOVE 'User Type can NOT be empty...' TO              
+                                   WS-MESSAGE                           
+                   MOVE -1       TO USRTYPEL OF COUSR1AI                
+                   PERFORM SEND-USRADD-SCREEN                           
+               WHEN OTHER                                               
+                   MOVE -1       TO FNAMEL OF COUSR1AI                  
+                   CONTINUE                                             
+           END-EVALUATE                                                 
+                                                                        
+           IF NOT ERR-FLG-ON                                            
+               MOVE USERIDI  OF COUSR1AI TO SEC-USR-ID                  
+               MOVE FNAMEI   OF COUSR1AI TO SEC-USR-FNAME               
+               MOVE LNAMEI   OF COUSR1AI TO SEC-USR-LNAME               
+               MOVE PASSWDI  OF COUSR1AI TO SEC-USR-PWD                 
+               MOVE USRTYPEI OF COUSR1AI TO SEC-USR-TYPE                
+               PERFORM WRITE-USER-SEC-FILE                              
+           END-IF.                                                      
+                                                                        
+      *----------------------------------------------------------------*
+      *                      RETURN-TO-PREV-SCREEN                      
+      *----------------------------------------------------------------*
+       RETURN-TO-PREV-SCREEN.                                           
+                                                                        
+           IF CDEMO-TO-PROGRAM = LOW-VALUES OR SPACES                   
+               MOVE 'COSGN00C' TO CDEMO-TO-PROGRAM                      
+           END-IF                                                       
+           MOVE WS-TRANID    TO CDEMO-FROM-TRANID                       
+           MOVE WS-PGMNAME   TO CDEMO-FROM-PROGRAM                      
+      *    MOVE WS-USER-ID   TO CDEMO-USER-ID                           
+      *    MOVE SEC-USR-TYPE TO CDEMO-USER-TYPE                         
+           MOVE ZEROS        TO CDEMO-PGM-CONTEXT                       
+           EXEC CICS                                                    
+               XCTL PROGRAM(CDEMO-TO-PROGRAM)                           
+               COMMAREA(CARDDEMO-COMMAREA)                              
+           END-EXEC.                                                    
+                                                                        
+                                                                        
+      *----------------------------------------------------------------*
+      *                      SEND-USRADD-SCREEN                         
+      *----------------------------------------------------------------*
+       SEND-USRADD-SCREEN.                                              
+                                                                        
+           PERFORM POPULATE-HEADER-INFO                                 
+                                                                        
+           MOVE WS-MESSAGE TO ERRMSGO OF COUSR1AO                       
+                                                                        
+           EXEC CICS SEND                                               
+                     MAP('COUSR1A')                                     
+                     MAPSET('COUSR01')                                  
+                     FROM(COUSR1AO)                                     
+                     ERASE                                              
+                     CURSOR                                             
+           END-EXEC.                                                    
+                                                                        
+      *----------------------------------------------------------------*
+      *                      RECEIVE-USRADD-SCREEN                      
+      *----------------------------------------------------------------*
+       RECEIVE-USRADD-SCREEN.                                           
+                                                                        
+           EXEC CICS RECEIVE                                            
+                     MAP('COUSR1A')                                     
+                     MAPSET('COUSR01')                                  
+                     INTO(COUSR1AI)                                     
+                     RESP(WS-RESP-CD)                                   
+                     RESP2(WS-REAS-CD)                                  
+           END-EXEC.                                                    
+                                                                        
+      *----------------------------------------------------------------*
+      *                      POPULATE-HEADER-INFO                       
+      *----------------------------------------------------------------*
+       POPULATE-HEADER-INFO.                                            
+                                                                        
+           MOVE FUNCTION CURRENT-DATE  TO WS-CURDATE-DATA               
+                                                                        
+           MOVE CCDA-TITLE01           TO TITLE01O OF COUSR1AO          
+           MOVE CCDA-TITLE02           TO TITLE02O OF COUSR1AO          
+           MOVE WS-TRANID              TO TRNNAMEO OF COUSR1AO          
+           MOVE WS-PGMNAME             TO PGMNAMEO OF COUSR1AO          
+                                                                        
+           MOVE WS-CURDATE-MONTH       TO WS-CURDATE-MM                 
+           MOVE WS-CURDATE-DAY         TO WS-CURDATE-DD                 
+           MOVE WS-CURDATE-YEAR(3:2)   TO WS-CURDATE-YY                 
+                                                                        
+           MOVE WS-CURDATE-MM-DD-YY    TO CURDATEO OF COUSR1AO          
+                                                                        
+           MOVE WS-CURTIME-HOURS       TO WS-CURTIME-HH                 
+           MOVE WS-CURTIME-MINUTE      TO WS-CURTIME-MM                 
+           MOVE WS-CURTIME-SECOND      TO WS-CURTIME-SS                 
+                                                                        
+           MOVE WS-CURTIME-HH-MM-SS    TO CURTIMEO OF COUSR1AO.         
+                                                                        
+      *----------------------------------------------------------------*
+      *                      WRITE-USER-SEC-FILE                        
+      *----------------------------------------------------------------*
+       WRITE-USER-SEC-FILE.                                             
+                                                                        
+           EXEC CICS WRITE                                              
+                DATASET   (WS-USRSEC-FILE)                              
+                FROM      (SEC-USER-DATA)                               
+                LENGTH    (LENGTH OF SEC-USER-DATA)                     
+                RIDFLD    (SEC-USR-ID)                                  
+                KEYLENGTH (LENGTH OF SEC-USR-ID)                        
+                RESP      (WS-RESP-CD)                                  
+                RESP2     (WS-REAS-CD)                                  
+           END-EXEC.                                                    
+                                                                        
+           EVALUATE WS-RESP-CD                                          
+               WHEN DFHRESP(NORMAL)                                     
+                   PERFORM INITIALIZE-ALL-FIELDS                        
+                   MOVE SPACES             TO WS-MESSAGE                
+                   MOVE DFHGREEN           TO ERRMSGC  OF COUSR1AO      
+                   STRING 'User '     DELIMITED BY SIZE                 
+                          SEC-USR-ID  DELIMITED BY SPACE                
+                          ' has been added ...' DELIMITED BY SIZE       
+                     INTO WS-MESSAGE                                    
+                   PERFORM SEND-USRADD-SCREEN                           
+               WHEN DFHRESP(DUPKEY)                                     
+               WHEN DFHRESP(DUPREC)                                     
+                   MOVE 'Y'     TO WS-ERR-FLG                           
+                   MOVE 'User ID already exist...' TO                   
+                                   WS-MESSAGE                           
+                   MOVE -1       TO USERIDL OF COUSR1AI                 
+                   PERFORM SEND-USRADD-SCREEN                           
+               WHEN OTHER                                               
+      *            DISPLAY 'RESP:' WS-RESP-CD 'REAS:' WS-REAS-CD        
+                   MOVE 'Y'     TO WS-ERR-FLG                           
+                   MOVE 'Unable to Add User...' TO                      
+                                   WS-MESSAGE                           
+                   MOVE -1       TO FNAMEL OF COUSR1AI                  
+                   PERFORM SEND-USRADD-SCREEN                           
+           END-EVALUATE.                                                
+                                                                        
+      *----------------------------------------------------------------*
+      *                      CLEAR-CURRENT-SCREEN                       
+      *----------------------------------------------------------------*
+       CLEAR-CURRENT-SCREEN.                                            
+                                                                        
+           PERFORM INITIALIZE-ALL-FIELDS.                               
+           PERFORM SEND-USRADD-SCREEN.                                  
+                                                                        
+      *----------------------------------------------------------------*
+      *                      INITIALIZE-ALL-FIELDS                      
+      *----------------------------------------------------------------*
+       INITIALIZE-ALL-FIELDS.                                           
+                                                                        
+           MOVE -1              TO FNAMEL OF COUSR1AI                   
+           MOVE SPACES          TO USERIDI  OF COUSR1AI                 
+                                   FNAMEI   OF COUSR1AI                 
+                                   LNAMEI   OF COUSR1AI                 
+                                   PASSWDI  OF COUSR1AI                 
+                                   USRTYPEI OF COUSR1AI                 
+                                   WS-MESSAGE.                          
+                                                                        
+      *                                                                 
+      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:12:34 CDT 
+      *                                                                 

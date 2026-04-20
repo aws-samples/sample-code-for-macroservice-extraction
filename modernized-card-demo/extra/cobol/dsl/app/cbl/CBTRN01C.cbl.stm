@@ -1,0 +1,363 @@
+Module Cbtrn01c (entry: mainPara)
+Source: ""
+ProgramId: "CBTRN01C"
+
+
+Process mainPara()
+  comment("PROGRAM-ID.CBTRN01C.", true)
+  comment(" AUTHOR.        AWS.", true)
+  comment("", true)
+  comment("*****************************************************************", true)
+  comment(" Program     : CBTRN01C.CBL", true)
+  comment(" Application : CardDemo", true)
+  comment(" Type        : BATCH COBOL Program", true)
+  comment(" Function    : Post the records from daily transaction file.", true)
+  comment("*****************************************************************", true)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", true)
+  comment(" All Rights Reserved.", true)
+  comment("", true)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", true)
+  comment(" You may not use this file except in compliance with the License.", true)
+  comment(" You may obtain a copy of the License at", true)
+  comment("", true)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", true)
+  comment("", true)
+  comment(" Unless required by applicable law or agreed to in writing,", true)
+  comment(" software distributed under the License is distributed on an", true)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", true)
+  comment(" either express or implied. See the License for the specific", true)
+  comment(" language governing permissions and limitations under the License", true)
+  comment("*****************************************************************", true)
+  comment("", true)
+  comment("****************************************************************", true)
+  LoggerUtils::info("START OF EXECUTION OF PROGRAM CBTRN01C")
+  callProcess _0000DalytranOpen()
+  callProcess _0100CustfileOpen()
+  callProcess _0200XreffileOpen()
+  callProcess _0300CardfileOpen()
+  callProcess _0400AcctfileOpen()
+  callProcess _0500TranfileOpen()
+  while ((END-OF-DAILY-TRANS-FILE != "Y")) {
+    if ((END-OF-DAILY-TRANS-FILE == "N")) {
+      callProcess _1000DalytranGetNext()
+      if ((END-OF-DAILY-TRANS-FILE == "N")) {
+        LoggerUtils::info(DALYTRAN-RECORD)
+      }
+      WS-XREF-READ-STATUS = 0
+      DataUtils::setValue(DALYTRAN-CARD-NUM, XREF-CARD-NUM)
+      callProcess _2000LookupXref()
+      if ((WS-XREF-READ-STATUS == 0)) {
+        WS-ACCT-READ-STATUS = 0
+        ACCT-ID = XREF-ACCT-ID
+        callProcess _3000ReadAccount()
+        if ((WS-ACCT-READ-STATUS != 0)) {
+          LoggerUtils::info("ACCOUNT ", ACCT-ID, " NOT FOUND")
+        }
+      } else {
+        LoggerUtils::info("CARD NUMBER ", DALYTRAN-CARD-NUM, " COULD NOT BE VERIFIED. SKIPPING TRANSACTION ID-", DALYTRAN-ID)
+      }
+    }
+  }
+  callProcess _9000DalytranClose()
+  callProcess _9100CustfileClose()
+  callProcess _9200XreffileClose()
+  callProcess _9300CardfileClose()
+  callProcess _9400AcctfileClose()
+  callProcess _9500TranfileClose()
+  LoggerUtils::info("END OF EXECUTION OF PROGRAM CBTRN01C")
+  if (Context::isMainProgram()) {
+    ExecutionController::stopRunUnit()
+  }
+
+Process _1000DalytranGetNext()
+  comment("****************************************************************", true)
+  comment(" READS FILE                                                    *", true)
+  comment("****************************************************************", true)
+  if (SequentialFile::read("DALYTRAN-FILE")) {
+    DALYTRAN-RECORD = FD-TRAN-RECORD
+  }
+  if ((DALYTRAN-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    if ((DALYTRAN-STATUS == "10")) {
+      APPL-RESULT = 16
+    } else {
+      APPL-RESULT = 12
+    }
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    if (APPL-EOF) {
+      END-OF-DAILY-TRANS-FILE = "Y"
+    } else {
+      LoggerUtils::info("ERROR READING DAILY TRANSACTION FILE")
+      IO-STATUS = DALYTRAN-STATUS
+      callProcess zDisplayIoStatus()
+      callProcess zAbendProgram()
+    }
+  }
+
+Process _2000LookupXref()
+  comment("---------------------------------------------------------------*", true)
+  DataUtils::setValue(XREF-CARD-NUM, FD-XREF-CARD-NUM)
+  IndexedFile::read("XREF-FILE", FD-XREF-CARD-NUM)
+  if (IndexedFile::invalidKey("XREF-FILE")) {
+    LoggerUtils::info("INVALID CARD NUMBER FOR XREF")
+    WS-XREF-READ-STATUS = 4
+  } else {
+    CARD-XREF-RECORD = FD-XREFFILE-REC
+    LoggerUtils::info("SUCCESSFUL READ OF XREF")
+    LoggerUtils::info("CARD NUMBER: ", XREF-CARD-NUM)
+    LoggerUtils::info("ACCOUNT ID : ", XREF-ACCT-ID)
+    LoggerUtils::info("CUSTOMER ID: ", XREF-CUST-ID)
+  }
+
+Process _3000ReadAccount()
+  comment("---------------------------------------------------------------*", true)
+  FD-ACCT-ID = ACCT-ID
+  IndexedFile::read("ACCOUNT-FILE", FD-ACCT-ID)
+  if (IndexedFile::invalidKey("ACCOUNT-FILE")) {
+    LoggerUtils::info("INVALID ACCOUNT NUMBER FOUND")
+    WS-ACCT-READ-STATUS = 4
+  } else {
+    ACCOUNT-RECORD = FD-ACCTFILE-REC
+    LoggerUtils::info("SUCCESSFUL READ OF ACCOUNT FILE")
+  }
+
+Process _0000DalytranOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  SequentialFile::open("INPUT", "DALYTRAN-FILE")
+  if ((DALYTRAN-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING DAILY TRANSACTION FILE")
+    IO-STATUS = DALYTRAN-STATUS
+    callProcess zDisplayIoStatus()
+    callProcess zAbendProgram()
+  }
+
+Process _0100CustfileOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::open("INPUT", "CUSTOMER-FILE")
+  if ((CUSTFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING CUSTOMER FILE")
+    IO-STATUS = CUSTFILE-STATUS
+    callProcess zDisplayIoStatus()
+    callProcess zAbendProgram()
+  }
+
+Process _0200XreffileOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::open("INPUT", "XREF-FILE")
+  if ((XREFFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING CROSS REF FILE")
+    IO-STATUS = XREFFILE-STATUS
+    callProcess zDisplayIoStatus()
+    callProcess zAbendProgram()
+  }
+
+Process _0300CardfileOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::open("INPUT", "CARD-FILE")
+  if ((CARDFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING CARD FILE")
+    IO-STATUS = CARDFILE-STATUS
+    callProcess zDisplayIoStatus()
+    callProcess zAbendProgram()
+  }
+
+Process _0400AcctfileOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::open("INPUT", "ACCOUNT-FILE")
+  if ((ACCTFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING ACCOUNT FILE")
+    IO-STATUS = ACCTFILE-STATUS
+    callProcess zDisplayIoStatus()
+    callProcess zAbendProgram()
+  }
+
+Process _0500TranfileOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::open("INPUT", "TRANSACT-FILE")
+  if ((TRANFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING TRANSACTION FILE")
+    IO-STATUS = TRANFILE-STATUS
+    callProcess zDisplayIoStatus()
+    callProcess zAbendProgram()
+  }
+
+Process _9000DalytranClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  SequentialFile::close("DALYTRAN-FILE")
+  if ((DALYTRAN-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING CUSTOMER FILE")
+    IO-STATUS = CUSTFILE-STATUS
+    callProcess zDisplayIoStatus()
+    callProcess zAbendProgram()
+  }
+
+Process _9100CustfileClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::close("CUSTOMER-FILE")
+  if ((CUSTFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING CUSTOMER FILE")
+    IO-STATUS = CUSTFILE-STATUS
+    callProcess zDisplayIoStatus()
+    callProcess zAbendProgram()
+  }
+
+Process _9200XreffileClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::close("XREF-FILE")
+  if ((XREFFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING CROSS REF FILE")
+    IO-STATUS = XREFFILE-STATUS
+    callProcess zDisplayIoStatus()
+    callProcess zAbendProgram()
+  }
+
+Process _9300CardfileClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::close("CARD-FILE")
+  if ((CARDFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING CARD FILE")
+    IO-STATUS = CARDFILE-STATUS
+    callProcess zDisplayIoStatus()
+    callProcess zAbendProgram()
+  }
+
+Process _9400AcctfileClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::close("ACCOUNT-FILE")
+  if ((ACCTFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING ACCOUNT FILE")
+    IO-STATUS = ACCTFILE-STATUS
+    callProcess zDisplayIoStatus()
+    callProcess zAbendProgram()
+  }
+
+Process _9500TranfileClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::close("TRANSACT-FILE")
+  if ((TRANFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING TRANSACTION FILE")
+    IO-STATUS = TRANFILE-STATUS
+    callProcess zDisplayIoStatus()
+    callProcess zAbendProgram()
+  }
+
+Process zAbendProgram()
+  LoggerUtils::info("ABENDING PROGRAM")
+  TIMING = 0
+  ABCODE = 999
+  @CallBuilder.newInstance().byReference(ABCODE).byReference(TIMING).call("CEE3ABD")
+
+Process zDisplayIoStatus()
+  comment("****************************************************************", true)
+  if ((!(DataUtils::isNumeric(IO-STATUS)) || (IO-STAT1 == "9"))) {
+    IO-STATUS-04[0:1] = IO-STAT1
+    TWO-BYTES-BINARY = 0
+    DataUtils::setValue(IO-STAT2, TWO-BYTES-RIGHT)
+    IO-STATUS-0403 = TWO-BYTES-BINARY
+    LoggerUtils::info("FILE STATUS IS: NNNN", IO-STATUS-04)
+  } else {
+    IO-STATUS-04 = "0000"
+    IO-STATUS-04[2:2] = IO-STATUS
+    LoggerUtils::info("FILE STATUS IS: NNNN", IO-STATUS-04)
+  }
+  comment(" Ver: CardDemo_v2.0-25-gdb72e6b-235 Date: 2025-04-29 11:01:28 CDT", false)

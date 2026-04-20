@@ -1,0 +1,76 @@
+Module Csutldtc (entry: procedureDivision)
+Source: ""
+ProgramId: "CSUTLDTC"
+
+
+Process procedureDivision()
+  comment("PROGRAM-ID.CSUTLDTC.", true)
+  DataUtils::bind(LS-DATE, ArgUtils::get(0))
+  DataUtils::bind(LS-DATE-FORMAT, ArgUtils::get(1))
+  DataUtils::bind(LS-RESULT, ArgUtils::get(2))
+  comment("*****************************************************************", false)
+  comment("****       CALL TO CEEDAYS                                *******", false)
+  comment("*****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("*****************************************************************", false)
+  DataUtils::initialize(WS-MESSAGE)
+  DataUtils::setToBlank(WS-DATE)
+  callProcess a000Main()
+  comment("    DISPLAY WS-MESSAGE", false)
+  LS-RESULT = WS-MESSAGE
+  Context::returnCode = WS-SEVERITY-N
+  if (!(Context::isMainProgram())) {
+    return
+  }
+  comment("    GOBACK", false)
+  callProcess a000Main()
+
+Process a000Main()
+  Vstring-length_2 = DataUtils::sizeOf(LS-DATE)
+  WS-DATE-TO-TEST.Vstring-text = LS-DATE
+  DataUtils::setValue(LS-DATE, WS-DATE)
+  Vstring-length_3 = DataUtils::sizeOf(LS-DATE-FORMAT)
+  WS-DATE-FORMAT.Vstring-text = LS-DATE-FORMAT
+  DataUtils::setValue(LS-DATE-FORMAT, WS-DATE-FMT)
+  OUTPUT-LILLIAN = 0
+  @CallBuilder.newInstance().byReference(WS-DATE-TO-TEST).byReference(WS-DATE-FORMAT).byReference(OUTPUT-LILLIAN).byReference(FEEDBACK-CODE).call("CEEDAYS")
+  WS-DATE = WS-DATE-TO-TEST
+  WS-SEVERITY-N = SEVERITY
+  WS-MSG-NO-N = MSG-NO
+  comment("    WS-RESULT IS 15 CHARACTERS", false)
+  comment("                123456789012345'", false)
+  multif (FC-INVALID-DATE) {
+    WS-RESULT = "Date is valid"
+  } else if (FC-INSUFFICIENT-DATA) {
+    WS-RESULT = "Insufficient"
+  } else if (FC-BAD-DATE-VALUE) {
+    WS-RESULT = "Datevalue error"
+  } else if (FC-INVALID-ERA) {
+    WS-RESULT = "Invalid Era    "
+  } else if (FC-UNSUPP-RANGE) {
+    WS-RESULT = "Unsupp. Range  "
+  } else if (FC-INVALID-MONTH) {
+    WS-RESULT = "Invalid month  "
+  } else if (FC-BAD-PIC-STRING) {
+    WS-RESULT = "Bad Pic String "
+  } else if (FC-NON-NUMERIC-DATA) {
+    WS-RESULT = "Nonnumeric data"
+  } else if (FC-YEAR-IN-ERA-ZERO) {
+    WS-RESULT = "YearInEra is 0 "
+  } else {
+    WS-RESULT = "Date is invalid"
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:12:35 CDT", false)

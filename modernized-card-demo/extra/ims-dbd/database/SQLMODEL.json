@@ -1,0 +1,93 @@
+{
+  "schemas": [
+    {
+      "tables": [
+        {
+          "likedTable": "PAUTSUM0",
+          "partitions": [],
+          "partitionsTableSpaces": [],
+          "columns": [
+            {
+              "size": 8,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "PAUT9CTS"
+            },
+            {
+              "size": 192,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 8,
+              "name": "_UNNAMED_1"
+            }
+          ],
+          "name": "DBPAUTP0_PAUTDTL1"
+        },
+        {
+          "likedTable": "0",
+          "partitions": [],
+          "partitionsTableSpaces": [],
+          "columns": [
+            {
+              "size": 6,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "ACCNTID"
+            },
+            {
+              "size": 94,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 6,
+              "name": "_UNNAMED_1"
+            }
+          ],
+          "name": "DBPAUTP0_PAUTSUM0"
+        }
+      ],
+      "indexes": [],
+      "views": [],
+      "foreignKeys": [],
+      "primaryKeys": [],
+      "constraints": [],
+      "procedures": [],
+      "functions": [],
+      "aliases": [],
+      "triggers": [],
+      "comments": [],
+      "sequences": []
+    }
+  ],
+  "users": [],
+  "tablespaces": []
+}

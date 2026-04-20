@@ -1,0 +1,23 @@
+{
+  "name": "AWS.M2.CARDDEMO.USRSEC.PS",
+  "relPath": "app/data/EBCDIC/AWS.M2.CARDDEMO.USRSEC.PS",
+  "nbLines": 1,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": []
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "PAUTBUNL.PSB",
+  "relPath": "app/app-authorization-ims-db2-mq/ims/PAUTBUNL.PSB",
+  "nbLines": 22,
+  "language": "IMS-PSB",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.064",
+    "endDate": "2026-02-05 17:38:56.107",
+    "status": "SUCCESS",
+    "outputs": [
+      "ims-psb/app/app-authorization-ims-db2-mq/ims/PAUTBUNL.yml"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.626",
+    "endDate": "2026-02-05 17:40:29.620",
+    "status": "SUCCESS",
+    "outputs": [],
+    "tags": []
+  }
+}

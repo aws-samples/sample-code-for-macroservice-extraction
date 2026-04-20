@@ -1,0 +1,34 @@
+{
+  "name": "COCRDLI.bms",
+  "relPath": "app/bms/COCRDLI.bms",
+  "nbLines": 344,
+  "language": "BMS",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.985",
+    "endDate": "2026-02-05 17:38:57.002",
+    "status": "SUCCESS",
+    "outputs": [
+      "bms/app/bms/COCRDLI.bms.json"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.569",
+    "status": "SUCCESS",
+    "outputs": [
+      "app-pom/app-service/src/main/resources/maps/COCRDLI.bms.json",
+      "app-pom/app-web/angular/src/app/maps/cocrdli/cocrdli-ccrdlia.component.html",
+      "app-pom/app-web/angular/src/app/maps/cocrdli/cocrdli-ccrdlia.component.ts",
+      "app-pom/app-web/angular/src/app/maps/cocrdli/cocrdli.module.ts",
+      "app-pom/app-web/angular/src/app/maps/cocrdli/index.ts",
+      "app-pom/app-web/maps/COCRDLI.bms.json"
+    ],
+    "tags": []
+  }
+}

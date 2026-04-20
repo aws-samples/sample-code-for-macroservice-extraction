@@ -1,0 +1,26 @@
+!com.netfective.bluage.gapwalk.jhdb.metadata.ProgramSpecificationBlock
+name: DLIGSAMP
+compact: NO
+language: COBOL
+pcbs: 
+- !com.netfective.bluage.gapwalk.jhdb.metadata.ProgramCommunicationBlock
+   name: PAUTBPCB
+   databaseDefinitionName: DBPAUTP0
+   keyLength: 14
+   processingOptions: GOTP
+   sensitiveSegments: 
+   - !com.netfective.bluage.gapwalk.jhdb.metadata.items.SensitiveSegment
+      name: PAUTSUM0
+      parent: 0
+   - !com.netfective.bluage.gapwalk.jhdb.metadata.items.SensitiveSegment
+      name: PAUTDTL1
+      parent: PAUTSUM0
+   type: DB
+- !com.netfective.bluage.gapwalk.jhdb.metadata.ProgramCommunicationBlock
+   databaseDefinitionName: PASFLDBD
+   processingOptions: LS
+   type: GSAM
+- !com.netfective.bluage.gapwalk.jhdb.metadata.ProgramCommunicationBlock
+   databaseDefinitionName: PADFLDBD
+   processingOptions: LS
+   type: GSAM

@@ -1,0 +1,702 @@
+{
+  "schemas": [
+    {
+      "tables": [],
+      "indexes": [],
+      "views": [],
+      "foreignKeys": [],
+      "primaryKeys": [],
+      "constraints": [],
+      "procedures": [],
+      "functions": [],
+      "aliases": [],
+      "triggers": [],
+      "comments": [],
+      "sequences": []
+    },
+    {
+      "name": "CARDDEMO",
+      "tables": [
+        {
+          "primaryKey": {
+            "columns": [
+              {
+                "size": 16,
+                "fractionalSize": 0,
+                "nullable": "NOT_NULL",
+                "type": "CHAR",
+                "hasDefaultValue": false,
+                "isDefaultValue": false,
+                "defaultValueAFunction": false,
+                "asRowChangeTimestamp": false,
+                "lobFiles": [],
+                "statement": "",
+                "offset": 0,
+                "name": "CARD_NUM"
+              },
+              {
+                "fractionalSize": 0,
+                "scale": 6,
+                "nullable": "NOT_NULL",
+                "type": "TIMESTAMP",
+                "hasDefaultValue": false,
+                "isDefaultValue": false,
+                "defaultValueAFunction": false,
+                "asRowChangeTimestamp": false,
+                "lobFiles": [],
+                "statement": "",
+                "offset": 0,
+                "name": "AUTH_TS"
+              }
+            ],
+            "name": ""
+          },
+          "partitions": [],
+          "partitionsTableSpaces": [],
+          "columns": [
+            {
+              "size": 16,
+              "fractionalSize": 0,
+              "nullable": "NOT_NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "CARD_NUM"
+            },
+            {
+              "fractionalSize": 0,
+              "scale": 6,
+              "nullable": "NOT_NULL",
+              "type": "TIMESTAMP",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "AUTH_TS"
+            },
+            {
+              "size": 4,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "AUTH_TYPE"
+            },
+            {
+              "size": 4,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "CARD_EXPIRY_DATE"
+            },
+            {
+              "size": 6,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "MESSAGE_TYPE"
+            },
+            {
+              "size": 6,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "MESSAGE_SOURCE"
+            },
+            {
+              "size": 6,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "AUTH_ID_CODE"
+            },
+            {
+              "size": 2,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "AUTH_RESP_CODE"
+            },
+            {
+              "size": 4,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "AUTH_RESP_REASON"
+            },
+            {
+              "size": 6,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "PROCESSING_CODE"
+            },
+            {
+              "integerSize": 10,
+              "fractionalSize": 2,
+              "nullable": "NULL",
+              "type": "DECIMAL",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "TRANSACTION_AMT"
+            },
+            {
+              "integerSize": 10,
+              "fractionalSize": 2,
+              "nullable": "NULL",
+              "type": "DECIMAL",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "APPROVED_AMT"
+            },
+            {
+              "size": 4,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "MERCHANT_CATAGORY_CODE"
+            },
+            {
+              "size": 3,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "ACQR_COUNTRY_CODE"
+            },
+            {
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "SMALLINT",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "POS_ENTRY_MODE"
+            },
+            {
+              "size": 15,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "MERCHANT_ID"
+            },
+            {
+              "size": 22,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "VARCHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "MERCHANT_NAME"
+            },
+            {
+              "size": 13,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "MERCHANT_CITY"
+            },
+            {
+              "size": 2,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "MERCHANT_STATE"
+            },
+            {
+              "size": 9,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "MERCHANT_ZIP"
+            },
+            {
+              "size": 15,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "TRANSACTION_ID"
+            },
+            {
+              "size": 1,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "MATCH_STATUS"
+            },
+            {
+              "size": 1,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "AUTH_FRAUD"
+            },
+            {
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "DATE",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "FRAUD_RPT_DATE"
+            },
+            {
+              "integerSize": 11,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "DECIMAL",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "ACCT_ID"
+            },
+            {
+              "integerSize": 9,
+              "fractionalSize": 0,
+              "nullable": "NULL",
+              "type": "DECIMAL",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "CUST_ID"
+            }
+          ],
+          "schemaRef": "CARDDEMO",
+          "name": "AUTHFRDS"
+        },
+        {
+          "primaryKey": {
+            "columns": [
+              {
+                "size": 2,
+                "fractionalSize": 0,
+                "nullable": "NOT_NULL",
+                "type": "CHAR",
+                "hasDefaultValue": false,
+                "isDefaultValue": false,
+                "defaultValueAFunction": false,
+                "asRowChangeTimestamp": false,
+                "lobFiles": [],
+                "statement": "",
+                "offset": 0,
+                "name": "TR_TYPE"
+              }
+            ],
+            "name": ""
+          },
+          "partitions": [],
+          "partitionsTableSpaces": [],
+          "columns": [
+            {
+              "size": 2,
+              "fractionalSize": 0,
+              "nullable": "NOT_NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "TR_TYPE"
+            },
+            {
+              "size": 50,
+              "fractionalSize": 0,
+              "nullable": "NOT_NULL",
+              "type": "VARCHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "TR_DESCRIPTION"
+            }
+          ],
+          "schemaRef": "CARDDEMO",
+          "name": "TRANSACTION_TYPE"
+        },
+        {
+          "primaryKey": {
+            "columns": [
+              {
+                "size": 2,
+                "fractionalSize": 0,
+                "nullable": "NOT_NULL",
+                "type": "CHAR",
+                "hasDefaultValue": false,
+                "isDefaultValue": false,
+                "defaultValueAFunction": false,
+                "asRowChangeTimestamp": false,
+                "lobFiles": [],
+                "statement": "",
+                "offset": 0,
+                "name": "TRC_TYPE_CODE"
+              },
+              {
+                "size": 4,
+                "fractionalSize": 0,
+                "nullable": "NOT_NULL",
+                "type": "CHAR",
+                "hasDefaultValue": false,
+                "isDefaultValue": false,
+                "defaultValueAFunction": false,
+                "asRowChangeTimestamp": false,
+                "lobFiles": [],
+                "statement": "",
+                "offset": 0,
+                "name": "TRC_TYPE_CATEGORY"
+              }
+            ],
+            "name": ""
+          },
+          "partitions": [],
+          "partitionsTableSpaces": [],
+          "columns": [
+            {
+              "size": 2,
+              "fractionalSize": 0,
+              "nullable": "NOT_NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "TRC_TYPE_CODE"
+            },
+            {
+              "size": 4,
+              "fractionalSize": 0,
+              "nullable": "NOT_NULL",
+              "type": "CHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "TRC_TYPE_CATEGORY"
+            },
+            {
+              "size": 50,
+              "fractionalSize": 0,
+              "nullable": "NOT_NULL",
+              "type": "VARCHAR",
+              "hasDefaultValue": false,
+              "isDefaultValue": false,
+              "defaultValueAFunction": false,
+              "asRowChangeTimestamp": false,
+              "lobFiles": [],
+              "statement": "",
+              "offset": 0,
+              "name": "TRC_CAT_DATA"
+            }
+          ],
+          "schemaRef": "CARDDEMO",
+          "name": "TRANSACTION_TYPE_CATEGORY"
+        }
+      ],
+      "indexes": [
+        {
+          "isUnique": true,
+          "isClustering": false,
+          "table": {
+            "partitions": [],
+            "partitionsTableSpaces": [],
+            "columns": [],
+            "schemaRef": "CARDDEMO",
+            "name": "AUTHFRDS"
+          },
+          "columns": [
+            {
+              "sort": "ASC",
+              "column": {
+                "fractionalSize": 0,
+                "nullable": "NULL",
+                "hasDefaultValue": false,
+                "isDefaultValue": false,
+                "defaultValueAFunction": false,
+                "asRowChangeTimestamp": false,
+                "lobFiles": [],
+                "statement": "",
+                "offset": 0,
+                "name": "CARD_NUM"
+              }
+            },
+            {
+              "sort": "DESC",
+              "column": {
+                "fractionalSize": 0,
+                "nullable": "NULL",
+                "hasDefaultValue": false,
+                "isDefaultValue": false,
+                "defaultValueAFunction": false,
+                "asRowChangeTimestamp": false,
+                "lobFiles": [],
+                "statement": "",
+                "offset": 0,
+                "name": "AUTH_TS"
+              }
+            }
+          ],
+          "schemaRef": "CARDDEMO",
+          "name": "XAUTHFRD"
+        },
+        {
+          "isUnique": true,
+          "isClustering": false,
+          "table": {
+            "partitions": [],
+            "partitionsTableSpaces": [],
+            "columns": [],
+            "schemaRef": "CARDDEMO",
+            "name": "TRANSACTION_TYPE"
+          },
+          "columns": [
+            {
+              "sort": "ASC",
+              "column": {
+                "fractionalSize": 0,
+                "nullable": "NULL",
+                "hasDefaultValue": false,
+                "isDefaultValue": false,
+                "defaultValueAFunction": false,
+                "asRowChangeTimestamp": false,
+                "lobFiles": [],
+                "statement": "",
+                "offset": 0,
+                "name": "TR_TYPE"
+              }
+            }
+          ],
+          "schemaRef": "CARDDEMO",
+          "name": "XTRAN_TYPE"
+        },
+        {
+          "isUnique": true,
+          "isClustering": false,
+          "table": {
+            "partitions": [],
+            "partitionsTableSpaces": [],
+            "columns": [],
+            "schemaRef": "CARDDEMO",
+            "name": "TRANSACTION_TYPE_CATEGORY"
+          },
+          "columns": [
+            {
+              "sort": "ASC",
+              "column": {
+                "fractionalSize": 0,
+                "nullable": "NULL",
+                "hasDefaultValue": false,
+                "isDefaultValue": false,
+                "defaultValueAFunction": false,
+                "asRowChangeTimestamp": false,
+                "lobFiles": [],
+                "statement": "",
+                "offset": 0,
+                "name": "TRC_TYPE_CODE"
+              }
+            },
+            {
+              "sort": "ASC",
+              "column": {
+                "fractionalSize": 0,
+                "nullable": "NULL",
+                "hasDefaultValue": false,
+                "isDefaultValue": false,
+                "defaultValueAFunction": false,
+                "asRowChangeTimestamp": false,
+                "lobFiles": [],
+                "statement": "",
+                "offset": 0,
+                "name": "TRC_TYPE_CATEGORY"
+              }
+            }
+          ],
+          "schemaRef": "CARDDEMO",
+          "name": "X_TRAN_TYPE_CATG"
+        }
+      ],
+      "views": [],
+      "foreignKeys": [
+        {
+          "name": "TRC_TYPE_CODE"
+        }
+      ],
+      "primaryKeys": [],
+      "constraints": [],
+      "procedures": [],
+      "functions": [],
+      "aliases": [],
+      "triggers": [],
+      "comments": [],
+      "sequences": []
+    }
+  ],
+  "users": [],
+  "tablespaces": []
+}

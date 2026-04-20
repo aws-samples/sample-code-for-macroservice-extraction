@@ -1,0 +1,17 @@
+{
+  "name": "PSBPAUTL.psb",
+  "relPath": "app/app-authorization-ims-db2-mq/ims/PSBPAUTL.psb",
+  "nbLines": 21,
+  "language": "IMS-PSB",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.112",
+    "endDate": "2026-02-05 17:38:56.117",
+    "status": "SUCCESS",
+    "outputs": [
+      "ims-psb/app/app-authorization-ims-db2-mq/ims/PSBPAUTL.yml"
+    ],
+    "tags": []
+  }
+}

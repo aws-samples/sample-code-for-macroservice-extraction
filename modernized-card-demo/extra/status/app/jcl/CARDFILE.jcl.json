@@ -1,0 +1,18 @@
+{
+  "name": "CARDFILE.jcl",
+  "relPath": "app/jcl/CARDFILE.jcl",
+  "nbLines": 128,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:28.498",
+    "endDate": "2026-02-05 17:39:28.700",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/jcl/CARDFILE.jcl.groovy",
+      "jcl/prepro/app/jcl/CARDFILE.jcl.prepro"
+    ],
+    "tags": []
+  }
+}

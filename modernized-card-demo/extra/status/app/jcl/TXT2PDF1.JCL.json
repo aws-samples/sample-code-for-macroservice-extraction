@@ -1,0 +1,18 @@
+{
+  "name": "TXT2PDF1.JCL",
+  "relPath": "app/jcl/TXT2PDF1.JCL",
+  "nbLines": 41,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:31.740",
+    "endDate": "2026-02-05 17:39:31.800",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/jcl/TXT2PDF1.JCL.groovy",
+      "jcl/prepro/app/jcl/TXT2PDF1.JCL.prepro"
+    ],
+    "tags": []
+  }
+}

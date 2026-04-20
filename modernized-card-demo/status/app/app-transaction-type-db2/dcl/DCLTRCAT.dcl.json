@@ -1,0 +1,23 @@
+{
+  "name": "DCLTRCAT.dcl",
+  "relPath": "app/app-transaction-type-db2/dcl/DCLTRCAT.dcl",
+  "nbLines": 54,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": []
+  }
+}

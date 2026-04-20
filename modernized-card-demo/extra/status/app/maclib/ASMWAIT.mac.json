@@ -1,0 +1,15 @@
+{
+  "name": "ASMWAIT.mac",
+  "relPath": "app/maclib/ASMWAIT.mac",
+  "nbLines": 20,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "AUTHFRDS.dcl",
+  "relPath": "app/app-authorization-ims-db2-mq/dcl/AUTHFRDS.dcl",
+  "nbLines": 89,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "COADM01.bms",
+  "relPath": "app/bms/COADM01.bms",
+  "nbLines": 167,
+  "language": "BMS",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.952",
+    "endDate": "2026-02-05 17:38:56.967",
+    "status": "SUCCESS",
+    "outputs": [
+      "bms/app/bms/COADM01.bms.json"
+    ],
+    "tags": []
+  }
+}

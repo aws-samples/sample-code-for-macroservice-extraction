@@ -1,0 +1,553 @@
+Module Cbtrn02c (entry: procedureDivision)
+Source: ""
+ProgramId: "CBTRN02C"
+
+
+Process procedureDivision()
+  comment("PROGRAM-ID.CBTRN02C.", true)
+  comment(" AUTHOR.        AWS.", true)
+  comment("", true)
+  comment("*****************************************************************", true)
+  comment(" Program     : CBTRN02C.CBL", true)
+  comment(" Application : CardDemo", true)
+  comment(" Type        : BATCH COBOL Program", true)
+  comment(" Function    : Post the records from daily transaction file.", true)
+  comment("*****************************************************************", true)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", true)
+  comment(" All Rights Reserved.", true)
+  comment("", true)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", true)
+  comment(" You may not use this file except in compliance with the License.", true)
+  comment(" You may obtain a copy of the License at", true)
+  comment("", true)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", true)
+  comment("", true)
+  comment(" Unless required by applicable law or agreed to in writing,", true)
+  comment(" software distributed under the License is distributed on an", true)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", true)
+  comment(" either express or implied. See the License for the specific", true)
+  comment(" language governing permissions and limitations under the License", true)
+  comment("*****************************************************************", true)
+  comment("", true)
+  comment("****************************************************************", false)
+  LoggerUtils::info("START OF EXECUTION OF PROGRAM CBTRN02C")
+  callProcess _0000DalytranOpen()
+  callProcess _0100TranfileOpen()
+  callProcess _0200XreffileOpen()
+  callProcess _0300DalyrejsOpen()
+  callProcess _0400AcctfileOpen()
+  callProcess _0500TcatbalfOpen()
+  while ((END-OF-FILE != "Y")) {
+    if ((END-OF-FILE == "N")) {
+      callProcess _1000DalytranGetNext()
+      if ((END-OF-FILE == "N")) {
+        WS-TRANSACTION-COUNT = (WS-TRANSACTION-COUNT + 1)
+        comment("              DISPLAY DALYTRAN-RECORD", false)
+        WS-VALIDATION-FAIL-REASON = 0
+        DataUtils::setToBlank(WS-VALIDATION-FAIL-REASON-DESC)
+        callProcess _1500ValidateTran()
+        if ((WS-VALIDATION-FAIL-REASON == 0)) {
+          callProcess _2000PostTransaction()
+        } else {
+          WS-REJECT-COUNT = (WS-REJECT-COUNT + 1)
+          callProcess _2500WriteRejectRec()
+        }
+      }
+    }
+  }
+  callProcess _9000DalytranClose()
+  callProcess _9100TranfileClose()
+  callProcess _9200XreffileClose()
+  callProcess _9300DalyrejsClose()
+  callProcess _9400AcctfileClose()
+  callProcess _9500TcatbalfClose()
+  LoggerUtils::info("TRANSACTIONS PROCESSED :", WS-TRANSACTION-COUNT)
+  LoggerUtils::info("TRANSACTIONS REJECTED  :", WS-REJECT-COUNT)
+  if ((WS-REJECT-COUNT > 0)) {
+    Context::returnCode = 4
+  }
+  LoggerUtils::info("END OF EXECUTION OF PROGRAM CBTRN02C")
+  if (Context::isMainProgram()) {
+    ExecutionController::stopRunUnit()
+  }
+
+Process _0000DalytranOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  SequentialFile::open("INPUT", "DALYTRAN-FILE")
+  if ((DALYTRAN-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING DALYTRAN")
+    IO-STATUS = DALYTRAN-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _0100TranfileOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::open("OUTPUT", "TRANSACT-FILE")
+  if ((TRANFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING TRANSACTION FILE")
+    IO-STATUS = TRANFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _0200XreffileOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::open("INPUT", "XREF-FILE")
+  if ((XREFFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING CROSS REF FILE")
+    IO-STATUS = XREFFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _0300DalyrejsOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  SequentialFile::open("OUTPUT", "DALYREJS-FILE")
+  if ((DALYREJS-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING DALY REJECTS FILE")
+    IO-STATUS = DALYREJS-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _0400AcctfileOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::open("I-O", "ACCOUNT-FILE")
+  if ((ACCTFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING ACCOUNT MASTER FILE")
+    IO-STATUS = ACCTFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _0500TcatbalfOpen()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::open("I-O", "TCATBAL-FILE")
+  if ((TCATBALF-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR OPENING TRANSACTION BALANCE FILE")
+    IO-STATUS = TCATBALF-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _1000DalytranGetNext()
+  comment("---------------------------------------------------------------*", true)
+  if (SequentialFile::read("DALYTRAN-FILE")) {
+    DALYTRAN-RECORD = FD-TRAN-RECORD
+  }
+  if ((DALYTRAN-STATUS == "00")) {
+    APPL-RESULT = 0
+    comment("        DISPLAY DALYTRAN-RECORD", false)
+  } else {
+    if ((DALYTRAN-STATUS == "10")) {
+      APPL-RESULT = 16
+    } else {
+      APPL-RESULT = 12
+    }
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    if (APPL-EOF) {
+      END-OF-FILE = "Y"
+    } else {
+      LoggerUtils::info("ERROR READING DALYTRAN FILE")
+      IO-STATUS = DALYTRAN-STATUS
+      callProcess _9910DisplayIoStatus()
+      callProcess _9999AbendProgram()
+    }
+  }
+
+Process _1500ValidateTran()
+  callProcess _1500ALookupXref()
+  if ((WS-VALIDATION-FAIL-REASON == 0)) {
+    callProcess _1500BLookupAcct()
+  } else {
+    comment("Do nothing", false)
+  }
+  comment(" ADD MORE VALIDATIONS HERE", false)
+
+Process _1500ALookupXref()
+  comment("    DISPLAY 'CARD NUMBER: ' DALYTRAN-CARD-NUM", false)
+  DataUtils::setValue(DALYTRAN-CARD-NUM, FD-XREF-CARD-NUM)
+  IndexedFile::read("XREF-FILE")
+  if (IndexedFile::invalidKey("XREF-FILE")) {
+    WS-VALIDATION-FAIL-REASON = 100
+    WS-VALIDATION-FAIL-REASON-DESC = "INVALID CARD NUMBER FOUND"
+  } else {
+    CARD-XREF-RECORD = FD-XREFFILE-REC
+    comment("           DISPLAY 'ACCOUNT RECORD FOUND'", false)
+    comment("Do nothing", false)
+  }
+
+Process _1500BLookupAcct()
+  FD-ACCT-ID = XREF-ACCT-ID
+  IndexedFile::read("ACCOUNT-FILE")
+  if (IndexedFile::invalidKey("ACCOUNT-FILE")) {
+    WS-VALIDATION-FAIL-REASON = 101
+    WS-VALIDATION-FAIL-REASON-DESC = "ACCOUNT RECORD NOT FOUND"
+  } else {
+    ACCOUNT-RECORD = FD-ACCTFILE-REC
+    comment("         DISPLAY 'ACCT-CREDIT-LIMIT:' ACCT-CREDIT-LIMIT", false)
+    comment("         DISPLAY 'TRAN-AMT         :' DALYTRAN-AMT", false)
+    WS-TEMP-BAL = ((ACCT-CURR-CYC-CREDIT - ACCT-CURR-CYC-DEBIT) + DALYTRAN-AMT)
+    if ((ACCT-CREDIT-LIMIT >= WS-TEMP-BAL)) {
+      comment("Do nothing", false)
+    } else {
+      WS-VALIDATION-FAIL-REASON = 102
+      WS-VALIDATION-FAIL-REASON-DESC = "OVERLIMIT TRANSACTION"
+    }
+    if ((ACCT-EXPIRAION-DATE >= DALYTRAN-RECORD.DALYTRAN-ORIG-TS[0:10])) {
+      comment("Do nothing", false)
+    } else {
+      WS-VALIDATION-FAIL-REASON = 103
+      WS-VALIDATION-FAIL-REASON-DESC = "TRANSACTION RECEIVED AFTER ACCT EXPIRATION"
+    }
+  }
+
+Process _2000PostTransaction()
+  comment("---------------------------------------------------------------*", true)
+  DataUtils::setValue(DALYTRAN-ID, TRAN-ID)
+  DataUtils::setValue(DALYTRAN-TYPE-CD, TRAN-TYPE-CD)
+  TRAN-CAT-CD = DALYTRAN-CAT-CD
+  DataUtils::setValue(DALYTRAN-SOURCE, TRAN-SOURCE)
+  DataUtils::setValue(DALYTRAN-DESC, TRAN-DESC)
+  TRAN-AMT = DALYTRAN-AMT
+  TRAN-MERCHANT-ID = DALYTRAN-MERCHANT-ID
+  DataUtils::setValue(DALYTRAN-MERCHANT-NAME, TRAN-MERCHANT-NAME)
+  DataUtils::setValue(DALYTRAN-MERCHANT-CITY, TRAN-MERCHANT-CITY)
+  DataUtils::setValue(DALYTRAN-MERCHANT-ZIP, TRAN-MERCHANT-ZIP)
+  DataUtils::setValue(DALYTRAN-CARD-NUM, TRAN-CARD-NUM)
+  DataUtils::setValue(DALYTRAN-ORIG-TS, TRAN-ORIG-TS)
+  callProcess zGetDb2FormatTimestamp()
+  DataUtils::setValue(DB2-FORMAT-TS, TRAN-PROC-TS)
+  callProcess _2700UpdateTcatbal()
+  callProcess _2800UpdateAccountRec()
+  callProcess _2900WriteTransactionFile()
+
+Process _2500WriteRejectRec()
+  REJECT-TRAN-DATA = DALYTRAN-RECORD
+  VALIDATION-TRAILER = WS-VALIDATION-TRAILER
+  comment("     DISPLAY '***' REJECT-RECORD", false)
+  APPL-RESULT = 8
+  FD-REJS-RECORD = REJECT-RECORD
+  SequentialFile::write("DALYREJS-FILE.FD-REJS-RECORD")
+  if ((DALYREJS-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR WRITING TO REJECTS FILE")
+    IO-STATUS = DALYREJS-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _2700UpdateTcatbal()
+  comment("---------------------------------------------------------------*", true)
+  comment(" Update the balances in transaction balance file.", false)
+  FD-TRANCAT-ACCT-ID = XREF-ACCT-ID
+  DataUtils::setValue(DALYTRAN-TYPE-CD, FD-TRANCAT-TYPE-CD)
+  FD-TRANCAT-CD = DALYTRAN-CAT-CD
+  WS-CREATE-TRANCAT-REC = "N"
+  IndexedFile::read("TCATBAL-FILE")
+  if (IndexedFile::invalidKey("TCATBAL-FILE")) {
+    LoggerUtils::info("TCATBAL record not found for key : ", FD-TRAN-CAT-KEY, ".. Creating.")
+    WS-CREATE-TRANCAT-REC = "Y"
+  } else {
+    TRAN-CAT-BAL-RECORD = FD-TRAN-CAT-BAL-RECORD
+  }
+  if (((TCATBALF-STATUS == "00") || (TCATBALF-STATUS == "23"))) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR READING TRANSACTION BALANCE FILE")
+    IO-STATUS = TCATBALF-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+  if ((WS-CREATE-TRANCAT-REC == "Y")) {
+    callProcess _2700ACreateTcatbalRec()
+  } else {
+    callProcess _2700BUpdateTcatbalRec()
+  }
+
+Process _2700ACreateTcatbalRec()
+  comment("---------------------------------------------------------------*", true)
+  DataUtils::initialize(TRAN-CAT-BAL-RECORD)
+  TRANCAT-ACCT-ID = XREF-ACCT-ID
+  DataUtils::setValue(DALYTRAN-TYPE-CD, TRANCAT-TYPE-CD)
+  TRANCAT-CD = DALYTRAN-CAT-CD
+  TRAN-CAT-BAL = (TRAN-CAT-BAL + DALYTRAN-AMT)
+  FD-TRAN-CAT-BAL-RECORD = TRAN-CAT-BAL-RECORD
+  IndexedFile::write("TCATBAL-FILE.FD-TRAN-CAT-BAL-RECORD")
+  if ((TCATBALF-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR WRITING TRANSACTION BALANCE FILE")
+    IO-STATUS = TCATBALF-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _2700BUpdateTcatbalRec()
+  comment("---------------------------------------------------------------*", true)
+  TRAN-CAT-BAL = (TRAN-CAT-BAL + DALYTRAN-AMT)
+  FD-TRAN-CAT-BAL-RECORD = TRAN-CAT-BAL-RECORD
+  IndexedFile::rewrite("TCATBAL-FILE.FD-TRAN-CAT-BAL-RECORD")
+  if ((TCATBALF-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR REWRITING TRANSACTION BALANCE FILE")
+    IO-STATUS = TCATBALF-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _2800UpdateAccountRec()
+  comment("---------------------------------------------------------------*", true)
+  comment(" Update the balances in account record to reflect posted trans.", false)
+  ACCT-CURR-BAL = (ACCT-CURR-BAL + DALYTRAN-AMT)
+  if ((DALYTRAN-AMT >= 0)) {
+    ACCT-CURR-CYC-CREDIT = (ACCT-CURR-CYC-CREDIT + DALYTRAN-AMT)
+  } else {
+    ACCT-CURR-CYC-DEBIT = (ACCT-CURR-CYC-DEBIT + DALYTRAN-AMT)
+  }
+  FD-ACCTFILE-REC = ACCOUNT-RECORD
+  IndexedFile::rewrite("ACCOUNT-FILE.FD-ACCTFILE-REC")
+  if (IndexedFile::invalidKey("ACCOUNT-FILE")) {
+    WS-VALIDATION-FAIL-REASON = 109
+    WS-VALIDATION-FAIL-REASON-DESC = "ACCOUNT RECORD NOT FOUND"
+  }
+
+Process _2900WriteTransactionFile()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  FD-TRANFILE-REC = TRAN-RECORD
+  IndexedFile::write("TRANSACT-FILE.FD-TRANFILE-REC")
+  if ((TRANFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR WRITING TO TRANSACTION FILE")
+    IO-STATUS = TRANFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _9000DalytranClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  SequentialFile::close("DALYTRAN-FILE")
+  if ((DALYTRAN-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING DALYTRAN FILE")
+    IO-STATUS = DALYTRAN-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _9100TranfileClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::close("TRANSACT-FILE")
+  if ((TRANFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING TRANSACTION FILE")
+    IO-STATUS = TRANFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _9200XreffileClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::close("XREF-FILE")
+  if ((XREFFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING CROSS REF FILE")
+    IO-STATUS = XREFFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _9300DalyrejsClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  SequentialFile::close("DALYREJS-FILE")
+  if ((DALYREJS-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING DAILY REJECTS FILE")
+    IO-STATUS = XREFFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _9400AcctfileClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::close("ACCOUNT-FILE")
+  if ((ACCTFILE-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING ACCOUNT FILE")
+    IO-STATUS = ACCTFILE-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process _9500TcatbalfClose()
+  comment("---------------------------------------------------------------*", true)
+  APPL-RESULT = 8
+  IndexedFile::close("TCATBAL-FILE")
+  if ((TCATBALF-STATUS == "00")) {
+    APPL-RESULT = 0
+  } else {
+    APPL-RESULT = 12
+  }
+  if (APPL-AOK) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR CLOSING TRANSACTION BALANCE FILE")
+    IO-STATUS = TCATBALF-STATUS
+    callProcess _9910DisplayIoStatus()
+    callProcess _9999AbendProgram()
+  }
+
+Process zGetDb2FormatTimestamp()
+  COBOL-TS = DateHelper::getFormattedDate("yyyyMMddHHmmssSSZZZ")
+  DataUtils::setValue(COB-YYYY, DB2-YYYY)
+  DataUtils::setValue(COB-MM, DB2-MM)
+  DataUtils::setValue(COB-DD, DB2-DD)
+  DataUtils::setValue(COB-HH, DB2-HH)
+  DataUtils::setValue(COB-MIN, DB2-MIN)
+  DataUtils::setValue(COB-SS, DB2-SS)
+  DB2-MIL = COB-MIL
+  DB2-REST = "0000"
+  DB2-STREEP-1 = "-"
+  DB2-STREEP-2 = "-"
+  DB2-STREEP-3 = "-"
+  DB2-DOT-1 = "."
+  DB2-DOT-2 = "."
+  DB2-DOT-3 = "."
+  comment("    DISPLAY 'DB2-TIMESTAMP = ' DB2-FORMAT-TS", false)
+
+Process _9999AbendProgram()
+  LoggerUtils::info("ABENDING PROGRAM")
+  TIMING = 0
+  ABCODE = 999
+  @CallBuilder.newInstance().byReference(ABCODE).byReference(TIMING).call("CEE3ABD")
+
+Process _9910DisplayIoStatus()
+  comment("****************************************************************", true)
+  if ((!(DataUtils::isNumeric(IO-STATUS)) || (IO-STAT1 == "9"))) {
+    IO-STATUS-04[0:1] = IO-STAT1
+    TWO-BYTES-BINARY = 0
+    DataUtils::setValue(IO-STAT2, TWO-BYTES-RIGHT)
+    IO-STATUS-0403 = TWO-BYTES-BINARY
+    LoggerUtils::info("FILE STATUS IS: NNNN", IO-STATUS-04)
+  } else {
+    IO-STATUS-04 = "0000"
+    IO-STATUS-04[2:2] = IO-STATUS
+    LoggerUtils::info("FILE STATUS IS: NNNN", IO-STATUS-04)
+  }
+  comment(" Ver: CardDemo_v2.0-25-gdb72e6b-235 Date: 2025-04-29 11:01:29 CDT", false)

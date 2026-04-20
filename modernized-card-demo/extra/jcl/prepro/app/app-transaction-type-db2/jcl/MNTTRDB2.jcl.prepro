@@ -1,0 +1,31 @@
+//MNTTRDB2 JOB (COBOL),'MNTTRDB2',CLASS=A,MSGCLASS=H,MSGLEVEL=(1,1),         NOTIFY=&SYSUID,TIME=1440
+<COMMENT>//*******************************************************************//</COMMENT>
+<COMMENT>//*                                                                 *//</COMMENT>
+<COMMENT>//* USE THIS JOB TO MAINTAIN DB2 TRANSACTION TABLE, INSERTING,      *//</COMMENT>
+<COMMENT>//* UPDATING OR REMOVING RECORDS IN BATCH.                          *//</COMMENT>
+<COMMENT>//*                                                                 *//</COMMENT>
+<COMMENT>//* INPFILE - THE INPUT FILE TO USE FOR UPDATES. THE ALLOWED VALUES *//</COMMENT>
+<COMMENT>//*           ARE:                                                  *//</COMMENT>
+<COMMENT>//*                                                                 *//</COMMENT>
+<COMMENT>//* COLUMN 1     - A - ADD                                          *//</COMMENT>
+<COMMENT>//*                D - DELETE                                       *//</COMMENT>
+<COMMENT>//*                U - UPDATE                                       *//</COMMENT>
+<COMMENT>//*                * - COMMENT                                      *//</COMMENT>
+<COMMENT>//*                                                                 *//</COMMENT>
+<COMMENT>//* COLUMNS 2-3  - TRANSACTION TYPE. NUMERIC VALUE                  *//</COMMENT>
+<COMMENT>//*                                                                 *//</COMMENT>
+<COMMENT>//* COLUMNS 4-53 - TRANSACTION DESCRIPTION                          *//</COMMENT>
+<COMMENT>//*                                                                 *//</COMMENT>
+<COMMENT>//*******************************************************************//</COMMENT>
+//STEP1   EXEC PGM=IKJEFT01,REGION=0M
+//STEPLIB  DD DISP=SHR,DSN=OEM.DB2.DAZ1.SDSNEXIT
+//         DD DISP=SHR,DSN=OEMA.DB2.VERSIONA.SDSNLOAD
+//         DD DISP=SHR,DSN=AWS.M2.CARDDEMO.LOADLIB
+//DBRMLIB  DD DISP=SHR,DSN=AWS.M2.CARDDEMO.DBRMLIB
+//SYSTSPRT DD  SYSOUT=*
+//INPFILE  DD  DSN=INPFILE,DISP=SHR
+//SYSTSIN DD *
+<EXTRA>
+     DSN SYSTEM(DAZ1)<END_JCL_LINE>
+          RUN PROGRAM(COBTUPDT) PLAN(CARDDEMO)<END_JCL_LINE>
+</EXTRA>

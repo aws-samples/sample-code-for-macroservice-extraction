@@ -1,0 +1,104 @@
+<div [ngStyle]="mapDivStyle()">
+<div class='lgr_col'>
+  <div class='lgr_05 col_01'><span class='blue' id='text1'>Tran:</span>  </div>
+  <div class='lgr_04 col_07'><dynamic-field [id]='"trnname"' [size]=4 [line]=1 [column]=7 [(ngModel)]='trnname'></dynamic-field></div>
+  <div class='lgr_40 col_21'><dynamic-field [id]='"title01"' [size]=40 [line]=1 [column]=21 [(ngModel)]='title01'></dynamic-field></div>
+  <div class='lgr_05 col_65'><span class='blue' id='text2'>Date:</span>  </div>
+  <div class='lgr_08 col_71'><dynamic-field [id]='"curdate"' [size]=8 [line]=1 [column]=71 [(ngModel)]='curdate'></dynamic-field></div>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_05 col_01'><span class='blue' id='text3'>Prog:</span>  </div>
+  <div class='lgr_08 col_07'><dynamic-field [id]='"pgmname"' [size]=8 [line]=2 [column]=7 [(ngModel)]='pgmname'></dynamic-field></div>
+  <div class='lgr_40 col_21'><dynamic-field [id]='"title02"' [size]=40 [line]=2 [column]=21 [(ngModel)]='title02'></dynamic-field></div>
+  <div class='lgr_05 col_65'><span class='blue' id='text4'>Time:</span>  </div>
+  <div class='lgr_08 col_71'><dynamic-field [id]='"curtime"' [size]=8 [line]=2 [column]=71 [(ngModel)]='curtime'></dynamic-field></div>
+</div>
+<div class='lgr_col empty'>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_26 col_27'><span class='brt high neutral' id='text5'>View Authorization Details</span>  </div>
+</div>
+<div class='lgr_col empty'>
+</div>
+<div class='lgr_col empty'>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_07 col_02'><span class='turquoise' id='text6'>Card #:</span>  </div>
+  <div class='lgr_16 col_11'><dynamic-field [id]='"cardnum"' [size]=16 [line]=7 [column]=11 [(ngModel)]='cardnum'></dynamic-field></div>
+  <div class='lgr_10 col_31'><span class='turquoise' id='text7'>Auth Date:</span>  </div>
+  <div class='lgr_10 col_43'><dynamic-field [id]='"authdt"' [size]=10 [line]=7 [column]=43 [(ngModel)]='authdt'></dynamic-field></div>
+  <div class='lgr_10 col_56'><span class='turquoise' id='text8'>Auth Time:</span>  </div>
+  <div class='lgr_10 col_68'><dynamic-field [id]='"authtm"' [size]=10 [line]=7 [column]=68 [(ngModel)]='authtm'></dynamic-field></div>
+</div>
+<div class='lgr_col empty'>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_10 col_02'><span class='turquoise' id='text9'>Auth Resp:</span>  </div>
+  <div class='lgr_01 col_14'><dynamic-field [id]='"authrsp"' [size]=1 [line]=9 [column]=14 [(ngModel)]='authrsp'></dynamic-field></div>
+  <div class='lgr_12 col_18'><span class='turquoise' id='text10'>Resp Reason:</span>  </div>
+  <div class='lgr_20 col_32'><dynamic-field [id]='"authrsn"' [size]=20 [line]=9 [column]=32 [(ngModel)]='authrsn'></dynamic-field></div>
+  <div class='lgr_10 col_56'><span class='turquoise' id='text11'>Auth Code:</span>  </div>
+  <div class='lgr_06 col_68'><dynamic-field [id]='"authcd"' [size]=6 [line]=9 [column]=68 [(ngModel)]='authcd'></dynamic-field></div>
+</div>
+<div class='lgr_col empty'>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_07 col_02'><span class='turquoise' id='text12'>Amount:</span>  </div>
+  <div class='lgr_12 col_11'><dynamic-field [id]='"authamt"' [size]=12 [line]=11 [column]=11 [(ngModel)]='authamt'></dynamic-field></div>
+  <div class='lgr_15 col_29'><span class='turquoise' id='text13'>POS Entry Mode:</span>  </div>
+  <div class='lgr_04 col_46'><dynamic-field [id]='"posemd"' [size]=4 [line]=11 [column]=46 [(ngModel)]='posemd'></dynamic-field></div>
+  <div class='lgr_10 col_56'><span class='turquoise' id='text14'>Source   :</span>  </div>
+  <div class='lgr_10 col_68'><dynamic-field [id]='"authsrc"' [size]=10 [line]=11 [column]=68 [(ngModel)]='authsrc'></dynamic-field></div>
+</div>
+<div class='lgr_col empty'>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_09 col_02'><span class='turquoise' id='text15'>MCC Code:</span>  </div>
+  <div class='lgr_04 col_13'><dynamic-field [id]='"mcccd"' [size]=4 [line]=13 [column]=13 [(ngModel)]='mcccd'></dynamic-field></div>
+  <div class='lgr_15 col_25'><span class='turquoise' id='text16'>Card Exp. Date:</span>  </div>
+  <div class='lgr_05 col_42'><dynamic-field [id]='"crdexp"' [size]=5 [line]=13 [column]=42 [(ngModel)]='crdexp'></dynamic-field></div>
+  <div class='lgr_10 col_52'><span class='turquoise' id='text17'>Auth Type:</span>  </div>
+  <div class='lgr_14 col_64'><dynamic-field [id]='"authtyp"' [size]=14 [line]=13 [column]=64 [(ngModel)]='authtyp'></dynamic-field></div>
+</div>
+<div class='lgr_col empty'>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_08 col_02'><span class='turquoise' id='text18'>Tran Id:</span>  </div>
+  <div class='lgr_15 col_12'><dynamic-field [id]='"trnid"' [size]=15 [line]=15 [column]=12 [(ngModel)]='trnid'></dynamic-field></div>
+  <div class='lgr_13 col_31'><span class='turquoise' id='text19'>Match Status:</span>  </div>
+  <div class='lgr_01 col_46'><dynamic-field [id]='"authmtc"' [size]=1 [line]=15 [column]=46 [(ngModel)]='authmtc'></dynamic-field></div>
+  <div class='lgr_13 col_52'><span class='turquoise' id='text20'>Fraud Status:</span>  </div>
+  <div class='lgr_10 col_67'><dynamic-field [id]='"authfrd"' [size]=10 [line]=15 [column]=67 [(ngModel)]='authfrd'></dynamic-field></div>
+</div>
+<div class='lgr_col empty'>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_76 col_02'><span class='neutral' id='text21'>Merchant Details -----------------------------------------------------------</span>  </div>
+</div>
+<div class='lgr_col empty'>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_05 col_02'><span class='turquoise' id='text22'>Name:</span>  </div>
+  <div class='lgr_25 col_09'><dynamic-field [id]='"mername"' [size]=25 [line]=19 [column]=9 [(ngModel)]='mername'></dynamic-field></div>
+  <div class='lgr_12 col_41'><span class='turquoise' id='text23'>Merchant ID:</span>  </div>
+  <div class='lgr_15 col_55'><dynamic-field [id]='"merid"' [size]=15 [line]=19 [column]=55 [(ngModel)]='merid'></dynamic-field></div>
+</div>
+<div class='lgr_col empty'>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_05 col_02'><span class='turquoise' id='text24'>City:</span>  </div>
+  <div class='lgr_25 col_09'><dynamic-field [id]='"mercity"' [size]=25 [line]=21 [column]=9 [(ngModel)]='mercity'></dynamic-field></div>
+  <div class='lgr_06 col_41'><span class='turquoise' id='text25'>State:</span>  </div>
+  <div class='lgr_02 col_49'><dynamic-field [id]='"merst"' [size]=2 [line]=21 [column]=49 [(ngModel)]='merst'></dynamic-field></div>
+  <div class='lgr_04 col_55'><span class='turquoise' id='text26'>Zip:</span>  </div>
+  <div class='lgr_10 col_61'><dynamic-field [id]='"merzip"' [size]=10 [line]=21 [column]=61 [(ngModel)]='merzip'></dynamic-field></div>
+</div>
+<div class='lgr_col empty'>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_78 col_01'><dynamic-field [id]='"errmsg"' [size]=78 [line]=23 [column]=1 [(ngModel)]='errmsg'></dynamic-field></div>
+</div>
+<div class='lgr_col'>
+  <div class='lgr_44 col_01'><span class='yellow' id='text27'> F3=Back  F5=Mark/Remove Fraud  F8=Next Auth</span>  </div>
+</div>
+</div>

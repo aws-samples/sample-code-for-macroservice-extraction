@@ -1,0 +1,19 @@
+{
+  "name": "DBUNLDGS.CBL",
+  "relPath": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL",
+  "nbLines": 366,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.028",
+    "endDate": "2026-02-05 17:39:02.861",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL.ds",
+      "cobol/dsl/app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL.prepro",
+      "cobol/dsl/app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL.stm"
+    ],
+    "tags": []
+  }
+}

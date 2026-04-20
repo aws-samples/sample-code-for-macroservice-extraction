@@ -1,0 +1,358 @@
+options {
+	initDefaultByte : 0,
+	legacySystem : ZOS,
+	outDD : STDOUT,
+	dateFormatMode : ISO
+}
+
+working storage {
+	# *****************************************************************
+	#  Copyright Amazon.com, Inc. or its affiliates.
+	#  All Rights Reserved.
+	# 
+	#  Licensed under the Apache License, Version 2.0 (the "License").
+	#  You may not use this file except in compliance with the License.
+	#  You may obtain a copy of the License at
+	# 
+	#     http://www.apache.org/licenses/LICENSE-2.0
+	# 
+	#  Unless required by applicable law or agreed to in writing,
+	#  software distributed under the License is distributed on an
+	#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+	#  either express or implied. See the License for the specific
+	#  language governing permissions and limitations under the License
+	# *****************************************************************
+	#     SELECT OPFILE1 ASSIGN TO OUTFIL1
+	#     ORGANIZATION IS SEQUENTIAL
+	#     ACCESS MODE  IS SEQUENTIAL
+	#     FILE STATUS IS WS-OUTFL1-STATUS.
+	# 
+	#     SELECT OPFILE2 ASSIGN TO OUTFIL2
+	#     ORGANIZATION IS SEQUENTIAL
+	#     ACCESS MODE  IS SEQUENTIAL
+	#     FILE STATUS IS WS-OUTFL2-STATUS.
+	# 
+	# ----------------------------------------------------------------*
+	# ----------------------------------------------------------------*
+	# 
+	# FILE SECTION.
+	# FD OPFILE1.
+	# 01 OPFIL1-REC                    PIC X(100).
+	# FD OPFILE2.
+	# 01 OPFIL2-REC.
+	#    05 ROOT-SEG-KEY               PIC S9(11) COMP-3.
+	#    05 CHILD-SEG-REC              PIC X(200).
+	# 
+	# ----------------------------------------------------------------*
+	# ----------------------------------------------------------------*
+	OPFIL1-REC : alphanumeric(length : 100),
+	OPFIL2-REC : {
+		ROOT-SEG-KEY : signed packed(integerSize : 11, fractionalSize : 0, isLeading : false, isSeparate : false),
+		CHILD-SEG-REC : alphanumeric(length : 200)
+	},
+	WS-VARIABLES : {
+		WS-PGMNAME : alphanumeric(length : 8) default value "IMSUNLOD",
+		CURRENT-DATE : zoned(integerSize : 6, fractionalSize : 0),
+		CURRENT-YYDDD : zoned(integerSize : 5, fractionalSize : 0),
+		WS-AUTH-DATE : zoned(integerSize : 5, fractionalSize : 0),
+		WS-EXPIRY-DAYS : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		WS-DAY-DIFF : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		IDX : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		WS-CURR-APP-ID : zoned(integerSize : 11, fractionalSize : 0),
+		# 
+		WS-NO-CHKP : zoned(integerSize : 8, fractionalSize : 0) default value 0,
+		WS-AUTH-SMRY-PROC-CNT : zoned(integerSize : 8, fractionalSize : 0) default value 0,
+		WS-TOT-REC-WRITTEN : signed binary(integerSize : 8, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false) default value 0,
+		WS-NO-SUMRY-READ : signed binary(integerSize : 8, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false) default value 0,
+		WS-NO-SUMRY-DELETED : signed binary(integerSize : 8, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false) default value 0,
+		WS-NO-DTL-READ : signed binary(integerSize : 8, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false) default value 0,
+		WS-NO-DTL-DELETED : signed binary(integerSize : 8, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false) default value 0,
+		# 
+		WS-ERR-FLG : alphanumeric(length : 1) default value "N" {
+			ERR-FLG-ON : true if in { "Y" },
+			ERR-FLG-OFF : true if in { "N" }
+		},
+		WS-END-OF-AUTHDB-FLAG : alphanumeric(length : 1) default value "N" {
+			END-OF-AUTHDB : true if in { "Y" },
+			NOT-END-OF-AUTHDB : true if in { "N" }
+		},
+		WS-MORE-AUTHS-FLAG : alphanumeric(length : 1) default value "N" {
+			MORE-AUTHS : true if in { "Y" },
+			NO-MORE-AUTHS : true if in { "N" }
+		},
+		WS-END-OF-ROOT-SEG : alphanumeric(length : 1) default value " ",
+		WS-END-OF-CHILD-SEG : alphanumeric(length : 1) default value " ",
+		WS-INFILE-STATUS : alphanumeric(length : 2) default value " ",
+		WS-OUTFL1-STATUS : alphanumeric(length : 2) default value " ",
+		WS-OUTFL2-STATUS : alphanumeric(length : 2) default value " ",
+		WS-CUSTID-STATUS : alphanumeric(length : 2) default value " " {
+			END-OF-FILE : true if in { "10" }
+		},
+		# 
+		WK-CHKPT-ID : {
+			alphanumeric(length : 4) default value "RMAD",
+			WK-CHKPT-ID-CTR : zoned(integerSize : 4, fractionalSize : 0) default value 0
+		}
+	},
+	# 
+	WS-IMS-VARIABLES : {
+		#    05 PSB-NAME                        PIC X(8) VALUE 'IMSUNLOD'.
+		#    05 PCB-OFFSET.
+		#       10 PAUT-PCB-NUM                 PIC S9(4) COMP VALUE +2.
+		IMS-RETURN-CODE : alphanumeric(length : 2) {
+			STATUS-OK : true if in { "  ", "FW" },
+			SEGMENT-NOT-FOUND : true if in { "GE" },
+			DUPLICATE-SEGMENT-FOUND : true if in { "II" },
+			WRONG-PARENTAGE : true if in { "GP" },
+			END-OF-DB : true if in { "GB" },
+			DATABASE-UNAVAILABLE : true if in { "BA" },
+			PSB-SCHEDULED-MORE-THAN-ONCE : true if in { "TC" },
+			COULD-NOT-SCHEDULE-PSB : true if in { "TE" },
+			RETRY-CONDITION : true if in { "BA", "FH", "TE" }
+		},
+		WS-IMS-PSB-SCHD-FLG : alphanumeric(length : 1) {
+			IMS-PSB-SCHD : true if in { "Y" },
+			IMS-PSB-NOT-SCHD : true if in { "N" }
+		}
+	},
+	# 
+	ROOT-UNQUAL-SSA : {
+		alphanumeric(length : 8) default value "PAUTSUM0",
+		alphanumeric(length : 1) default value " "
+	},
+	# 
+	CHILD-UNQUAL-SSA : {
+		alphanumeric(length : 8) default value "PAUTDTL1",
+		alphanumeric(length : 1) default value " "
+	},
+	# 
+	PRM-INFO : {
+		P-EXPIRY-DAYS : zoned(integerSize : 2, fractionalSize : 0),
+		alphanumeric(length : 1),
+		P-CHKP-FREQ : alphanumeric(length : 5),
+		alphanumeric(length : 1),
+		P-CHKP-DIS-FREQ : alphanumeric(length : 5),
+		alphanumeric(length : 1),
+		P-DEBUG-FLAG : alphanumeric(length : 1) {
+			DEBUG-ON : true if in { "Y" },
+			DEBUG-OFF : true if in { "N" }
+		},
+		alphanumeric(length : 1)
+	},
+	# 
+	# 
+	# ****************************************************************
+	#  Copyright Amazon.com, Inc. or its affiliates.
+	#  All Rights Reserved.
+	# 
+	#  Licensed under the Apache License, Version 2.0 (the "License").
+	#  You may not use this file except in compliance with the License.
+	#  You may obtain a copy of the License at
+	# 
+	#     http://www.apache.org/licenses/LICENSE-2.0
+	# 
+	#  Unless required by applicable law or agreed to in writing,
+	#  software distributed under the License is distributed on an
+	#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+	#  either express or implied. See the License for the specific
+	#  language governing permissions and limitations under the License
+	# ****************************************************************
+	FUNC-CODES : {
+		FUNC-GU : alphanumeric(length : 4) default value "GU  ",
+		FUNC-GHU : alphanumeric(length : 4) default value "GHU ",
+		FUNC-GN : alphanumeric(length : 4) default value "GN  ",
+		FUNC-GHN : alphanumeric(length : 4) default value "GHN ",
+		FUNC-GNP : alphanumeric(length : 4) default value "GNP ",
+		FUNC-GHNP : alphanumeric(length : 4) default value "GHNP",
+		FUNC-REPL : alphanumeric(length : 4) default value "REPL",
+		FUNC-ISRT : alphanumeric(length : 4) default value "ISRT",
+		FUNC-DLET : alphanumeric(length : 4) default value "DLET",
+		PARMCOUNT : signed binary(integerSize : 5, fractionalSize : 0, truncType : "BIN", isLeading : false, isSeparate : false) default value 4
+	},
+	# ----------------------------------------------------------------*
+	#   IMS SEGMENT LAYOUT
+	# ----------------------------------------------------------------*
+	# - PENDING AUTHORIZATION SUMMARY SEGMENT - ROOT
+	PENDING-AUTH-SUMMARY : {
+		# ****************************************************************
+		#    IMS SEGMENT - PENDING AUTHORIZATION SUMMARY
+		# ****************************************************************
+		#  Copyright Amazon.com, Inc. or its affiliates.
+		#  All Rights Reserved.
+		# 
+		#  Licensed under the Apache License, Version 2.0 (the "License").
+		#  You may not use this file except in compliance with the License.
+		#  You may obtain a copy of the License at
+		# 
+		#     http://www.apache.org/licenses/LICENSE-2.0
+		# 
+		#  Unless required by applicable law or agreed to in writing,
+		#  software distributed under the License is distributed on an
+		#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+		#  either express or implied. See the License for the specific
+		#  language governing permissions and limitations under the License
+		# ****************************************************************
+		PA-ACCT-ID : signed packed(integerSize : 11, fractionalSize : 0, isLeading : false, isSeparate : false),
+		PA-CUST-ID : zoned(integerSize : 9, fractionalSize : 0),
+		PA-AUTH-STATUS : alphanumeric(length : 1),
+		PA-ACCOUNT-STATUS : array[5] of alphanumeric(length : 2),
+		PA-CREDIT-LIMIT : signed packed(integerSize : 9, fractionalSize : 2, isLeading : false, isSeparate : false),
+		PA-CASH-LIMIT : signed packed(integerSize : 9, fractionalSize : 2, isLeading : false, isSeparate : false),
+		PA-CREDIT-BALANCE : signed packed(integerSize : 9, fractionalSize : 2, isLeading : false, isSeparate : false),
+		PA-CASH-BALANCE : signed packed(integerSize : 9, fractionalSize : 2, isLeading : false, isSeparate : false),
+		PA-APPROVED-AUTH-CNT : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		PA-DECLINED-AUTH-CNT : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		PA-APPROVED-AUTH-AMT : signed packed(integerSize : 9, fractionalSize : 2, isLeading : false, isSeparate : false),
+		PA-DECLINED-AUTH-AMT : signed packed(integerSize : 9, fractionalSize : 2, isLeading : false, isSeparate : false),
+		alphanumeric(length : 34)
+	},
+	# - PENDING AUTHORIZATION DETAILS SEGMENT - CHILD
+	PENDING-AUTH-DETAILS : {
+		# ****************************************************************
+		#    IMS SEGMENT - PENDING AUTHORIZATION DETAILS
+		# ****************************************************************
+		#  Copyright Amazon.com, Inc. or its affiliates.
+		#  All Rights Reserved.
+		# 
+		#  Licensed under the Apache License, Version 2.0 (the "License").
+		#  You may not use this file except in compliance with the License.
+		#  You may obtain a copy of the License at
+		# 
+		#     http://www.apache.org/licenses/LICENSE-2.0
+		# 
+		#  Unless required by applicable law or agreed to in writing,
+		#  software distributed under the License is distributed on an
+		#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+		#  either express or implied. See the License for the specific
+		#  language governing permissions and limitations under the License
+		# ****************************************************************
+		PA-AUTHORIZATION-KEY : {
+			PA-AUTH-DATE-9C : signed packed(integerSize : 5, fractionalSize : 0, isLeading : false, isSeparate : false),
+			PA-AUTH-TIME-9C : signed packed(integerSize : 9, fractionalSize : 0, isLeading : false, isSeparate : false)
+		},
+		PA-AUTH-ORIG-DATE : alphanumeric(length : 6),
+		PA-AUTH-ORIG-TIME : alphanumeric(length : 6),
+		PA-CARD-NUM : alphanumeric(length : 16),
+		PA-AUTH-TYPE : alphanumeric(length : 4),
+		PA-CARD-EXPIRY-DATE : alphanumeric(length : 4),
+		PA-MESSAGE-TYPE : alphanumeric(length : 6),
+		PA-MESSAGE-SOURCE : alphanumeric(length : 6),
+		PA-AUTH-ID-CODE : alphanumeric(length : 6),
+		PA-AUTH-RESP-CODE : alphanumeric(length : 2) {
+			PA-AUTH-APPROVED : true if in { "00" }
+		},
+		PA-AUTH-RESP-REASON : alphanumeric(length : 4),
+		PA-PROCESSING-CODE : zoned(integerSize : 6, fractionalSize : 0),
+		PA-TRANSACTION-AMT : signed packed(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+		PA-APPROVED-AMT : signed packed(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+		PA-MERCHANT-CATAGORY-CODE : alphanumeric(length : 4),
+		PA-ACQR-COUNTRY-CODE : alphanumeric(length : 3),
+		PA-POS-ENTRY-MODE : zoned(integerSize : 2, fractionalSize : 0),
+		PA-MERCHANT-ID : alphanumeric(length : 15),
+		PA-MERCHANT-NAME : alphanumeric(length : 22),
+		PA-MERCHANT-CITY : alphanumeric(length : 13),
+		PA-MERCHANT-STATE : alphanumeric(length : 2),
+		PA-MERCHANT-ZIP : alphanumeric(length : 9),
+		PA-TRANSACTION-ID : alphanumeric(length : 15),
+		PA-MATCH-STATUS : alphanumeric(length : 1) {
+			PA-MATCH-PENDING : true if in { "P" },
+			PA-MATCH-AUTH-DECLINED : true if in { "D" },
+			PA-MATCH-PENDING-EXPIRED : true if in { "E" },
+			PA-MATCHED-WITH-TRAN : true if in { "M" }
+		},
+		PA-AUTH-FRAUD : alphanumeric(length : 1) {
+			PA-FRAUD-CONFIRMED : true if in { "F" },
+			PA-FRAUD-REMOVED : true if in { "R" }
+		},
+		PA-FRAUD-RPT-DATE : alphanumeric(length : 8),
+		alphanumeric(length : 17)
+	}
+}
+
+linkage {
+	# 
+	# ----------------------------------------------------------------*
+	# ----------------------------------------------------------------*
+	#  PCB MASKS FOLLOW
+	# ****************************************************************
+	#  Copyright Amazon.com, Inc. or its affiliates.
+	#  All Rights Reserved.
+	# 
+	#  Licensed under the Apache License, Version 2.0 (the "License").
+	#  You may not use this file except in compliance with the License.
+	#  You may obtain a copy of the License at
+	# 
+	#     http://www.apache.org/licenses/LICENSE-2.0
+	# 
+	#  Unless required by applicable law or agreed to in writing,
+	#  software distributed under the License is distributed on an
+	#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+	#  either express or implied. See the License for the specific
+	#  language governing permissions and limitations under the License
+	# ****************************************************************
+	PAUTBPCB : {
+		PAUT-DBDNAME : alphanumeric(length : 8),
+		PAUT-SEG-LEVEL : alphanumeric(length : 2),
+		PAUT-PCB-STATUS : alphanumeric(length : 2),
+		PAUT-PCB-PROCOPT : alphanumeric(length : 4),
+		signed binary(integerSize : 5, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		PAUT-SEG-NAME : alphanumeric(length : 8),
+		PAUT-KEYFB-NAME : signed binary(integerSize : 5, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		PAUT-NUM-SENSEGS : signed binary(integerSize : 5, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		PAUT-KEYFB : alphanumeric(length : 255)
+	},
+	# ****************************************************************
+	#  Copyright Amazon.com, Inc. or its affiliates.
+	#  All Rights Reserved.
+	# 
+	#  Licensed under the Apache License, Version 2.0 (the "License").
+	#  You may not use this file except in compliance with the License.
+	#  You may obtain a copy of the License at
+	# 
+	#     http://www.apache.org/licenses/LICENSE-2.0
+	# 
+	#  Unless required by applicable law or agreed to in writing,
+	#  software distributed under the License is distributed on an
+	#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+	#  either express or implied. See the License for the specific
+	#  language governing permissions and limitations under the License
+	# ****************************************************************
+	PASFLPCB : {
+		PASFL-DBDNAME : alphanumeric(length : 8),
+		PASFL-SEG-LEVEL : alphanumeric(length : 2),
+		PASFL-PCB-STATUS : alphanumeric(length : 2),
+		PASFL-PCB-PROCOPT : alphanumeric(length : 4),
+		signed binary(integerSize : 5, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		PASFL-SEG-NAME : alphanumeric(length : 8),
+		PASFL-KEYFB-NAME : signed binary(integerSize : 5, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		PASFL-NUM-SENSEGS : signed binary(integerSize : 5, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		PASFL-KEYFB : alphanumeric(length : 100)
+	},
+	# ****************************************************************
+	#  Copyright Amazon.com, Inc. or its affiliates.
+	#  All Rights Reserved.
+	# 
+	#  Licensed under the Apache License, Version 2.0 (the "License").
+	#  You may not use this file except in compliance with the License.
+	#  You may obtain a copy of the License at
+	# 
+	#     http://www.apache.org/licenses/LICENSE-2.0
+	# 
+	#  Unless required by applicable law or agreed to in writing,
+	#  software distributed under the License is distributed on an
+	#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+	#  either express or implied. See the License for the specific
+	#  language governing permissions and limitations under the License
+	# ****************************************************************
+	PADFLPCB : {
+		PADFL-DBDNAME : alphanumeric(length : 8),
+		PADFL-SEG-LEVEL : alphanumeric(length : 2),
+		PADFL-PCB-STATUS : alphanumeric(length : 2),
+		PADFL-PCB-PROCOPT : alphanumeric(length : 4),
+		signed binary(integerSize : 5, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		PADFL-SEG-NAME : alphanumeric(length : 8),
+		PADFL-KEYFB-NAME : signed binary(integerSize : 5, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		PADFL-NUM-SENSEGS : signed binary(integerSize : 5, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		PADFL-KEYFB : alphanumeric(length : 255)
+	}
+}

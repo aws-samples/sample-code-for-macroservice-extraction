@@ -1,0 +1,65 @@
+//TRANREPT JOB 'TRANSACTION REPORT', CLASS=A,MSGCLASS=0,NOTIFY=&SYSUID
+<COMMENT>//******************************************************************</COMMENT>
+<COMMENT>//* Copyright Amazon.com, Inc. or its affiliates.                   </COMMENT>
+<COMMENT>//* All Rights Reserved.                                            </COMMENT>
+<COMMENT>//*                                                                 </COMMENT>
+<COMMENT>//* Licensed under the Apache License, Version 2.0 (the "License"). </COMMENT>
+<COMMENT>//* You may not use this file except in compliance with the License.</COMMENT>
+<COMMENT>//* You may obtain a copy of the License at                         </COMMENT>
+<COMMENT>//*                                                                 </COMMENT>
+<COMMENT>//*    http://www.apache.org/licenses/LICENSE-2.0                   </COMMENT>
+<COMMENT>//*                                                                 </COMMENT>
+<COMMENT>//* Unless required by applicable law or agreed to in writing,      </COMMENT>
+<COMMENT>//* software distributed under the License is distributed on an     </COMMENT>
+<COMMENT>//* "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    </COMMENT>
+<COMMENT>//* either express or implied. See the License for the specific     </COMMENT>
+<COMMENT>//* language governing permissions and limitations under the License</COMMENT>
+<COMMENT>//******************************************************************    </COMMENT>
+//JOBLIB JCLLIB ORDER=('AWS.M2.CARDDEMO.PROC')
+<COMMENT>//* ********************************************************`***********</COMMENT>
+<COMMENT>//* Unload the processed transaction file                               </COMMENT>
+<COMMENT>//* ******************************************************************* </COMMENT>
+//STEP05R EXEC PROC=REPROC, CNTLLIB=AWS.M2.CARDDEMO.CNTL
+<COMMENT>//*                                                                     </COMMENT>
+//PRC001.FILEIN  DD DISP=SHR,        DSN=AWS.M2.CARDDEMO.TRANSACT.VSAM.KSDS
+<COMMENT>//*                                                                     </COMMENT>
+//PRC001.FILEOUT DD DISP=(NEW,CATLG,DELETE),        UNIT=SYSDA,        DCB=(LRECL=350,RECFM=FB,BLKSIZE=0),        SPACE=(CYL,(1,1),RLSE),        DSN=AWS.M2.CARDDEMO.TRANSACT.BKUP(+1)
+<COMMENT>//* ******************************************************************* </COMMENT>
+<COMMENT>//* Filter the transactions for a the parm date and sort by card num    </COMMENT>
+<COMMENT>//* ******************************************************************* </COMMENT>
+//STEP05R  EXEC PGM=SORT
+//SORTIN   DD DISP=SHR,         DSN=AWS.M2.CARDDEMO.TRANSACT.BKUP(+1)
+//SYMNAMES DD *
+<EXTRA>
+TRAN-CARD-NUM,263,16,ZD                                                         <END_JCL_LINE>
+TRAN-PROC-DT,305,10,CH                                                          <END_JCL_LINE>
+PARM-START-DATE,C'2022-01-01'                                      //Date       <END_JCL_LINE>
+PARM-END-DATE,C'2022-07-06'                                        //Date       <END_JCL_LINE>
+</EXTRA>
+//SYSIN    DD *
+<EXTRA>
+ SORT FIELDS=(TRAN-CARD-NUM,A)                                          <END_JCL_LINE>
+ INCLUDE COND=(TRAN-PROC-DT,GE,PARM-START-DATE,AND,                     <END_JCL_LINE>
+         TRAN-PROC-DT,LE,PARM-END-DATE)                                 <END_JCL_LINE>
+</EXTRA>
+//SYSOUT   DD SYSOUT=*
+//SORTOUT  DD DISP=(NEW,CATLG,DELETE),         UNIT=SYSDA,         DCB=(*.SORTIN),         SPACE=(CYL,(1,1),RLSE),         DSN=AWS.M2.CARDDEMO.TRANSACT.DALY(+1)
+<COMMENT>//* ******************************************************************* </COMMENT>
+<COMMENT>//* Produce a formatted report for processed transactions               </COMMENT>
+<COMMENT>//* ******************************************************************* </COMMENT>
+//STEP10R EXEC PGM=CBTRN03C
+//STEPLIB  DD DISP=SHR,         DSN=AWS.M2.CARDDEMO.LOADLIB
+//SYSOUT   DD SYSOUT=*
+//SYSPRINT DD SYSOUT=*
+<COMMENT>//* Input files                                                         </COMMENT>
+//TRANFILE DD DISP=SHR,         DSN=AWS.M2.CARDDEMO.TRANSACT.DALY(+1)
+//CARDXREF DD DISP=SHR,         DSN=AWS.M2.CARDDEMO.CARDXREF.VSAM.KSDS
+//TRANTYPE DD DISP=SHR,         DSN=AWS.M2.CARDDEMO.TRANTYPE.VSAM.KSDS
+//TRANCATG DD DISP=SHR,         DSN=AWS.M2.CARDDEMO.TRANCATG.VSAM.KSDS
+//DATEPARM DD DISP=SHR,         DSN=AWS.M2.CARDDEMO.DATEPARM
+<COMMENT>//* Output files                                                        </COMMENT>
+//TRANREPT DD DISP=(NEW,CATLG,DELETE),         UNIT=SYSDA,         DCB=(LRECL=133,RECFM=FB,BLKSIZE=0),         SPACE=(CYL,(1,1),RLSE),         DSN=AWS.M2.CARDDEMO.TRANREPT(+1)
+//<BLANK>
+<COMMENT>//*</COMMENT>
+<COMMENT>//* Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:23:08 CDT</COMMENT>
+<COMMENT>//*</COMMENT>

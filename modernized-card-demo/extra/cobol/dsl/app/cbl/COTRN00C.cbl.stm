@@ -1,0 +1,528 @@
+Module Cotrn00c (entry: mainPara)
+Source: ""
+ProgramId: "COTRN00C"
+
+
+Process mainPara()
+  comment("PROGRAM-ID.COTRN00C.", true)
+  comment(" AUTHOR.     AWS.", true)
+  comment("", true)
+  DataUtils::bind(DFHEIBLK, ArgUtils::get(0))
+  DataUtils::bind(DFHCOMMAREA, ArgUtils::get(1))
+  comment("*****************************************************************", false)
+  comment(" Program     : COTRN00C.CBL", false)
+  comment(" Application : CardDemo", false)
+  comment(" Type        : CICS COBOL Program", false)
+  comment(" Function    : List Transactions from TRANSACT file", false)
+  comment("*****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("*****************************************************************", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                     WORKING STORAGE SECTION", false)
+  comment("----------------------------------------------------------------*", false)
+  comment(" No background transparency", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                        LINKAGE SECTION", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                       PROCEDURE DIVISION", false)
+  comment("----------------------------------------------------------------*", false)
+  ERR-FLG-OFF = true
+  TRANSACT-NOT-EOF = true
+  NEXT-PAGE-NO = true
+  SEND-ERASE-YES = true
+  DataUtils::setToBlank(WS-MESSAGE)
+  DataUtils::setToBlank(ERRMSGO)
+  TRNIDINL = -1
+  if ((EIBCALEN == 0)) {
+    CDEMO-TO-PROGRAM = "COSGN00C"
+    callProcess returnToPrevScreen()
+  } else {
+    CARDDEMO-COMMAREA = DFHCOMMAREA[0:EIBCALEN]
+    if (!(CDEMO-PGM-REENTER)) {
+      CDEMO-PGM-REENTER = true
+      COTRN0AO = #LOW_VALUE
+      callProcess processEnterKey()
+      callProcess sendTrnlstScreen()
+    } else {
+      callProcess receiveTrnlstScreen()
+      multif ((EIBAID == DFHENTER)) {
+        callProcess processEnterKey()
+      } else if ((EIBAID == DFHPF3)) {
+        CDEMO-TO-PROGRAM = "COMEN01C"
+        callProcess returnToPrevScreen()
+      } else if ((EIBAID == DFHPF7)) {
+        callProcess processPf7Key()
+      } else if ((EIBAID == DFHPF8)) {
+        callProcess processPf8Key()
+      } else {
+        WS-ERR-FLG = "Y"
+        TRNIDINL = -1
+        WS-MESSAGE = CCDA-MSG-INVALID-KEY
+        callProcess sendTrnlstScreen()
+      }
+    }
+  }
+  @ReturnBuilder.newInstance().withTransID(WS-TRANID).withCommarea(CARDDEMO-COMMAREA).execute().handleException()
+
+Process processEnterKey()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      PROCESS-ENTER-KEY", true)
+  comment("----------------------------------------------------------------*", true)
+  multif ((!(DataUtils::isBlank(SEL0001I)) && !(DataUtils::isLowValue(SEL0001I)))) {
+    DataUtils::setValue(SEL0001I, CDEMO-CT00-TRN-SEL-FLG)
+    DataUtils::setValue(TRNID01I, CDEMO-CT00-TRN-SELECTED)
+  } else if ((!(DataUtils::isBlank(SEL0002I)) && !(DataUtils::isLowValue(SEL0002I)))) {
+    DataUtils::setValue(SEL0002I, CDEMO-CT00-TRN-SEL-FLG)
+    DataUtils::setValue(TRNID02I, CDEMO-CT00-TRN-SELECTED)
+  } else if ((!(DataUtils::isBlank(SEL0003I)) && !(DataUtils::isLowValue(SEL0003I)))) {
+    DataUtils::setValue(SEL0003I, CDEMO-CT00-TRN-SEL-FLG)
+    DataUtils::setValue(TRNID03I, CDEMO-CT00-TRN-SELECTED)
+  } else if ((!(DataUtils::isBlank(SEL0004I)) && !(DataUtils::isLowValue(SEL0004I)))) {
+    DataUtils::setValue(SEL0004I, CDEMO-CT00-TRN-SEL-FLG)
+    DataUtils::setValue(TRNID04I, CDEMO-CT00-TRN-SELECTED)
+  } else if ((!(DataUtils::isBlank(SEL0005I)) && !(DataUtils::isLowValue(SEL0005I)))) {
+    DataUtils::setValue(SEL0005I, CDEMO-CT00-TRN-SEL-FLG)
+    DataUtils::setValue(TRNID05I, CDEMO-CT00-TRN-SELECTED)
+  } else if ((!(DataUtils::isBlank(SEL0006I)) && !(DataUtils::isLowValue(SEL0006I)))) {
+    DataUtils::setValue(SEL0006I, CDEMO-CT00-TRN-SEL-FLG)
+    DataUtils::setValue(TRNID06I, CDEMO-CT00-TRN-SELECTED)
+  } else if ((!(DataUtils::isBlank(SEL0007I)) && !(DataUtils::isLowValue(SEL0007I)))) {
+    DataUtils::setValue(SEL0007I, CDEMO-CT00-TRN-SEL-FLG)
+    DataUtils::setValue(TRNID07I, CDEMO-CT00-TRN-SELECTED)
+  } else if ((!(DataUtils::isBlank(SEL0008I)) && !(DataUtils::isLowValue(SEL0008I)))) {
+    DataUtils::setValue(SEL0008I, CDEMO-CT00-TRN-SEL-FLG)
+    DataUtils::setValue(TRNID08I, CDEMO-CT00-TRN-SELECTED)
+  } else if ((!(DataUtils::isBlank(SEL0009I)) && !(DataUtils::isLowValue(SEL0009I)))) {
+    DataUtils::setValue(SEL0009I, CDEMO-CT00-TRN-SEL-FLG)
+    DataUtils::setValue(TRNID09I, CDEMO-CT00-TRN-SELECTED)
+  } else if ((!(DataUtils::isBlank(SEL0010I)) && !(DataUtils::isLowValue(SEL0010I)))) {
+    DataUtils::setValue(SEL0010I, CDEMO-CT00-TRN-SEL-FLG)
+    DataUtils::setValue(TRNID10I, CDEMO-CT00-TRN-SELECTED)
+  } else {
+    DataUtils::setToBlank(CDEMO-CT00-TRN-SEL-FLG)
+    DataUtils::setToBlank(CDEMO-CT00-TRN-SELECTED)
+  }
+  if (((!(DataUtils::isBlank(CDEMO-CT00-TRN-SEL-FLG)) && !(DataUtils::isLowValue(CDEMO-CT00-TRN-SEL-FLG))) && (!(DataUtils::isBlank(CDEMO-CT00-TRN-SELECTED)) && !(DataUtils::isLowValue(CDEMO-CT00-TRN-SELECTED))))) {
+    multif (((CDEMO-CT00-TRN-SEL-FLG == "S") || (CDEMO-CT00-TRN-SEL-FLG == "s"))) {
+      CDEMO-TO-PROGRAM = "COTRN01C"
+      DataUtils::setValue(WS-TRANID, CDEMO-FROM-TRANID)
+      DataUtils::setValue(WS-PGMNAME, CDEMO-FROM-PROGRAM)
+      CDEMO-PGM-CONTEXT = 0
+      @XCTLBuilder.newInstance().withProgram(CDEMO-TO-PROGRAM).withNonParentCommarea(CARDDEMO-COMMAREA).execute().handleException()
+    } else {
+      comment("                SET TRANSACT-EOF TO TRUE", false)
+      WS-MESSAGE = "Invalid selection. Valid value is S"
+      TRNIDINL = -1
+      comment("                PERFORM SEND-TRNLST-SCREEN", false)
+    }
+  }
+  if ((DataUtils::isBlank(TRNIDINI) || DataUtils::isLowValue(TRNIDINI))) {
+    TRAN-ID = #LOW_VALUE
+  } else {
+    if (DataUtils::isNumeric(TRNIDINI)) {
+      DataUtils::setValue(TRNIDINI, TRAN-ID)
+    } else {
+      WS-ERR-FLG = "Y"
+      WS-MESSAGE = "Tran ID must be Numeric ..."
+      TRNIDINL = -1
+      callProcess sendTrnlstScreen()
+    }
+  }
+  TRNIDINL = -1
+  CDEMO-CT00-PAGE-NUM = 0
+  callProcess processPageForward()
+  if (!(ERR-FLG-ON)) {
+    DataUtils::setToBlank(TRNIDINO)
+  }
+
+Process processPf7Key()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      PROCESS-PF7-KEY", true)
+  comment("----------------------------------------------------------------*", true)
+  if ((DataUtils::isBlank(CDEMO-CT00-TRNID-FIRST) || DataUtils::isLowValue(CDEMO-CT00-TRNID-FIRST))) {
+    TRAN-ID = #LOW_VALUE
+  } else {
+    DataUtils::setValue(CDEMO-CT00-TRNID-FIRST, TRAN-ID)
+  }
+  NEXT-PAGE-YES = true
+  TRNIDINL = -1
+  if ((CDEMO-CT00-PAGE-NUM > 1)) {
+    callProcess processPageBackward()
+  } else {
+    WS-MESSAGE = "You are already at the top of the page..."
+    SEND-ERASE-NO = true
+    callProcess sendTrnlstScreen()
+  }
+
+Process processPf8Key()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      PROCESS-PF8-KEY", true)
+  comment("----------------------------------------------------------------*", true)
+  if ((DataUtils::isBlank(CDEMO-CT00-TRNID-LAST) || DataUtils::isLowValue(CDEMO-CT00-TRNID-LAST))) {
+    TRAN-ID = #HIGH_VALUE
+  } else {
+    DataUtils::setValue(CDEMO-CT00-TRNID-LAST, TRAN-ID)
+  }
+  TRNIDINL = -1
+  if (NEXT-PAGE-YES) {
+    callProcess processPageForward()
+  } else {
+    WS-MESSAGE = "You are already at the bottom of the page..."
+    SEND-ERASE-NO = true
+    callProcess sendTrnlstScreen()
+  }
+
+Process processPageForward()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      PROCESS-PAGE-FORWARD", true)
+  comment("----------------------------------------------------------------*", true)
+  callProcess startbrTransactFile()
+  if (!(ERR-FLG-ON)) {
+    if ((((EIBAID != DFHENTER) && (EIBAID != DFHPF7)) && (EIBAID != DFHPF3))) {
+      callProcess readnextTransactFile()
+    }
+    if ((TRANSACT-NOT-EOF && ERR-FLG-OFF)) {
+      WS-IDX = 1
+      while ((WS-IDX <= 10)) {
+        callProcess initializeTranData()
+        WS-IDX = DataUtils::plusOne(WS-IDX)
+      }
+    }
+    WS-IDX = 1
+    while (!((((WS-IDX >= 11) || TRANSACT-EOF) || ERR-FLG-ON))) {
+      callProcess readnextTransactFile()
+      if ((TRANSACT-NOT-EOF && ERR-FLG-OFF)) {
+        callProcess populateTranData()
+        WS-IDX = (WS-IDX + 1)
+      }
+    }
+    if ((TRANSACT-NOT-EOF && ERR-FLG-OFF)) {
+      CDEMO-CT00-PAGE-NUM = (CDEMO-CT00-PAGE-NUM + 1)
+      callProcess readnextTransactFile()
+      if ((TRANSACT-NOT-EOF && ERR-FLG-OFF)) {
+        NEXT-PAGE-YES = true
+      } else {
+        NEXT-PAGE-NO = true
+      }
+    } else {
+      NEXT-PAGE-NO = true
+      if ((WS-IDX > 1)) {
+        CDEMO-CT00-PAGE-NUM = (CDEMO-CT00-PAGE-NUM + 1)
+      }
+    }
+    callProcess endbrTransactFile()
+    PAGENUMI = CDEMO-CT00-PAGE-NUM
+    DataUtils::setToBlank(TRNIDINO)
+    callProcess sendTrnlstScreen()
+  }
+
+Process processPageBackward()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      PROCESS-PAGE-BACKWARD", true)
+  comment("----------------------------------------------------------------*", true)
+  callProcess startbrTransactFile()
+  if (!(ERR-FLG-ON)) {
+    if (((EIBAID != DFHENTER) && (EIBAID != DFHPF8))) {
+      callProcess readprevTransactFile()
+    }
+    if ((TRANSACT-NOT-EOF && ERR-FLG-OFF)) {
+      WS-IDX = 1
+      while ((WS-IDX <= 10)) {
+        callProcess initializeTranData()
+        WS-IDX = DataUtils::plusOne(WS-IDX)
+      }
+    }
+    WS-IDX = 10
+    while (!((((WS-IDX <= 0) || TRANSACT-EOF) || ERR-FLG-ON))) {
+      callProcess readprevTransactFile()
+      if ((TRANSACT-NOT-EOF && ERR-FLG-OFF)) {
+        callProcess populateTranData()
+        WS-IDX = (WS-IDX - 1)
+      }
+    }
+    if ((TRANSACT-NOT-EOF && ERR-FLG-OFF)) {
+      callProcess readprevTransactFile()
+      if (NEXT-PAGE-YES) {
+        if (((TRANSACT-NOT-EOF && ERR-FLG-OFF) && (CDEMO-CT00-PAGE-NUM > 1))) {
+          CDEMO-CT00-PAGE-NUM = (CDEMO-CT00-PAGE-NUM - 1)
+        } else {
+          CDEMO-CT00-PAGE-NUM = 1
+        }
+      }
+    }
+    callProcess endbrTransactFile()
+    PAGENUMI = CDEMO-CT00-PAGE-NUM
+    callProcess sendTrnlstScreen()
+  }
+
+Process populateTranData()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      POPULATE-TRAN-DATA", true)
+  comment("----------------------------------------------------------------*", true)
+  WS-TRAN-AMT = TRAN-AMT
+  WS-TIMESTAMP = TRAN-ORIG-TS
+  WS-CURDATE-YY = WS-DATE-TIME.WS-TIMESTAMP.WS-TIMESTAMP-DT-YYYY[2:2]
+  WS-CURDATE-MM = WS-TIMESTAMP-DT-MM
+  WS-CURDATE-DD = WS-TIMESTAMP-DT-DD
+  WS-TRAN-DATE = WS-CURDATE-MM-DD-YY
+  multif ((WS-IDX == 1)) {
+    DataUtils::setValue(TRAN-ID, TRNID01I)
+    DataUtils::setValue(TRAN-ID, CDEMO-CT00-TRNID-FIRST)
+    DataUtils::setValue(WS-TRAN-DATE, TDATE01I)
+    TDESC01I = TRAN-DESC
+    TAMT001I = WS-TRAN-AMT
+  } else if ((WS-IDX == 2)) {
+    DataUtils::setValue(TRAN-ID, TRNID02I)
+    DataUtils::setValue(WS-TRAN-DATE, TDATE02I)
+    TDESC02I = TRAN-DESC
+    TAMT002I = WS-TRAN-AMT
+  } else if ((WS-IDX == 3)) {
+    DataUtils::setValue(TRAN-ID, TRNID03I)
+    DataUtils::setValue(WS-TRAN-DATE, TDATE03I)
+    TDESC03I = TRAN-DESC
+    TAMT003I = WS-TRAN-AMT
+  } else if ((WS-IDX == 4)) {
+    DataUtils::setValue(TRAN-ID, TRNID04I)
+    DataUtils::setValue(WS-TRAN-DATE, TDATE04I)
+    TDESC04I = TRAN-DESC
+    TAMT004I = WS-TRAN-AMT
+  } else if ((WS-IDX == 5)) {
+    DataUtils::setValue(TRAN-ID, TRNID05I)
+    DataUtils::setValue(WS-TRAN-DATE, TDATE05I)
+    TDESC05I = TRAN-DESC
+    TAMT005I = WS-TRAN-AMT
+  } else if ((WS-IDX == 6)) {
+    DataUtils::setValue(TRAN-ID, TRNID06I)
+    DataUtils::setValue(WS-TRAN-DATE, TDATE06I)
+    TDESC06I = TRAN-DESC
+    TAMT006I = WS-TRAN-AMT
+  } else if ((WS-IDX == 7)) {
+    DataUtils::setValue(TRAN-ID, TRNID07I)
+    DataUtils::setValue(WS-TRAN-DATE, TDATE07I)
+    TDESC07I = TRAN-DESC
+    TAMT007I = WS-TRAN-AMT
+  } else if ((WS-IDX == 8)) {
+    DataUtils::setValue(TRAN-ID, TRNID08I)
+    DataUtils::setValue(WS-TRAN-DATE, TDATE08I)
+    TDESC08I = TRAN-DESC
+    TAMT008I = WS-TRAN-AMT
+  } else if ((WS-IDX == 9)) {
+    DataUtils::setValue(TRAN-ID, TRNID09I)
+    DataUtils::setValue(WS-TRAN-DATE, TDATE09I)
+    TDESC09I = TRAN-DESC
+    TAMT009I = WS-TRAN-AMT
+  } else if ((WS-IDX == 10)) {
+    DataUtils::setValue(TRAN-ID, TRNID10I)
+    DataUtils::setValue(TRAN-ID, CDEMO-CT00-TRNID-LAST)
+    DataUtils::setValue(WS-TRAN-DATE, TDATE10I)
+    TDESC10I = TRAN-DESC
+    TAMT010I = WS-TRAN-AMT
+  } else {
+    comment("Do nothing", false)
+  }
+
+Process initializeTranData()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      INITIALIZE-TRAN-DATA", true)
+  comment("----------------------------------------------------------------*", true)
+  multif ((WS-IDX == 1)) {
+    DataUtils::setToBlank(TRNID01I)
+    DataUtils::setToBlank(TDATE01I)
+    DataUtils::setToBlank(TDESC01I)
+    DataUtils::setToBlank(TAMT001I)
+  } else if ((WS-IDX == 2)) {
+    DataUtils::setToBlank(TRNID02I)
+    DataUtils::setToBlank(TDATE02I)
+    DataUtils::setToBlank(TDESC02I)
+    DataUtils::setToBlank(TAMT002I)
+  } else if ((WS-IDX == 3)) {
+    DataUtils::setToBlank(TRNID03I)
+    DataUtils::setToBlank(TDATE03I)
+    DataUtils::setToBlank(TDESC03I)
+    DataUtils::setToBlank(TAMT003I)
+  } else if ((WS-IDX == 4)) {
+    DataUtils::setToBlank(TRNID04I)
+    DataUtils::setToBlank(TDATE04I)
+    DataUtils::setToBlank(TDESC04I)
+    DataUtils::setToBlank(TAMT004I)
+  } else if ((WS-IDX == 5)) {
+    DataUtils::setToBlank(TRNID05I)
+    DataUtils::setToBlank(TDATE05I)
+    DataUtils::setToBlank(TDESC05I)
+    DataUtils::setToBlank(TAMT005I)
+  } else if ((WS-IDX == 6)) {
+    DataUtils::setToBlank(TRNID06I)
+    DataUtils::setToBlank(TDATE06I)
+    DataUtils::setToBlank(TDESC06I)
+    DataUtils::setToBlank(TAMT006I)
+  } else if ((WS-IDX == 7)) {
+    DataUtils::setToBlank(TRNID07I)
+    DataUtils::setToBlank(TDATE07I)
+    DataUtils::setToBlank(TDESC07I)
+    DataUtils::setToBlank(TAMT007I)
+  } else if ((WS-IDX == 8)) {
+    DataUtils::setToBlank(TRNID08I)
+    DataUtils::setToBlank(TDATE08I)
+    DataUtils::setToBlank(TDESC08I)
+    DataUtils::setToBlank(TAMT008I)
+  } else if ((WS-IDX == 9)) {
+    DataUtils::setToBlank(TRNID09I)
+    DataUtils::setToBlank(TDATE09I)
+    DataUtils::setToBlank(TDESC09I)
+    DataUtils::setToBlank(TAMT009I)
+  } else if ((WS-IDX == 10)) {
+    DataUtils::setToBlank(TRNID10I)
+    DataUtils::setToBlank(TDATE10I)
+    DataUtils::setToBlank(TDESC10I)
+    DataUtils::setToBlank(TAMT010I)
+  } else {
+    comment("Do nothing", false)
+  }
+
+Process returnToPrevScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      RETURN-TO-PREV-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  if ((DataUtils::isLowValue(CDEMO-TO-PROGRAM) || DataUtils::isBlank(CDEMO-TO-PROGRAM))) {
+    CDEMO-TO-PROGRAM = "COSGN00C"
+  }
+  DataUtils::setValue(WS-TRANID, CDEMO-FROM-TRANID)
+  DataUtils::setValue(WS-PGMNAME, CDEMO-FROM-PROGRAM)
+  DataUtils::setToZeroes(CDEMO-PGM-CONTEXT)
+  @XCTLBuilder.newInstance().withProgram(CDEMO-TO-PROGRAM).withNonParentCommarea(CARDDEMO-COMMAREA).execute().handleException()
+
+Process sendTrnlstScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      SEND-TRNLST-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  callProcess populateHeaderInfo()
+  ERRMSGO = WS-MESSAGE
+  if (SEND-ERASE-YES) {
+    @SendMapBuilder.newInstance().withMap("COTRN0A").withMapset("COTRN00").withData(COTRN0AO).withErase().withCursor().execute().handleException()
+  } else {
+    @SendMapBuilder.newInstance().withMap("COTRN0A").withMapset("COTRN00").withData(COTRN0AO).withCursor().execute().handleException()
+  }
+
+Process receiveTrnlstScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      RECEIVE-TRNLST-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  @ReceiveMapBuilder.newInstance().withMap("COTRN0A").withMapset("COTRN00").into(COTRN0AI).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+
+Process populateHeaderInfo()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      POPULATE-HEADER-INFO", true)
+  comment("----------------------------------------------------------------*", true)
+  WS-CURDATE-DATA = DateHelper::getFormattedDate("yyyyMMddHHmmssSSZZZ")
+  DataUtils::setValue(CCDA-TITLE01, TITLE01O)
+  DataUtils::setValue(CCDA-TITLE02, TITLE02O)
+  DataUtils::setValue(WS-TRANID, TRNNAMEO)
+  DataUtils::setValue(WS-PGMNAME, PGMNAMEO)
+  WS-CURDATE-MM = WS-CURDATE-MONTH
+  WS-CURDATE-DD = WS-CURDATE-DAY
+  WS-CURDATE-YY = WS-DATE-TIME.WS-CURDATE-DATA.WS-CURDATE.WS-CURDATE-YEAR[2:2]
+  CURDATEO = WS-CURDATE-MM-DD-YY
+  WS-CURTIME-HH = WS-CURTIME-HOURS
+  WS-CURTIME-MM = WS-CURTIME-MINUTE
+  WS-CURTIME-SS = WS-CURTIME-SECOND
+  CURTIMEO = WS-CURTIME-HH-MM-SS
+
+Process startbrTransactFile()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      STARTBR-TRANSACT-FILE", true)
+  comment("----------------------------------------------------------------*", true)
+  @JicsFileBuilder.newInstance(WS-TRANSACT-FILE).startBrowse().recordIndentificationField(TRAN-ID).keyLength(DataUtils::sizeOf(TRAN-ID), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    comment("Do nothing", false)
+  } else if ((WS-RESP-CD == Jics::responseCode("NOTFND"))) {
+    comment("Do nothing", false)
+    TRANSACT-EOF = true
+    WS-MESSAGE = "You are at the top of the page..."
+    TRNIDINL = -1
+    callProcess sendTrnlstScreen()
+  } else {
+    LoggerUtils::info("RESP:", WS-RESP-CD, "REAS:", WS-REAS-CD)
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Unable to lookup transaction..."
+    TRNIDINL = -1
+    callProcess sendTrnlstScreen()
+  }
+
+Process readnextTransactFile()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      READNEXT-TRANSACT-FILE", true)
+  comment("----------------------------------------------------------------*", true)
+  @JicsFileBuilder.newInstance(WS-TRANSACT-FILE).readNext().into(TRAN-RECORD).length(DataUtils::sizeOf(TRAN-RECORD)).recordIndentificationField(TRAN-ID).keyLength(DataUtils::sizeOf(TRAN-ID), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    comment("Do nothing", false)
+  } else if ((WS-RESP-CD == Jics::responseCode("ENDFILE"))) {
+    comment("Do nothing", false)
+    TRANSACT-EOF = true
+    WS-MESSAGE = "You have reached the bottom of the page..."
+    TRNIDINL = -1
+    callProcess sendTrnlstScreen()
+  } else {
+    LoggerUtils::info("RESP:", WS-RESP-CD, "REAS:", WS-REAS-CD)
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Unable to lookup transaction..."
+    TRNIDINL = -1
+    callProcess sendTrnlstScreen()
+  }
+
+Process readprevTransactFile()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      READPREV-TRANSACT-FILE", true)
+  comment("----------------------------------------------------------------*", true)
+  @JicsFileBuilder.newInstance(WS-TRANSACT-FILE).readPrev().into(TRAN-RECORD).length(DataUtils::sizeOf(TRAN-RECORD)).recordIndentificationField(TRAN-ID).keyLength(DataUtils::sizeOf(TRAN-ID), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    comment("Do nothing", false)
+  } else if ((WS-RESP-CD == Jics::responseCode("ENDFILE"))) {
+    comment("Do nothing", false)
+    TRANSACT-EOF = true
+    WS-MESSAGE = "You have reached the top of the page..."
+    TRNIDINL = -1
+    callProcess sendTrnlstScreen()
+  } else {
+    LoggerUtils::info("RESP:", WS-RESP-CD, "REAS:", WS-REAS-CD)
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Unable to lookup transaction..."
+    TRNIDINL = -1
+    callProcess sendTrnlstScreen()
+  }
+
+Process endbrTransactFile()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      ENDBR-TRANSACT-FILE", true)
+  comment("----------------------------------------------------------------*", true)
+  @JicsFileBuilder.newInstance(WS-TRANSACT-FILE).endBrowse().execute().handleException()
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:12:34 CDT", false)

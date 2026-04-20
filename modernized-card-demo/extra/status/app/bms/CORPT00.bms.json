@@ -1,0 +1,17 @@
+{
+  "name": "CORPT00.bms",
+  "relPath": "app/bms/CORPT00.bms",
+  "nbLines": 231,
+  "language": "BMS",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:57.024",
+    "endDate": "2026-02-05 17:38:57.040",
+    "status": "SUCCESS",
+    "outputs": [
+      "bms/app/bms/CORPT00.bms.json"
+    ],
+    "tags": []
+  }
+}

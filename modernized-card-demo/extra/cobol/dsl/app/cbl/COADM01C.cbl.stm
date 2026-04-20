@@ -1,0 +1,207 @@
+// Number of states: 3
+// Number of state machines: 1
+Module Coadm01c (entry: coadm01c)
+Source: ""
+ProgramId: "COADM01C"
+
+StateMachine procedureDivision
+  Initial: MAIN_PARA_1
+  Final: FINAL
+  States: MAIN_PARA_1, FINAL
+  CompositeState MAIN_PARA_1
+    Initial: MAIN_PARA
+    Final: LOCAL_FINAL
+    States: MAIN_PARA, PGMIDERR_ERR_PARA, LOCAL_FINAL
+    SignalHandlers: PGMIDERR_ERR_PARA
+
+Process coadm01c()
+  runStateMachine procedureDivision
+
+StateProcess mainPara on entering MAIN_PARA
+  comment("PROGRAM-ID.COADM01C.", true)
+  comment(" AUTHOR.     AWS.", true)
+  comment("", true)
+  registerSignalHandler PGMIDERR_ERR_PARA for "CONDITION_PGMIDERR_1_VIRTUAL_SIGNAL"
+  DataUtils::bind(DFHEIBLK, ArgUtils::get(0))
+  DataUtils::bind(DFHCOMMAREA, ArgUtils::get(1))
+  comment("*****************************************************************", false)
+  comment(" Program     : COADM01C.CBL", false)
+  comment(" Application : CardDemo", false)
+  comment(" Type        : CICS COBOL Program", false)
+  comment(" Function    : Admin Menu for Admin users", false)
+  comment("*****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("*****************************************************************", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                     WORKING STORAGE SECTION", false)
+  comment("----------------------------------------------------------------*", false)
+  comment(" No background transparency", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                        LINKAGE SECTION", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                       PROCEDURE DIVISION", false)
+  comment("----------------------------------------------------------------*", false)
+  activateSignalHandler "!CONDITION_PGMIDERR" on "CONDITION_PGMIDERR_1_VIRTUAL_SIGNAL" 
+  @HandleConditionBuilder.newInstance().enable("PGMIDERR").execute().handleException()
+  ERR-FLG-OFF = true
+  DataUtils::setToBlank(WS-MESSAGE)
+  DataUtils::setToBlank(ERRMSGO)
+  if ((EIBCALEN == 0)) {
+    CDEMO-FROM-PROGRAM = "COSGN00C"
+    callProcess returnToSignonScreen()
+  } else {
+    CARDDEMO-COMMAREA = DFHCOMMAREA[0:EIBCALEN]
+    if (!(CDEMO-PGM-REENTER)) {
+      CDEMO-PGM-REENTER = true
+      COADM1AO = #LOW_VALUE
+      callProcess sendMenuScreen()
+    } else {
+      callProcess receiveMenuScreen()
+      multif ((EIBAID == DFHENTER)) {
+        callProcess processEnterKey()
+      } else if ((EIBAID == DFHPF3)) {
+        CDEMO-TO-PROGRAM = "COSGN00C"
+        callProcess returnToSignonScreen()
+      } else {
+        WS-ERR-FLG = "Y"
+        WS-MESSAGE = CCDA-MSG-INVALID-KEY
+        callProcess sendMenuScreen()
+      }
+    }
+  }
+  @ReturnBuilder.newInstance().withTransID(WS-TRANID).withCommarea(CARDDEMO-COMMAREA).execute().handleException()
+
+Process processEnterKey()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      PROCESS-ENTER-KEY", true)
+  comment("----------------------------------------------------------------*", true)
+  WS-IDX = DataUtils::sizeOf(OPTIONI)
+  while (!((!(DataUtils::isBlank(GROUP1.COADM1AI.OPTIONI[DataUtils::minusOne(WS-IDX):1])) || (WS-IDX == 1)))) {
+    WS-IDX = (WS-IDX + -1)
+  }
+  WS-OPTION-X = GROUP1.COADM1AI.OPTIONI[0:WS-IDX]
+  @InspectBuilder.newInstance(WS-OPTION-X).replace().all(" ").by("0").apply()
+  WS-OPTION = WS-OPTION-X
+  OPTIONO = WS-OPTION
+  if (((!(DataUtils::isNumeric(WS-OPTION)) || (WS-OPTION > CDEMO-ADMIN-OPT-COUNT)) || (WS-OPTION == 0))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Please enter a valid option number..."
+    callProcess sendMenuScreen()
+  }
+  if (!(ERR-FLG-ON)) {
+    if ((CARDDEMO-ADMIN-MENU-OPTIONS.CDEMO-ADMIN-OPTIONS.CDEMO-ADMIN-OPT[DataUtils::minusOne(WS-OPTION)].CDEMO-ADMIN-OPT-PGMNAME[0:5] != "DUMMY")) {
+      DataUtils::setValue(WS-TRANID, CDEMO-FROM-TRANID)
+      DataUtils::setValue(WS-PGMNAME, CDEMO-FROM-PROGRAM)
+      DataUtils::setToZeroes(CDEMO-PGM-CONTEXT)
+      @XCTLBuilder.newInstance().withProgram(CARDDEMO-ADMIN-MENU-OPTIONS.CDEMO-ADMIN-OPTIONS.CDEMO-ADMIN-OPT[DataUtils::minusOne(WS-OPTION)].CDEMO-ADMIN-OPT-PGMNAME).withNonParentCommarea(CARDDEMO-COMMAREA).execute().handleException()
+    }
+    DataUtils::setToBlank(WS-MESSAGE)
+    DataUtils::setValue(DFHGREEN, ERRMSGC)
+    @StringConcatenationBuilder.newInstance(WS-MESSAGE).addDelimitedBySize("This option ").addDelimitedBySize("is not installed ...").end()
+    callProcess sendMenuScreen()
+  }
+
+Process returnToSignonScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      RETURN-TO-SIGNON-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  if ((DataUtils::isLowValue(CDEMO-TO-PROGRAM) || DataUtils::isBlank(CDEMO-TO-PROGRAM))) {
+    CDEMO-TO-PROGRAM = "COSGN00C"
+  }
+  @XCTLBuilder.newInstance().withProgram(CDEMO-TO-PROGRAM).execute().handleException()
+
+Process sendMenuScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      SEND-MENU-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  callProcess populateHeaderInfo()
+  callProcess buildMenuOptions()
+  ERRMSGO = WS-MESSAGE
+  @SendMapBuilder.newInstance().withMap("COADM1A").withMapset("COADM01").withData(COADM1AO).withErase().execute().handleException()
+
+Process receiveMenuScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      RECEIVE-MENU-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  @ReceiveMapBuilder.newInstance().withMap("COADM1A").withMapset("COADM01").into(COADM1AI).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+
+Process populateHeaderInfo()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      POPULATE-HEADER-INFO", true)
+  comment("----------------------------------------------------------------*", true)
+  WS-CURDATE-DATA = DateHelper::getFormattedDate("yyyyMMddHHmmssSSZZZ")
+  DataUtils::setValue(CCDA-TITLE01, TITLE01O)
+  DataUtils::setValue(CCDA-TITLE02, TITLE02O)
+  DataUtils::setValue(WS-TRANID, TRNNAMEO)
+  DataUtils::setValue(WS-PGMNAME, PGMNAMEO)
+  WS-CURDATE-MM = WS-CURDATE-MONTH
+  WS-CURDATE-DD = WS-CURDATE-DAY
+  WS-CURDATE-YY = WS-DATE-TIME.WS-CURDATE-DATA.WS-CURDATE.WS-CURDATE-YEAR[2:2]
+  CURDATEO = WS-CURDATE-MM-DD-YY
+  WS-CURTIME-HH = WS-CURTIME-HOURS
+  WS-CURTIME-MM = WS-CURTIME-MINUTE
+  WS-CURTIME-SS = WS-CURTIME-SECOND
+  CURTIMEO = WS-CURTIME-HH-MM-SS
+
+Process buildMenuOptions()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      BUILD-MENU-OPTIONS", true)
+  comment("----------------------------------------------------------------*", true)
+  WS-IDX = 1
+  while ((WS-IDX <= CDEMO-ADMIN-OPT-COUNT)) {
+    DataUtils::setToBlank(WS-ADMIN-OPT-TXT)
+    @StringConcatenationBuilder.newInstance(WS-ADMIN-OPT-TXT).addDelimitedBySize(NumberUtils::toFixedSizeString(CARDDEMO-ADMIN-MENU-OPTIONS.CDEMO-ADMIN-OPTIONS.CDEMO-ADMIN-OPT[DataUtils::minusOne(WS-IDX)].CDEMO-ADMIN-OPT-NUM)).addDelimitedBySize(". ").addDelimitedBySize(CARDDEMO-ADMIN-MENU-OPTIONS.CDEMO-ADMIN-OPTIONS.CDEMO-ADMIN-OPT[DataUtils::minusOne(WS-IDX)].CDEMO-ADMIN-OPT-NAME).end()
+    multif ((WS-IDX == 1)) {
+      DataUtils::setValue(WS-ADMIN-OPT-TXT, OPTN001O)
+    } else if ((WS-IDX == 2)) {
+      DataUtils::setValue(WS-ADMIN-OPT-TXT, OPTN002O)
+    } else if ((WS-IDX == 3)) {
+      DataUtils::setValue(WS-ADMIN-OPT-TXT, OPTN003O)
+    } else if ((WS-IDX == 4)) {
+      DataUtils::setValue(WS-ADMIN-OPT-TXT, OPTN004O)
+    } else if ((WS-IDX == 5)) {
+      DataUtils::setValue(WS-ADMIN-OPT-TXT, OPTN005O)
+    } else if ((WS-IDX == 6)) {
+      DataUtils::setValue(WS-ADMIN-OPT-TXT, OPTN006O)
+    } else if ((WS-IDX == 7)) {
+      DataUtils::setValue(WS-ADMIN-OPT-TXT, OPTN007O)
+    } else if ((WS-IDX == 8)) {
+      DataUtils::setValue(WS-ADMIN-OPT-TXT, OPTN008O)
+    } else if ((WS-IDX == 9)) {
+      DataUtils::setValue(WS-ADMIN-OPT-TXT, OPTN009O)
+    } else if ((WS-IDX == 10)) {
+      DataUtils::setValue(WS-ADMIN-OPT-TXT, OPTN010O)
+    } else {
+      comment("Do nothing", false)
+    }
+    WS-IDX = DataUtils::plusOne(WS-IDX)
+  }
+
+StateProcess pgmiderrErrPara on entering PGMIDERR_ERR_PARA
+  comment("----------------------------------------------------------------*", true)
+  comment("      PGMIDERROR     HANDLE-MISSING MENU OPTIONS", true)
+  comment("----------------------------------------------------------------*", true)
+  DataUtils::setToBlank(WS-MESSAGE)
+  DataUtils::setValue(DFHGREEN, ERRMSGC)
+  @StringConcatenationBuilder.newInstance(WS-MESSAGE).addDelimitedBySize("This option ").addDelimitedBySize("is not installed ...").end()
+  callProcess sendMenuScreen()
+  @ReturnBuilder.newInstance().withTransID(WS-TRANID).withCommarea(CARDDEMO-COMMAREA).execute().handleException()
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:12:32 CDT", false)

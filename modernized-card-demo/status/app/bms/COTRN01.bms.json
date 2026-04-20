@@ -1,0 +1,34 @@
+{
+  "name": "COTRN01.bms",
+  "relPath": "app/bms/COTRN01.bms",
+  "nbLines": 273,
+  "language": "BMS",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:57.046",
+    "endDate": "2026-02-05 17:38:57.060",
+    "status": "SUCCESS",
+    "outputs": [
+      "bms/app/bms/COTRN01.bms.json"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.566",
+    "status": "SUCCESS",
+    "outputs": [
+      "app-pom/app-service/src/main/resources/maps/COTRN01.bms.json",
+      "app-pom/app-web/angular/src/app/maps/cotrn01/cotrn01-cotrn1a.component.html",
+      "app-pom/app-web/angular/src/app/maps/cotrn01/cotrn01-cotrn1a.component.ts",
+      "app-pom/app-web/angular/src/app/maps/cotrn01/cotrn01.module.ts",
+      "app-pom/app-web/angular/src/app/maps/cotrn01/index.ts",
+      "app-pom/app-web/maps/COTRN01.bms.json"
+    ],
+    "tags": []
+  }
+}

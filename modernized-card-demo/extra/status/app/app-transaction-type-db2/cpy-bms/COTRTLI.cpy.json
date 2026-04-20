@@ -1,0 +1,15 @@
+{
+  "name": "COTRTLI.cpy",
+  "relPath": "app/app-transaction-type-db2/cpy-bms/COTRTLI.cpy",
+  "nbLines": 500,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

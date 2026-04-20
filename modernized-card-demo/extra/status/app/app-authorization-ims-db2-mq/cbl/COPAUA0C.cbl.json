@@ -1,0 +1,23 @@
+{
+  "name": "COPAUA0C.cbl",
+  "relPath": "app/app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl",
+  "nbLines": 1026,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.028",
+    "endDate": "2026-02-05 17:39:42.604",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl.ds",
+      "cobol/dsl/app/app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl.prepro",
+      "cobol/dsl/app/app-authorization-ims-db2-mq/cbl/COPAUA0C.cbl.stm"
+    ],
+    "tags": [
+      "HAS_CICS",
+      "HAS_DLI",
+      "HAS_STATEMACHINES"
+    ]
+  }
+}

@@ -1,0 +1,519 @@
+Module Cousr00c (entry: mainPara)
+Source: ""
+ProgramId: "COUSR00C"
+
+
+Process mainPara()
+  comment("PROGRAM-ID.COUSR00C.", true)
+  comment(" AUTHOR.     AWS.", true)
+  comment("", true)
+  DataUtils::bind(DFHEIBLK, ArgUtils::get(0))
+  DataUtils::bind(DFHCOMMAREA, ArgUtils::get(1))
+  comment("*****************************************************************", false)
+  comment(" Program     : COUSR00C.CBL", false)
+  comment(" Application : CardDemo", false)
+  comment(" Type        : CICS COBOL Program", false)
+  comment(" Function    : List all users from USRSEC file", false)
+  comment("*****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("*****************************************************************", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                     WORKING STORAGE SECTION", false)
+  comment("----------------------------------------------------------------*", false)
+  comment(" No background transparency", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                        LINKAGE SECTION", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                       PROCEDURE DIVISION", false)
+  comment("----------------------------------------------------------------*", false)
+  ERR-FLG-OFF = true
+  USER-SEC-NOT-EOF = true
+  NEXT-PAGE-NO = true
+  SEND-ERASE-YES = true
+  DataUtils::setToBlank(WS-MESSAGE)
+  DataUtils::setToBlank(ERRMSGO)
+  USRIDINL = -1
+  if ((EIBCALEN == 0)) {
+    CDEMO-TO-PROGRAM = "COSGN00C"
+    callProcess returnToPrevScreen()
+  } else {
+    CARDDEMO-COMMAREA = DFHCOMMAREA[0:EIBCALEN]
+    if (!(CDEMO-PGM-REENTER)) {
+      CDEMO-PGM-REENTER = true
+      COUSR0AO = #LOW_VALUE
+      callProcess processEnterKey()
+      callProcess sendUsrlstScreen()
+    } else {
+      callProcess receiveUsrlstScreen()
+      multif ((EIBAID == DFHENTER)) {
+        callProcess processEnterKey()
+      } else if ((EIBAID == DFHPF3)) {
+        CDEMO-TO-PROGRAM = "COADM01C"
+        callProcess returnToPrevScreen()
+      } else if ((EIBAID == DFHPF7)) {
+        callProcess processPf7Key()
+      } else if ((EIBAID == DFHPF8)) {
+        callProcess processPf8Key()
+      } else {
+        WS-ERR-FLG = "Y"
+        USRIDINL = -1
+        WS-MESSAGE = CCDA-MSG-INVALID-KEY
+        callProcess sendUsrlstScreen()
+      }
+    }
+  }
+  @ReturnBuilder.newInstance().withTransID(WS-TRANID).withCommarea(CARDDEMO-COMMAREA).execute().handleException()
+
+Process processEnterKey()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      PROCESS-ENTER-KEY", true)
+  comment("----------------------------------------------------------------*", true)
+  multif ((!(DataUtils::isBlank(SEL0001I)) && !(DataUtils::isLowValue(SEL0001I)))) {
+    DataUtils::setValue(SEL0001I, CDEMO-CU00-USR-SEL-FLG)
+    DataUtils::setValue(USRID01I, CDEMO-CU00-USR-SELECTED)
+  } else if ((!(DataUtils::isBlank(SEL0002I)) && !(DataUtils::isLowValue(SEL0002I)))) {
+    DataUtils::setValue(SEL0002I, CDEMO-CU00-USR-SEL-FLG)
+    DataUtils::setValue(USRID02I, CDEMO-CU00-USR-SELECTED)
+  } else if ((!(DataUtils::isBlank(SEL0003I)) && !(DataUtils::isLowValue(SEL0003I)))) {
+    DataUtils::setValue(SEL0003I, CDEMO-CU00-USR-SEL-FLG)
+    DataUtils::setValue(USRID03I, CDEMO-CU00-USR-SELECTED)
+  } else if ((!(DataUtils::isBlank(SEL0004I)) && !(DataUtils::isLowValue(SEL0004I)))) {
+    DataUtils::setValue(SEL0004I, CDEMO-CU00-USR-SEL-FLG)
+    DataUtils::setValue(USRID04I, CDEMO-CU00-USR-SELECTED)
+  } else if ((!(DataUtils::isBlank(SEL0005I)) && !(DataUtils::isLowValue(SEL0005I)))) {
+    DataUtils::setValue(SEL0005I, CDEMO-CU00-USR-SEL-FLG)
+    DataUtils::setValue(USRID05I, CDEMO-CU00-USR-SELECTED)
+  } else if ((!(DataUtils::isBlank(SEL0006I)) && !(DataUtils::isLowValue(SEL0006I)))) {
+    DataUtils::setValue(SEL0006I, CDEMO-CU00-USR-SEL-FLG)
+    DataUtils::setValue(USRID06I, CDEMO-CU00-USR-SELECTED)
+  } else if ((!(DataUtils::isBlank(SEL0007I)) && !(DataUtils::isLowValue(SEL0007I)))) {
+    DataUtils::setValue(SEL0007I, CDEMO-CU00-USR-SEL-FLG)
+    DataUtils::setValue(USRID07I, CDEMO-CU00-USR-SELECTED)
+  } else if ((!(DataUtils::isBlank(SEL0008I)) && !(DataUtils::isLowValue(SEL0008I)))) {
+    DataUtils::setValue(SEL0008I, CDEMO-CU00-USR-SEL-FLG)
+    DataUtils::setValue(USRID08I, CDEMO-CU00-USR-SELECTED)
+  } else if ((!(DataUtils::isBlank(SEL0009I)) && !(DataUtils::isLowValue(SEL0009I)))) {
+    DataUtils::setValue(SEL0009I, CDEMO-CU00-USR-SEL-FLG)
+    DataUtils::setValue(USRID09I, CDEMO-CU00-USR-SELECTED)
+  } else if ((!(DataUtils::isBlank(SEL0010I)) && !(DataUtils::isLowValue(SEL0010I)))) {
+    DataUtils::setValue(SEL0010I, CDEMO-CU00-USR-SEL-FLG)
+    DataUtils::setValue(USRID10I, CDEMO-CU00-USR-SELECTED)
+  } else {
+    DataUtils::setToBlank(CDEMO-CU00-USR-SEL-FLG)
+    DataUtils::setToBlank(CDEMO-CU00-USR-SELECTED)
+  }
+  if (((!(DataUtils::isBlank(CDEMO-CU00-USR-SEL-FLG)) && !(DataUtils::isLowValue(CDEMO-CU00-USR-SEL-FLG))) && (!(DataUtils::isBlank(CDEMO-CU00-USR-SELECTED)) && !(DataUtils::isLowValue(CDEMO-CU00-USR-SELECTED))))) {
+    multif (((CDEMO-CU00-USR-SEL-FLG == "U") || (CDEMO-CU00-USR-SEL-FLG == "u"))) {
+      CDEMO-TO-PROGRAM = "COUSR02C"
+      DataUtils::setValue(WS-TRANID, CDEMO-FROM-TRANID)
+      DataUtils::setValue(WS-PGMNAME, CDEMO-FROM-PROGRAM)
+      CDEMO-PGM-CONTEXT = 0
+      @XCTLBuilder.newInstance().withProgram(CDEMO-TO-PROGRAM).withNonParentCommarea(CARDDEMO-COMMAREA).execute().handleException()
+    } else if (((CDEMO-CU00-USR-SEL-FLG == "D") || (CDEMO-CU00-USR-SEL-FLG == "d"))) {
+      CDEMO-TO-PROGRAM = "COUSR03C"
+      DataUtils::setValue(WS-TRANID, CDEMO-FROM-TRANID)
+      DataUtils::setValue(WS-PGMNAME, CDEMO-FROM-PROGRAM)
+      CDEMO-PGM-CONTEXT = 0
+      @XCTLBuilder.newInstance().withProgram(CDEMO-TO-PROGRAM).withNonParentCommarea(CARDDEMO-COMMAREA).execute().handleException()
+    } else {
+      WS-MESSAGE = "Invalid selection. Valid values are U and D"
+      USRIDINL = -1
+    }
+  }
+  if ((DataUtils::isBlank(USRIDINI) || DataUtils::isLowValue(USRIDINI))) {
+    SEC-USR-ID = #LOW_VALUE
+  } else {
+    DataUtils::setValue(USRIDINI, SEC-USR-ID)
+  }
+  USRIDINL = -1
+  CDEMO-CU00-PAGE-NUM = 0
+  callProcess processPageForward()
+  if (!(ERR-FLG-ON)) {
+    DataUtils::setToBlank(USRIDINO)
+  }
+
+Process processPf7Key()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      PROCESS-PF7-KEY", true)
+  comment("----------------------------------------------------------------*", true)
+  if ((DataUtils::isBlank(CDEMO-CU00-USRID-FIRST) || DataUtils::isLowValue(CDEMO-CU00-USRID-FIRST))) {
+    SEC-USR-ID = #LOW_VALUE
+  } else {
+    DataUtils::setValue(CDEMO-CU00-USRID-FIRST, SEC-USR-ID)
+  }
+  NEXT-PAGE-YES = true
+  USRIDINL = -1
+  if ((CDEMO-CU00-PAGE-NUM > 1)) {
+    callProcess processPageBackward()
+  } else {
+    WS-MESSAGE = "You are already at the top of the page..."
+    SEND-ERASE-NO = true
+    callProcess sendUsrlstScreen()
+  }
+
+Process processPf8Key()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      PROCESS-PF8-KEY", true)
+  comment("----------------------------------------------------------------*", true)
+  if ((DataUtils::isBlank(CDEMO-CU00-USRID-LAST) || DataUtils::isLowValue(CDEMO-CU00-USRID-LAST))) {
+    SEC-USR-ID = #HIGH_VALUE
+  } else {
+    DataUtils::setValue(CDEMO-CU00-USRID-LAST, SEC-USR-ID)
+  }
+  USRIDINL = -1
+  if (NEXT-PAGE-YES) {
+    callProcess processPageForward()
+  } else {
+    WS-MESSAGE = "You are already at the bottom of the page..."
+    SEND-ERASE-NO = true
+    callProcess sendUsrlstScreen()
+  }
+
+Process processPageForward()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      PROCESS-PAGE-FORWARD", true)
+  comment("----------------------------------------------------------------*", true)
+  callProcess startbrUserSecFile()
+  if (!(ERR-FLG-ON)) {
+    if ((((EIBAID != DFHENTER) && (EIBAID != DFHPF7)) && (EIBAID != DFHPF3))) {
+      callProcess readnextUserSecFile()
+    }
+    if ((USER-SEC-NOT-EOF && ERR-FLG-OFF)) {
+      WS-IDX = 1
+      while ((WS-IDX <= 10)) {
+        callProcess initializeUserData()
+        WS-IDX = DataUtils::plusOne(WS-IDX)
+      }
+    }
+    WS-IDX = 1
+    while (!((((WS-IDX >= 11) || USER-SEC-EOF) || ERR-FLG-ON))) {
+      callProcess readnextUserSecFile()
+      if ((USER-SEC-NOT-EOF && ERR-FLG-OFF)) {
+        callProcess populateUserData()
+        WS-IDX = (WS-IDX + 1)
+      }
+    }
+    if ((USER-SEC-NOT-EOF && ERR-FLG-OFF)) {
+      CDEMO-CU00-PAGE-NUM = (CDEMO-CU00-PAGE-NUM + 1)
+      callProcess readnextUserSecFile()
+      if ((USER-SEC-NOT-EOF && ERR-FLG-OFF)) {
+        NEXT-PAGE-YES = true
+      } else {
+        NEXT-PAGE-NO = true
+      }
+    } else {
+      NEXT-PAGE-NO = true
+      if ((WS-IDX > 1)) {
+        CDEMO-CU00-PAGE-NUM = (CDEMO-CU00-PAGE-NUM + 1)
+      }
+    }
+    callProcess endbrUserSecFile()
+    PAGENUMI = CDEMO-CU00-PAGE-NUM
+    DataUtils::setToBlank(USRIDINO)
+    callProcess sendUsrlstScreen()
+  }
+
+Process processPageBackward()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      PROCESS-PAGE-BACKWARD", true)
+  comment("----------------------------------------------------------------*", true)
+  callProcess startbrUserSecFile()
+  if (!(ERR-FLG-ON)) {
+    if (((EIBAID != DFHENTER) && (EIBAID != DFHPF8))) {
+      callProcess readprevUserSecFile()
+    }
+    if ((USER-SEC-NOT-EOF && ERR-FLG-OFF)) {
+      WS-IDX = 1
+      while ((WS-IDX <= 10)) {
+        callProcess initializeUserData()
+        WS-IDX = DataUtils::plusOne(WS-IDX)
+      }
+    }
+    WS-IDX = 10
+    while (!((((WS-IDX <= 0) || USER-SEC-EOF) || ERR-FLG-ON))) {
+      callProcess readprevUserSecFile()
+      if ((USER-SEC-NOT-EOF && ERR-FLG-OFF)) {
+        callProcess populateUserData()
+        WS-IDX = (WS-IDX - 1)
+      }
+    }
+    if ((USER-SEC-NOT-EOF && ERR-FLG-OFF)) {
+      callProcess readprevUserSecFile()
+      if (NEXT-PAGE-YES) {
+        if (((USER-SEC-NOT-EOF && ERR-FLG-OFF) && (CDEMO-CU00-PAGE-NUM > 1))) {
+          CDEMO-CU00-PAGE-NUM = (CDEMO-CU00-PAGE-NUM - 1)
+        } else {
+          CDEMO-CU00-PAGE-NUM = 1
+        }
+      }
+    }
+    callProcess endbrUserSecFile()
+    PAGENUMI = CDEMO-CU00-PAGE-NUM
+    callProcess sendUsrlstScreen()
+  }
+
+Process populateUserData()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      POPULATE-USER-DATA", true)
+  comment("----------------------------------------------------------------*", true)
+  multif ((WS-IDX == 1)) {
+    DataUtils::setValue(SEC-USR-ID, USRID01I)
+    DataUtils::setValue(SEC-USR-ID, CDEMO-CU00-USRID-FIRST)
+    DataUtils::setValue(SEC-USR-FNAME, FNAME01I)
+    DataUtils::setValue(SEC-USR-LNAME, LNAME01I)
+    DataUtils::setValue(SEC-USR-TYPE, UTYPE01I)
+  } else if ((WS-IDX == 2)) {
+    DataUtils::setValue(SEC-USR-ID, USRID02I)
+    DataUtils::setValue(SEC-USR-FNAME, FNAME02I)
+    DataUtils::setValue(SEC-USR-LNAME, LNAME02I)
+    DataUtils::setValue(SEC-USR-TYPE, UTYPE02I)
+  } else if ((WS-IDX == 3)) {
+    DataUtils::setValue(SEC-USR-ID, USRID03I)
+    DataUtils::setValue(SEC-USR-FNAME, FNAME03I)
+    DataUtils::setValue(SEC-USR-LNAME, LNAME03I)
+    DataUtils::setValue(SEC-USR-TYPE, UTYPE03I)
+  } else if ((WS-IDX == 4)) {
+    DataUtils::setValue(SEC-USR-ID, USRID04I)
+    DataUtils::setValue(SEC-USR-FNAME, FNAME04I)
+    DataUtils::setValue(SEC-USR-LNAME, LNAME04I)
+    DataUtils::setValue(SEC-USR-TYPE, UTYPE04I)
+  } else if ((WS-IDX == 5)) {
+    DataUtils::setValue(SEC-USR-ID, USRID05I)
+    DataUtils::setValue(SEC-USR-FNAME, FNAME05I)
+    DataUtils::setValue(SEC-USR-LNAME, LNAME05I)
+    DataUtils::setValue(SEC-USR-TYPE, UTYPE05I)
+  } else if ((WS-IDX == 6)) {
+    DataUtils::setValue(SEC-USR-ID, USRID06I)
+    DataUtils::setValue(SEC-USR-FNAME, FNAME06I)
+    DataUtils::setValue(SEC-USR-LNAME, LNAME06I)
+    DataUtils::setValue(SEC-USR-TYPE, UTYPE06I)
+  } else if ((WS-IDX == 7)) {
+    DataUtils::setValue(SEC-USR-ID, USRID07I)
+    DataUtils::setValue(SEC-USR-FNAME, FNAME07I)
+    DataUtils::setValue(SEC-USR-LNAME, LNAME07I)
+    DataUtils::setValue(SEC-USR-TYPE, UTYPE07I)
+  } else if ((WS-IDX == 8)) {
+    DataUtils::setValue(SEC-USR-ID, USRID08I)
+    DataUtils::setValue(SEC-USR-FNAME, FNAME08I)
+    DataUtils::setValue(SEC-USR-LNAME, LNAME08I)
+    DataUtils::setValue(SEC-USR-TYPE, UTYPE08I)
+  } else if ((WS-IDX == 9)) {
+    DataUtils::setValue(SEC-USR-ID, USRID09I)
+    DataUtils::setValue(SEC-USR-FNAME, FNAME09I)
+    DataUtils::setValue(SEC-USR-LNAME, LNAME09I)
+    DataUtils::setValue(SEC-USR-TYPE, UTYPE09I)
+  } else if ((WS-IDX == 10)) {
+    DataUtils::setValue(SEC-USR-ID, USRID10I)
+    DataUtils::setValue(SEC-USR-ID, CDEMO-CU00-USRID-LAST)
+    DataUtils::setValue(SEC-USR-FNAME, FNAME10I)
+    DataUtils::setValue(SEC-USR-LNAME, LNAME10I)
+    DataUtils::setValue(SEC-USR-TYPE, UTYPE10I)
+  } else {
+    comment("Do nothing", false)
+  }
+
+Process initializeUserData()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      INITIALIZE-USER-DATA", true)
+  comment("----------------------------------------------------------------*", true)
+  multif ((WS-IDX == 1)) {
+    DataUtils::setToBlank(USRID01I)
+    DataUtils::setToBlank(FNAME01I)
+    DataUtils::setToBlank(LNAME01I)
+    DataUtils::setToBlank(UTYPE01I)
+  } else if ((WS-IDX == 2)) {
+    DataUtils::setToBlank(USRID02I)
+    DataUtils::setToBlank(FNAME02I)
+    DataUtils::setToBlank(LNAME02I)
+    DataUtils::setToBlank(UTYPE02I)
+  } else if ((WS-IDX == 3)) {
+    DataUtils::setToBlank(USRID03I)
+    DataUtils::setToBlank(FNAME03I)
+    DataUtils::setToBlank(LNAME03I)
+    DataUtils::setToBlank(UTYPE03I)
+  } else if ((WS-IDX == 4)) {
+    DataUtils::setToBlank(USRID04I)
+    DataUtils::setToBlank(FNAME04I)
+    DataUtils::setToBlank(LNAME04I)
+    DataUtils::setToBlank(UTYPE04I)
+  } else if ((WS-IDX == 5)) {
+    DataUtils::setToBlank(USRID05I)
+    DataUtils::setToBlank(FNAME05I)
+    DataUtils::setToBlank(LNAME05I)
+    DataUtils::setToBlank(UTYPE05I)
+  } else if ((WS-IDX == 6)) {
+    DataUtils::setToBlank(USRID06I)
+    DataUtils::setToBlank(FNAME06I)
+    DataUtils::setToBlank(LNAME06I)
+    DataUtils::setToBlank(UTYPE06I)
+  } else if ((WS-IDX == 7)) {
+    DataUtils::setToBlank(USRID07I)
+    DataUtils::setToBlank(FNAME07I)
+    DataUtils::setToBlank(LNAME07I)
+    DataUtils::setToBlank(UTYPE07I)
+  } else if ((WS-IDX == 8)) {
+    DataUtils::setToBlank(USRID08I)
+    DataUtils::setToBlank(FNAME08I)
+    DataUtils::setToBlank(LNAME08I)
+    DataUtils::setToBlank(UTYPE08I)
+  } else if ((WS-IDX == 9)) {
+    DataUtils::setToBlank(USRID09I)
+    DataUtils::setToBlank(FNAME09I)
+    DataUtils::setToBlank(LNAME09I)
+    DataUtils::setToBlank(UTYPE09I)
+  } else if ((WS-IDX == 10)) {
+    DataUtils::setToBlank(USRID10I)
+    DataUtils::setToBlank(FNAME10I)
+    DataUtils::setToBlank(LNAME10I)
+    DataUtils::setToBlank(UTYPE10I)
+  } else {
+    comment("Do nothing", false)
+  }
+
+Process returnToPrevScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      RETURN-TO-PREV-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  if ((DataUtils::isLowValue(CDEMO-TO-PROGRAM) || DataUtils::isBlank(CDEMO-TO-PROGRAM))) {
+    CDEMO-TO-PROGRAM = "COSGN00C"
+  }
+  DataUtils::setValue(WS-TRANID, CDEMO-FROM-TRANID)
+  DataUtils::setValue(WS-PGMNAME, CDEMO-FROM-PROGRAM)
+  DataUtils::setToZeroes(CDEMO-PGM-CONTEXT)
+  @XCTLBuilder.newInstance().withProgram(CDEMO-TO-PROGRAM).withNonParentCommarea(CARDDEMO-COMMAREA).execute().handleException()
+
+Process sendUsrlstScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      SEND-USRLST-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  callProcess populateHeaderInfo()
+  ERRMSGO = WS-MESSAGE
+  if (SEND-ERASE-YES) {
+    @SendMapBuilder.newInstance().withMap("COUSR0A").withMapset("COUSR00").withData(COUSR0AO).withErase().withCursor().execute().handleException()
+  } else {
+    @SendMapBuilder.newInstance().withMap("COUSR0A").withMapset("COUSR00").withData(COUSR0AO).withCursor().execute().handleException()
+  }
+
+Process receiveUsrlstScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      RECEIVE-USRLST-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  @ReceiveMapBuilder.newInstance().withMap("COUSR0A").withMapset("COUSR00").into(COUSR0AI).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+
+Process populateHeaderInfo()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      POPULATE-HEADER-INFO", true)
+  comment("----------------------------------------------------------------*", true)
+  WS-CURDATE-DATA = DateHelper::getFormattedDate("yyyyMMddHHmmssSSZZZ")
+  DataUtils::setValue(CCDA-TITLE01, TITLE01O)
+  DataUtils::setValue(CCDA-TITLE02, TITLE02O)
+  DataUtils::setValue(WS-TRANID, TRNNAMEO)
+  DataUtils::setValue(WS-PGMNAME, PGMNAMEO)
+  WS-CURDATE-MM = WS-CURDATE-MONTH
+  WS-CURDATE-DD = WS-CURDATE-DAY
+  WS-CURDATE-YY = WS-DATE-TIME.WS-CURDATE-DATA.WS-CURDATE.WS-CURDATE-YEAR[2:2]
+  CURDATEO = WS-CURDATE-MM-DD-YY
+  WS-CURTIME-HH = WS-CURTIME-HOURS
+  WS-CURTIME-MM = WS-CURTIME-MINUTE
+  WS-CURTIME-SS = WS-CURTIME-SECOND
+  CURTIMEO = WS-CURTIME-HH-MM-SS
+
+Process startbrUserSecFile()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      STARTBR-USER-SEC-FILE", true)
+  comment("----------------------------------------------------------------*", true)
+  @JicsFileBuilder.newInstance(WS-USRSEC-FILE).startBrowse().recordIndentificationField(SEC-USR-ID).keyLength(DataUtils::sizeOf(SEC-USR-ID), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    comment("Do nothing", false)
+  } else if ((WS-RESP-CD == Jics::responseCode("NOTFND"))) {
+    comment("Do nothing", false)
+    USER-SEC-EOF = true
+    WS-MESSAGE = "You are at the top of the page..."
+    USRIDINL = -1
+    callProcess sendUsrlstScreen()
+  } else {
+    LoggerUtils::info("RESP:", WS-RESP-CD, "REAS:", WS-REAS-CD)
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Unable to lookup User..."
+    USRIDINL = -1
+    callProcess sendUsrlstScreen()
+  }
+
+Process readnextUserSecFile()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      READNEXT-USER-SEC-FILE", true)
+  comment("----------------------------------------------------------------*", true)
+  @JicsFileBuilder.newInstance(WS-USRSEC-FILE).readNext().into(SEC-USER-DATA).length(DataUtils::sizeOf(SEC-USER-DATA)).recordIndentificationField(SEC-USR-ID).keyLength(DataUtils::sizeOf(SEC-USR-ID), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    comment("Do nothing", false)
+  } else if ((WS-RESP-CD == Jics::responseCode("ENDFILE"))) {
+    comment("Do nothing", false)
+    USER-SEC-EOF = true
+    WS-MESSAGE = "You have reached the bottom of the page..."
+    USRIDINL = -1
+    callProcess sendUsrlstScreen()
+  } else {
+    LoggerUtils::info("RESP:", WS-RESP-CD, "REAS:", WS-REAS-CD)
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Unable to lookup User..."
+    USRIDINL = -1
+    callProcess sendUsrlstScreen()
+  }
+
+Process readprevUserSecFile()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      READPREV-USER-SEC-FILE", true)
+  comment("----------------------------------------------------------------*", true)
+  @JicsFileBuilder.newInstance(WS-USRSEC-FILE).readPrev().into(SEC-USER-DATA).length(DataUtils::sizeOf(SEC-USER-DATA)).recordIndentificationField(SEC-USR-ID).keyLength(DataUtils::sizeOf(SEC-USR-ID), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    comment("Do nothing", false)
+  } else if ((WS-RESP-CD == Jics::responseCode("ENDFILE"))) {
+    comment("Do nothing", false)
+    USER-SEC-EOF = true
+    WS-MESSAGE = "You have reached the top of the page..."
+    USRIDINL = -1
+    callProcess sendUsrlstScreen()
+  } else {
+    LoggerUtils::info("RESP:", WS-RESP-CD, "REAS:", WS-REAS-CD)
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Unable to lookup User..."
+    USRIDINL = -1
+    callProcess sendUsrlstScreen()
+  }
+
+Process endbrUserSecFile()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      ENDBR-USER-SEC-FILE", true)
+  comment("----------------------------------------------------------------*", true)
+  @JicsFileBuilder.newInstance(WS-USRSEC-FILE).endBrowse().execute().handleException()
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:12:34 CDT", false)

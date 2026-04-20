@@ -1,0 +1,63 @@
+{
+  "name": "COTRTLIC.cbl",
+  "relPath": "app/app-transaction-type-db2/cbl/COTRTLIC.cbl",
+  "nbLines": 2098,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.522",
+    "endDate": "2026-02-05 17:39:38.364",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/app-transaction-type-db2/cbl/COTRTLIC.cbl.ds",
+      "cobol/dsl/app/app-transaction-type-db2/cbl/COTRTLIC.cbl.prepro",
+      "cobol/dsl/app/app-transaction-type-db2/cbl/COTRTLIC.cbl.stm"
+    ],
+    "tags": [
+      "HAS_CICS",
+      "HAS_SQL"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.577",
+    "status": "SUCCESS",
+    "outputs": [
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/context/CotrtlicConfiguration.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/context/CotrtlicContext.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/CardRecord.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/CarddemoCommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/CcWorkAreas.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/CcdaCommonMessages.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/CcdaScreenTitle.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/DcltransactionType.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/Dfhaid.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/Dfhbmsca.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/Dfhcommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/Dfheiblk.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/Group1.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/LitAllAlphaFrom.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/LitAllAlphanumFrom.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/LitAllNumFrom.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/LitAlphaSpacesTo.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/LitAlphanumSpacesTo.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/LitNumSpacesTo.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/SecUserData.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/Sqlca.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/WsCommarea.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/WsConstants.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/WsDateTime.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/WsMiscStorage.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cotrtlic/business/model/WsThisProgcommarea.java",
+      "app-pom/app-service/src/main/java/com/company/app/cotrtlic/service/CotrtlicProcess.java",
+      "app-pom/app-service/src/main/java/com/company/app/cotrtlic/service/impl/CotrtlicProcessImpl.java",
+      "app-pom/app-service/src/main/java/com/company/app/program/Cotrtlic.java",
+      "app-pom/app-service/src/main/resources/sql/COTRTLIC.sql"
+    ],
+    "tags": []
+  }
+}

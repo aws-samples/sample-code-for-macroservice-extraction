@@ -1,0 +1,17 @@
+{
+  "name": "COACTVW.bms",
+  "relPath": "app/bms/COACTVW.bms",
+  "nbLines": 378,
+  "language": "BMS",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.943",
+    "endDate": "2026-02-05 17:38:56.983",
+    "status": "SUCCESS",
+    "outputs": [
+      "bms/app/bms/COACTVW.bms.json"
+    ],
+    "tags": []
+  }
+}

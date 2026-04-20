@@ -1,0 +1,28 @@
+{
+  "name": "COMBTRAN.jcl",
+  "relPath": "app/jcl/COMBTRAN.jcl",
+  "nbLines": 52,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:28.714",
+    "endDate": "2026-02-05 17:39:28.850",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/jcl/COMBTRAN.jcl.groovy",
+      "jcl/prepro/app/jcl/COMBTRAN.jcl.prepro"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.505",
+    "status": "SUCCESS",
+    "outputs": [],
+    "tags": []
+  }
+}

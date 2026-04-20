@@ -1,0 +1,123 @@
+Module Cobtupdt (entry: _0001OpenFiles)
+Source: ""
+ProgramId: "COBTUPDT"
+
+
+Process _0001OpenFiles()
+  comment("PROGRAM-ID.COBTUPDT.", true)
+  callProcess _0001OpenFiles1()
+  callProcess _1002ReadRecords()
+  while ((LASTREC != "Y")) {
+    callProcess _1003TreatRecord()
+    callProcess _1002ReadRecords()
+  }
+  callProcess _2001CloseStop()
+  ExecutionController::stopRunUnit()
+
+Process _0001OpenFiles1()
+  comment("*************************************** *************************", true)
+  comment(" Program:     COBTUPDT.CBL                                      *", true)
+  comment(" Layer:       Business logic                                    *", true)
+  comment(" Function:    Update Transaction type based on user input       *", true)
+  comment("*****************************************************************", true)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", true)
+  comment(" All Rights Reserved.", true)
+  comment("", true)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", true)
+  comment(" You may not use this file except in compliance with the License.", true)
+  comment(" You may obtain a copy of the License at", true)
+  comment("", true)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", true)
+  comment("", true)
+  comment(" Unless required by applicable law or agreed to in writing,", true)
+  comment(" software distributed under the License is distributed on an", true)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", true)
+  comment(" either express or implied. See the License for the specific", true)
+  comment(" language governing permissions and limitations under the License", true)
+  comment("*****************************************************************", true)
+  SequentialFile::open("INPUT", "TR-RECORD")
+  if ((WS-INF-STATUS == "00")) {
+    LoggerUtils::info("OPEN FILE OK")
+  } else {
+    LoggerUtils::info("OPEN FILE NOT OK")
+  }
+
+Process _1002ReadRecords()
+  if (SequentialFile::readNext("TR-RECORD")) {
+    WS-INPUT-REC = WS-INPUT-VARS
+  }
+  if (SequentialFile::atEnd("TR-RECORD")) {
+    LASTREC = "Y"
+  }
+  if ((LASTREC != "Y")) {
+    LoggerUtils::info("PROCESSING   ", WS-INPUT-REC)
+  }
+
+Process _1003TreatRecord()
+  multif ((INPUT-REC-TYPE == "A")) {
+    LoggerUtils::info("ADDING RECORD")
+    callProcess _10031InsertDb()
+  } else if ((INPUT-REC-TYPE == "U")) {
+    LoggerUtils::info("UPDATING RECORD")
+    callProcess _10032UpdateDb()
+  } else if ((INPUT-REC-TYPE == "D")) {
+    LoggerUtils::info("DELETING RECORD")
+    callProcess _10033DeleteDb()
+  } else if ((INPUT-REC-TYPE == "*")) {
+    LoggerUtils::info("IGNORING COMMENTED LINE")
+  } else {
+    @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize("ERROR: TYPE NOT VALID").end()
+    callProcess _9999Abend()
+  }
+
+Process _10031InsertDb()
+  comment("****************************************************************", false)
+  comment(" SQL TO INSERT THE RECORD", false)
+  comment("****************************************************************", false)
+  @QueryBuilder.newInstance(SQLCA).occursNumber(1).insertInto("CARDDEMO.TRANSACTION_TYPE").columns("TR_TYPE", "TR_DESCRIPTION").startRow().value(INPUT-REC-NUMBER).value(INPUT-REC-DESC).endRow().execute()
+  WS-VAR-SQLCODE = SQLCODE
+  multif ((SQLCODE == 0)) {
+    LoggerUtils::info("RECORD INSERTED SUCCESSFULLY")
+  } else if ((SQLCODE < 0)) {
+    @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize("Error accessing:").addDelimitedBySize(" TRANSACTION_TYPE table. SQLCODE:").addDelimitedBySize(WS-VAR-SQLCODE).end()
+    callProcess _9999Abend()
+  }
+
+Process _10032UpdateDb()
+  comment("****************************************************************", false)
+  comment(" SQL TO UPDATE THE RECORD", false)
+  comment("****************************************************************", false)
+  @QueryBuilder.newInstance(SQLCA).occursNumber(2).update("CARDDEMO.TRANSACTION_TYPE").setColVal("TR_DESCRIPTION", INPUT-REC-DESC).where("TR_TYPE = :INPUT-REC-NUMBER").mapParameter("INPUT-REC-NUMBER", INPUT-REC-NUMBER).execute()
+  WS-VAR-SQLCODE = SQLCODE
+  multif ((SQLCODE == 0)) {
+    LoggerUtils::info("RECORD UPDATED SUCCESSFULLY")
+  } else if ((SQLCODE == 100)) {
+    @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize("No records found.").end()
+    callProcess _9999Abend()
+  } else if ((SQLCODE < 0)) {
+    @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize("Error accessing:").addDelimitedBySize(" TRANSACTION_TYPE table. SQLCODE:").addDelimitedBySize(WS-VAR-SQLCODE).end()
+    callProcess _9999Abend()
+  }
+
+Process _10033DeleteDb()
+  comment("****************************************************************", false)
+  comment(" SQL TO DELETE THE RECORD", false)
+  comment("****************************************************************", false)
+  @QueryBuilder.newInstance(SQLCA).occursNumber(3).deleteFrom("CARDDEMO.TRANSACTION_TYPE").where("TR_TYPE = :INPUT-REC-NUMBER").mapParameter("INPUT-REC-NUMBER", INPUT-REC-NUMBER).execute()
+  WS-VAR-SQLCODE = SQLCODE
+  multif ((SQLCODE == 0)) {
+    LoggerUtils::info("RECORD DELETED SUCCESSFULLY")
+  } else if ((SQLCODE == 100)) {
+    @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize("No records found.").end()
+    callProcess _9999Abend()
+  } else if ((SQLCODE < 0)) {
+    @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize("Error accessing:").addDelimitedBySize(" TRANSACTION_TYPE table. SQLCODE:").addDelimitedBySize(WS-VAR-SQLCODE).end()
+    callProcess _9999Abend()
+  }
+
+Process _9999Abend()
+  LoggerUtils::info(WS-RETURN-MSG)
+  Context::returnCode = 4
+
+Process _2001CloseStop()
+  SequentialFile::close("TR-RECORD")

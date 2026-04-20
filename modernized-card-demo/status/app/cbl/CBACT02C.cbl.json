@@ -1,0 +1,45 @@
+{
+  "name": "CBACT02C.cbl",
+  "relPath": "app/cbl/CBACT02C.cbl",
+  "nbLines": 178,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:57.096",
+    "endDate": "2026-02-05 17:38:59.826",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/cbl/CBACT02C.cbl.ds",
+      "cobol/dsl/app/cbl/CBACT02C.cbl.prepro",
+      "cobol/dsl/app/cbl/CBACT02C.cbl.stm"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.562",
+    "status": "SUCCESS",
+    "outputs": [
+      "app-pom/app-entities/src/main/java/com/company/app/cbact02c/business/context/Cbact02cConfiguration.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact02c/business/context/Cbact02cContext.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact02c/business/model/Abcode.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact02c/business/model/ApplResult.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact02c/business/model/CardRecord.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact02c/business/model/CardfileFile.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact02c/business/model/CardfileStatus.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact02c/business/model/EndOfFile.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact02c/business/model/Group1.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact02c/business/model/IoStatus.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact02c/business/model/IoStatus04.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact02c/business/model/Timing.java",
+      "app-pom/app-service/src/main/java/com/company/app/cbact02c/service/Cbact02cProcess.java",
+      "app-pom/app-service/src/main/java/com/company/app/cbact02c/service/impl/Cbact02cProcessImpl.java",
+      "app-pom/app-service/src/main/java/com/company/app/program/Cbact02c.java"
+    ],
+    "tags": []
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "name": "DBUNLDGS.CBL",
+  "relPath": "app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL",
+  "nbLines": 366,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.028",
+    "endDate": "2026-02-05 17:39:02.861",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL.ds",
+      "cobol/dsl/app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL.prepro",
+      "cobol/dsl/app/app-authorization-ims-db2-mq/cbl/DBUNLDGS.CBL.stm"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.626",
+    "endDate": "2026-02-05 17:40:29.595",
+    "status": "SUCCESS",
+    "outputs": [
+      "app-pom/app-entities/src/main/java/com/company/app/dbunldgs/business/context/DbunldgsConfiguration.java",
+      "app-pom/app-entities/src/main/java/com/company/app/dbunldgs/business/context/DbunldgsContext.java",
+      "app-pom/app-entities/src/main/java/com/company/app/dbunldgs/business/model/ChildUnqualSsa.java",
+      "app-pom/app-entities/src/main/java/com/company/app/dbunldgs/business/model/FuncCodes.java",
+      "app-pom/app-entities/src/main/java/com/company/app/dbunldgs/business/model/Opfil1Rec.java",
+      "app-pom/app-entities/src/main/java/com/company/app/dbunldgs/business/model/Opfil2Rec.java",
+      "app-pom/app-entities/src/main/java/com/company/app/dbunldgs/business/model/Padflpcb.java",
+      "app-pom/app-entities/src/main/java/com/company/app/dbunldgs/business/model/Pasflpcb.java",
+      "app-pom/app-entities/src/main/java/com/company/app/dbunldgs/business/model/Pautbpcb.java",
+      "app-pom/app-entities/src/main/java/com/company/app/dbunldgs/business/model/PendingAuthDetails.java",
+      "app-pom/app-entities/src/main/java/com/company/app/dbunldgs/business/model/PendingAuthSummary.java",
+      "app-pom/app-entities/src/main/java/com/company/app/dbunldgs/business/model/PrmInfo.java",
+      "app-pom/app-entities/src/main/java/com/company/app/dbunldgs/business/model/RootUnqualSsa.java",
+      "app-pom/app-entities/src/main/java/com/company/app/dbunldgs/business/model/WsImsVariables.java",
+      "app-pom/app-entities/src/main/java/com/company/app/dbunldgs/business/model/WsVariables.java",
+      "app-pom/app-service/src/main/java/com/company/app/dbunldgs/service/DbunldgsProcess.java",
+      "app-pom/app-service/src/main/java/com/company/app/dbunldgs/service/impl/DbunldgsProcessImpl.java",
+      "app-pom/app-service/src/main/java/com/company/app/program/Dbunldgs.java"
+    ],
+    "tags": []
+  }
+}

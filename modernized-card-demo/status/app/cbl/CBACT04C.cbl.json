@@ -1,0 +1,62 @@
+{
+  "name": "CBACT04C.cbl",
+  "relPath": "app/cbl/CBACT04C.cbl",
+  "nbLines": 652,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:59.805",
+    "endDate": "2026-02-05 17:39:07.787",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/cbl/CBACT04C.cbl.ds",
+      "cobol/dsl/app/cbl/CBACT04C.cbl.prepro",
+      "cobol/dsl/app/cbl/CBACT04C.cbl.stm"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.555",
+    "status": "SUCCESS",
+    "outputs": [
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/context/Cbact04cConfiguration.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/context/Cbact04cContext.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/Abcode.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/AccountFile.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/AccountRecord.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/AcctfileStatus.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/ApplResult.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/CardXrefRecord.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/CobolTs.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/DisGroupRecord.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/DiscgrpFile.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/DiscgrpStatus.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/EndOfFile.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/ExternalParms.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/Group1.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/Group2.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/IoStatus.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/IoStatus04.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/TcatbalFile.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/TcatbalfStatus.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/Timing.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/TranCatBalRecord.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/TranRecord.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/TranfileStatus.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/TransactFile.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/WsCounters.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/WsMiscVars.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/XrefFile.java",
+      "app-pom/app-entities/src/main/java/com/company/app/cbact04c/business/model/XreffileStatus.java",
+      "app-pom/app-service/src/main/java/com/company/app/cbact04c/service/Cbact04cProcess.java",
+      "app-pom/app-service/src/main/java/com/company/app/cbact04c/service/impl/Cbact04cProcessImpl.java",
+      "app-pom/app-service/src/main/java/com/company/app/program/Cbact04c.java"
+    ],
+    "tags": []
+  }
+}

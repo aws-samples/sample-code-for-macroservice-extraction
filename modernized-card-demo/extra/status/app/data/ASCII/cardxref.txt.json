@@ -1,0 +1,15 @@
+{
+  "name": "cardxref.txt",
+  "relPath": "app/data/ASCII/cardxref.txt",
+  "nbLines": 50,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

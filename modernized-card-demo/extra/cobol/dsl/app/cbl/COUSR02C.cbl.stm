@@ -1,0 +1,299 @@
+Module Cousr02c (entry: mainPara)
+Source: ""
+ProgramId: "COUSR02C"
+
+
+Process mainPara()
+  comment("PROGRAM-ID.COUSR02C.", true)
+  comment(" AUTHOR.     AWS.", true)
+  comment("", true)
+  DataUtils::bind(DFHEIBLK, ArgUtils::get(0))
+  DataUtils::bind(DFHCOMMAREA, ArgUtils::get(1))
+  comment("*****************************************************************", false)
+  comment(" Program     : COUSR02C.CBL", false)
+  comment(" Application : CardDemo", false)
+  comment(" Type        : CICS COBOL Program", false)
+  comment(" Function    : Update a user in USRSEC file", false)
+  comment("*****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("*****************************************************************", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                     WORKING STORAGE SECTION", false)
+  comment("----------------------------------------------------------------*", false)
+  comment(" No background transparency", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                        LINKAGE SECTION", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                       PROCEDURE DIVISION", false)
+  comment("----------------------------------------------------------------*", false)
+  ERR-FLG-OFF = true
+  USR-MODIFIED-NO = true
+  DataUtils::setToBlank(WS-MESSAGE)
+  DataUtils::setToBlank(ERRMSGO)
+  if ((EIBCALEN == 0)) {
+    CDEMO-TO-PROGRAM = "COSGN00C"
+    callProcess returnToPrevScreen()
+  } else {
+    CARDDEMO-COMMAREA = DFHCOMMAREA[0:EIBCALEN]
+    if (!(CDEMO-PGM-REENTER)) {
+      CDEMO-PGM-REENTER = true
+      COUSR2AO = #LOW_VALUE
+      USRIDINL = -1
+      if ((!(DataUtils::isBlank(CDEMO-CU02-USR-SELECTED)) && !(DataUtils::isLowValue(CDEMO-CU02-USR-SELECTED)))) {
+        DataUtils::setValue(CDEMO-CU02-USR-SELECTED, USRIDINI)
+        callProcess processEnterKey()
+      }
+      callProcess sendUsrupdScreen()
+    } else {
+      callProcess receiveUsrupdScreen()
+      multif ((EIBAID == DFHENTER)) {
+        callProcess processEnterKey()
+      } else if ((EIBAID == DFHPF3)) {
+        callProcess updateUserInfo()
+        if ((DataUtils::isBlank(CDEMO-FROM-PROGRAM) || DataUtils::isLowValue(CDEMO-FROM-PROGRAM))) {
+          CDEMO-TO-PROGRAM = "COADM01C"
+        } else {
+          DataUtils::setValue(CDEMO-FROM-PROGRAM, CDEMO-TO-PROGRAM)
+        }
+        callProcess returnToPrevScreen()
+      } else if ((EIBAID == DFHPF4)) {
+        callProcess clearCurrentScreen()
+      } else if ((EIBAID == DFHPF5)) {
+        callProcess updateUserInfo()
+      } else if ((EIBAID == DFHPF12)) {
+        CDEMO-TO-PROGRAM = "COADM01C"
+        callProcess returnToPrevScreen()
+      } else {
+        WS-ERR-FLG = "Y"
+        WS-MESSAGE = CCDA-MSG-INVALID-KEY
+        callProcess sendUsrupdScreen()
+      }
+    }
+  }
+  @ReturnBuilder.newInstance().withTransID(WS-TRANID).withCommarea(CARDDEMO-COMMAREA).execute().handleException()
+
+Process processEnterKey()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      PROCESS-ENTER-KEY", true)
+  comment("----------------------------------------------------------------*", true)
+  multif ((DataUtils::isBlank(USRIDINI) || DataUtils::isLowValue(USRIDINI))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "User ID can NOT be empty..."
+    USRIDINL = -1
+    callProcess sendUsrupdScreen()
+  } else {
+    USRIDINL = -1
+    comment("Do nothing", false)
+  }
+  if (!(ERR-FLG-ON)) {
+    DataUtils::setToBlank(FNAMEI)
+    DataUtils::setToBlank(LNAMEI)
+    DataUtils::setToBlank(PASSWDI)
+    DataUtils::setToBlank(USRTYPEI)
+    DataUtils::setValue(USRIDINI, SEC-USR-ID)
+    callProcess readUserSecFile()
+  }
+  if (!(ERR-FLG-ON)) {
+    DataUtils::setValue(SEC-USR-FNAME, FNAMEI)
+    DataUtils::setValue(SEC-USR-LNAME, LNAMEI)
+    DataUtils::setValue(SEC-USR-PWD, PASSWDI)
+    DataUtils::setValue(SEC-USR-TYPE, USRTYPEI)
+    callProcess sendUsrupdScreen()
+  }
+
+Process updateUserInfo()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      UPDATE-USER-INFO", true)
+  comment("----------------------------------------------------------------*", true)
+  multif ((DataUtils::isBlank(USRIDINI) || DataUtils::isLowValue(USRIDINI))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "User ID can NOT be empty..."
+    USRIDINL = -1
+    callProcess sendUsrupdScreen()
+  } else if ((DataUtils::isBlank(FNAMEI) || DataUtils::isLowValue(FNAMEI))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "First Name can NOT be empty..."
+    FNAMEL = -1
+    callProcess sendUsrupdScreen()
+  } else if ((DataUtils::isBlank(LNAMEI) || DataUtils::isLowValue(LNAMEI))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Last Name can NOT be empty..."
+    LNAMEL = -1
+    callProcess sendUsrupdScreen()
+  } else if ((DataUtils::isBlank(PASSWDI) || DataUtils::isLowValue(PASSWDI))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Password can NOT be empty..."
+    PASSWDL = -1
+    callProcess sendUsrupdScreen()
+  } else if ((DataUtils::isBlank(USRTYPEI) || DataUtils::isLowValue(USRTYPEI))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "User Type can NOT be empty..."
+    USRTYPEL = -1
+    callProcess sendUsrupdScreen()
+  } else {
+    FNAMEL = -1
+    comment("Do nothing", false)
+  }
+  if (!(ERR-FLG-ON)) {
+    DataUtils::setValue(USRIDINI, SEC-USR-ID)
+    callProcess readUserSecFile()
+    if ((FNAMEI != SEC-USR-FNAME)) {
+      DataUtils::setValue(FNAMEI, SEC-USR-FNAME)
+      USR-MODIFIED-YES = true
+    }
+    if ((LNAMEI != SEC-USR-LNAME)) {
+      DataUtils::setValue(LNAMEI, SEC-USR-LNAME)
+      USR-MODIFIED-YES = true
+    }
+    if ((PASSWDI != SEC-USR-PWD)) {
+      DataUtils::setValue(PASSWDI, SEC-USR-PWD)
+      USR-MODIFIED-YES = true
+    }
+    if ((USRTYPEI != SEC-USR-TYPE)) {
+      DataUtils::setValue(USRTYPEI, SEC-USR-TYPE)
+      USR-MODIFIED-YES = true
+    }
+    if (USR-MODIFIED-YES) {
+      callProcess updateUserSecFile()
+    } else {
+      WS-MESSAGE = "Please modify to update ..."
+      DataUtils::setValue(DFHRED, ERRMSGC)
+      callProcess sendUsrupdScreen()
+    }
+  }
+
+Process returnToPrevScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      RETURN-TO-PREV-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  if ((DataUtils::isLowValue(CDEMO-TO-PROGRAM) || DataUtils::isBlank(CDEMO-TO-PROGRAM))) {
+    CDEMO-TO-PROGRAM = "COSGN00C"
+  }
+  DataUtils::setValue(WS-TRANID, CDEMO-FROM-TRANID)
+  DataUtils::setValue(WS-PGMNAME, CDEMO-FROM-PROGRAM)
+  DataUtils::setToZeroes(CDEMO-PGM-CONTEXT)
+  @XCTLBuilder.newInstance().withProgram(CDEMO-TO-PROGRAM).withNonParentCommarea(CARDDEMO-COMMAREA).execute().handleException()
+
+Process sendUsrupdScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      SEND-USRUPD-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  callProcess populateHeaderInfo()
+  ERRMSGO = WS-MESSAGE
+  @SendMapBuilder.newInstance().withMap("COUSR2A").withMapset("COUSR02").withData(COUSR2AO).withErase().withCursor().execute().handleException()
+
+Process receiveUsrupdScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      RECEIVE-USRUPD-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  @ReceiveMapBuilder.newInstance().withMap("COUSR2A").withMapset("COUSR02").into(COUSR2AI).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+
+Process populateHeaderInfo()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      POPULATE-HEADER-INFO", true)
+  comment("----------------------------------------------------------------*", true)
+  WS-CURDATE-DATA = DateHelper::getFormattedDate("yyyyMMddHHmmssSSZZZ")
+  DataUtils::setValue(CCDA-TITLE01, TITLE01O)
+  DataUtils::setValue(CCDA-TITLE02, TITLE02O)
+  DataUtils::setValue(WS-TRANID, TRNNAMEO)
+  DataUtils::setValue(WS-PGMNAME, PGMNAMEO)
+  WS-CURDATE-MM = WS-CURDATE-MONTH
+  WS-CURDATE-DD = WS-CURDATE-DAY
+  WS-CURDATE-YY = WS-DATE-TIME.WS-CURDATE-DATA.WS-CURDATE.WS-CURDATE-YEAR[2:2]
+  CURDATEO = WS-CURDATE-MM-DD-YY
+  WS-CURTIME-HH = WS-CURTIME-HOURS
+  WS-CURTIME-MM = WS-CURTIME-MINUTE
+  WS-CURTIME-SS = WS-CURTIME-SECOND
+  CURTIMEO = WS-CURTIME-HH-MM-SS
+
+Process readUserSecFile()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      READ-USER-SEC-FILE", true)
+  comment("----------------------------------------------------------------*", true)
+  @JicsFileBuilder.newInstance(WS-USRSEC-FILE).read().setIsolationLevel("UPDATE").updateNoToken().into(SEC-USER-DATA).length(DataUtils::sizeOf(SEC-USER-DATA)).recordIndentificationField(SEC-USR-ID).keyLength(DataUtils::sizeOf(SEC-USR-ID), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    comment("Do nothing", false)
+    WS-MESSAGE = "Press PF5 key to save your updates ..."
+    DataUtils::setValue(DFHNEUTR, ERRMSGC)
+    callProcess sendUsrupdScreen()
+  } else if ((WS-RESP-CD == Jics::responseCode("NOTFND"))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "User ID NOT found..."
+    USRIDINL = -1
+    callProcess sendUsrupdScreen()
+  } else {
+    LoggerUtils::info("RESP:", WS-RESP-CD, "REAS:", WS-REAS-CD)
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Unable to lookup User..."
+    FNAMEL = -1
+    callProcess sendUsrupdScreen()
+  }
+
+Process updateUserSecFile()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      UPDATE-USER-SEC-FILE", true)
+  comment("----------------------------------------------------------------*", true)
+  @JicsFileBuilder.newInstance(WS-USRSEC-FILE).rewrite().from(SEC-USER-DATA).length(DataUtils::sizeOf(SEC-USER-DATA)).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    DataUtils::setToBlank(WS-MESSAGE)
+    DataUtils::setValue(DFHGREEN, ERRMSGC)
+    @StringConcatenationBuilder.newInstance(WS-MESSAGE).addDelimitedBySize("User ").addDelimitedByLiteral(SEC-USR-ID, " ").addDelimitedBySize(" has been updated ...").end()
+    callProcess sendUsrupdScreen()
+  } else if ((WS-RESP-CD == Jics::responseCode("NOTFND"))) {
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "User ID NOT found..."
+    USRIDINL = -1
+    callProcess sendUsrupdScreen()
+  } else {
+    LoggerUtils::info("RESP:", WS-RESP-CD, "REAS:", WS-REAS-CD)
+    WS-ERR-FLG = "Y"
+    WS-MESSAGE = "Unable to Update User..."
+    FNAMEL = -1
+    callProcess sendUsrupdScreen()
+  }
+
+Process clearCurrentScreen()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      CLEAR-CURRENT-SCREEN", true)
+  comment("----------------------------------------------------------------*", true)
+  callProcess initializeAllFields()
+  callProcess sendUsrupdScreen()
+
+Process initializeAllFields()
+  comment("----------------------------------------------------------------*", true)
+  comment("                      INITIALIZE-ALL-FIELDS", true)
+  comment("----------------------------------------------------------------*", true)
+  USRIDINL = -1
+  DataUtils::setToBlank(USRIDINI)
+  DataUtils::setToBlank(FNAMEI)
+  DataUtils::setToBlank(LNAMEI)
+  DataUtils::setToBlank(PASSWDI)
+  DataUtils::setToBlank(USRTYPEI)
+  DataUtils::setToBlank(WS-MESSAGE)
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:12:34 CDT", false)

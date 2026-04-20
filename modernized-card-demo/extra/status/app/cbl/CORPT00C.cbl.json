@@ -1,0 +1,21 @@
+{
+  "name": "CORPT00C.cbl",
+  "relPath": "app/cbl/CORPT00C.cbl",
+  "nbLines": 649,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:13.865",
+    "endDate": "2026-02-05 17:39:32.770",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/cbl/CORPT00C.cbl.ds",
+      "cobol/dsl/app/cbl/CORPT00C.cbl.prepro",
+      "cobol/dsl/app/cbl/CORPT00C.cbl.stm"
+    ],
+    "tags": [
+      "HAS_CICS"
+    ]
+  }
+}

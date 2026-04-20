@@ -1,0 +1,18 @@
+{
+  "name": "CREADB21.jcl",
+  "relPath": "app/app-transaction-type-db2/jcl/CREADB21.jcl",
+  "nbLines": 84,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.622",
+    "endDate": "2026-02-05 17:38:56.939",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/app-transaction-type-db2/jcl/CREADB21.jcl.groovy",
+      "jcl/prepro/app/app-transaction-type-db2/jcl/CREADB21.jcl.prepro"
+    ],
+    "tags": []
+  }
+}

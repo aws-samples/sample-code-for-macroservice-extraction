@@ -1,0 +1,132 @@
+Module Cbstm03b (entry: _0000Start)
+Source: ""
+ProgramId: "CBSTM03B"
+
+
+Process _0000Start()
+  comment("PROGRAM-ID.CBSTM03B.", true)
+  comment(" AUTHOR.        AWS.", true)
+  comment("*****************************************************************", true)
+  comment(" Program     : CBSTM03B.CBL", true)
+  comment(" Application : CardDemo", true)
+  comment(" Type        : BATCH COBOL Subroutine", true)
+  comment(" Function    : Does file processing related to Transact Report", true)
+  comment("*****************************************************************", true)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", true)
+  comment(" All Rights Reserved.", true)
+  comment("", true)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", true)
+  comment(" You may not use this file except in compliance with the License.", true)
+  comment(" You may obtain a copy of the License at", true)
+  comment("", true)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", true)
+  comment("", true)
+  comment(" Unless required by applicable law or agreed to in writing,", true)
+  comment(" software distributed under the License is distributed on an", true)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", true)
+  comment(" either express or implied. See the License for the specific", true)
+  comment(" language governing permissions and limitations under the License", true)
+  comment("*****************************************************************", true)
+  comment(" This program is to called by the statement create program", true)
+  comment(" It does file handling", true)
+  comment("*****************************************************************", true)
+  callProcess _0000Start1()
+  if (Context::isMainProgram()) {
+    ExecutionController::stopRunUnit()
+  }
+
+Process _0000Start1()
+  DataUtils::bind(LK-M03B-AREA, ArgUtils::get(0))
+  multif ((LK-M03B-DD == "TRNXFILE")) {
+    callProcess _1000TrnxfileProc()
+  } else if ((LK-M03B-DD == "XREFFILE")) {
+    callProcess _2000XreffileProc()
+  } else if ((LK-M03B-DD == "CUSTFILE")) {
+    callProcess _3000CustfileProc()
+  } else if ((LK-M03B-DD == "ACCTFILE")) {
+    callProcess _4000AcctfileProc()
+  } else {
+    return
+  }
+
+Process _1000TrnxfileProc()
+  callProcess _1000TrnxfileProc1()
+  LK-M03B-RC = TRNXFILE-STATUS
+
+Process _1000TrnxfileProc1()
+  if (M03B-OPEN) {
+    IndexedFile::open("INPUT", "TRNX-FILE")
+    return
+  }
+  if (M03B-READ) {
+    if (IndexedFile::read("TRNX-FILE")) {
+      LK-M03B-FLDT = FD-TRNXFILE-REC
+    }
+    return
+  }
+  if (M03B-CLOSE) {
+    IndexedFile::close("TRNX-FILE")
+    return
+  }
+
+Process _2000XreffileProc()
+  callProcess _2000XreffileProc1()
+  LK-M03B-RC = XREFFILE-STATUS
+
+Process _2000XreffileProc1()
+  if (M03B-OPEN) {
+    IndexedFile::open("INPUT", "XREF-FILE")
+    return
+  }
+  if (M03B-READ) {
+    if (IndexedFile::read("XREF-FILE")) {
+      LK-M03B-FLDT = FD-XREFFILE-REC
+    }
+    return
+  }
+  if (M03B-CLOSE) {
+    IndexedFile::close("XREF-FILE")
+    return
+  }
+
+Process _3000CustfileProc()
+  callProcess _3000CustfileProc1()
+  LK-M03B-RC = CUSTFILE-STATUS
+
+Process _3000CustfileProc1()
+  if (M03B-OPEN) {
+    IndexedFile::open("INPUT", "CUST-FILE")
+    return
+  }
+  if (M03B-READ-K) {
+    FD-CUST-ID = LK-M03B-AREA.LK-M03B-KEY[0:LK-M03B-KEY-LN]
+    if (IndexedFile::read("CUST-FILE")) {
+      LK-M03B-FLDT = FD-CUSTFILE-REC
+    }
+    return
+  }
+  if (M03B-CLOSE) {
+    IndexedFile::close("CUST-FILE")
+    return
+  }
+
+Process _4000AcctfileProc()
+  callProcess _4000AcctfileProc1()
+  LK-M03B-RC = ACCTFILE-STATUS
+
+Process _4000AcctfileProc1()
+  if (M03B-OPEN) {
+    IndexedFile::open("INPUT", "ACCT-FILE")
+    return
+  }
+  if (M03B-READ-K) {
+    FD-ACCT-ID = LK-M03B-AREA.LK-M03B-KEY[0:LK-M03B-KEY-LN]
+    if (IndexedFile::read("ACCT-FILE")) {
+      LK-M03B-FLDT = FD-ACCTFILE-REC
+    }
+    return
+  }
+  if (M03B-CLOSE) {
+    IndexedFile::close("ACCT-FILE")
+    return
+  }

@@ -1,0 +1,15 @@
+{
+  "name": "AWS.M2.CARDDEMO.CUSTDATA.PS",
+  "relPath": "app/data/EBCDIC/AWS.M2.CARDDEMO.CUSTDATA.PS",
+  "nbLines": 1,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

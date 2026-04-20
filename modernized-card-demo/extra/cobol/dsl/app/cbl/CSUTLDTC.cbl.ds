@@ -1,0 +1,97 @@
+options {
+	initDefaultByte : 0,
+	legacySystem : ZOS,
+	outDD : STDOUT,
+	dateFormatMode : ISO
+}
+
+working storage {
+	# *****************************************************************
+	# ****       CALL TO CEEDAYS                                *******
+	# *****************************************************************
+	#  Copyright Amazon.com, Inc. or its affiliates.
+	#  All Rights Reserved.
+	# 
+	#  Licensed under the Apache License, Version 2.0 (the "License").
+	#  You may not use this file except in compliance with the License.
+	#  You may obtain a copy of the License at
+	# 
+	#     http://www.apache.org/licenses/LICENSE-2.0
+	# 
+	#  Unless required by applicable law or agreed to in writing,
+	#  software distributed under the License is distributed on an
+	#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+	#  either express or implied. See the License for the specific
+	#  language governing permissions and limitations under the License
+	# *****************************************************************
+	# ***  Date passed to CEEDAYS API
+	WS-DATE-TO-TEST : {
+		Vstring-length_2 : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		Vstring-text : {
+			Vstring-char : array[0 .. 256] size in Vstring-length_2 of alphanumeric(length : 1)
+		}
+	},
+	# ***  DATE FORMAT PASSED TO CEEDAYS API
+	WS-DATE-FORMAT : {
+		Vstring-length_3 : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		Vstring-text : {
+			Vstring-char : array[0 .. 256] size in Vstring-length_3 of alphanumeric(length : 1)
+		}
+	},
+	# ***  OUTPUT from CEEDAYS - LILLIAN DATE FORMAT
+	OUTPUT-LILLIAN : signed binary(integerSize : 9, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+	WS-MESSAGE : {
+		union {
+			WS-SEVERITY : alphanumeric(length : 4),
+			WS-SEVERITY-N : zoned(integerSize : 4, fractionalSize : 0)
+		},
+		alphanumeric(length : 11) default value "Mesg Code:",
+		union {
+			WS-MSG-NO : alphanumeric(length : 4),
+			WS-MSG-NO-N : zoned(integerSize : 4, fractionalSize : 0)
+		},
+		alphanumeric(length : 1) default value " ",
+		WS-RESULT : alphanumeric(length : 15),
+		alphanumeric(length : 1) default value " ",
+		alphanumeric(length : 9) default value "TstDate:",
+		WS-DATE : alphanumeric(length : 10) default value " ",
+		alphanumeric(length : 1) default value " ",
+		alphanumeric(length : 10) default value "Mask used:",
+		WS-DATE-FMT : alphanumeric(length : 10),
+		alphanumeric(length : 1) default value " ",
+		alphanumeric(length : 3) default value " "
+	},
+	#  CEEDAYS API FEEDBACK CODE
+	FEEDBACK-CODE : {
+		FEEDBACK-TOKEN-VALUE : {
+			FC-INVALID-DATE : true if in { hexstr("0000000000000000") },
+			FC-INSUFFICIENT-DATA : true if in { hexstr("000309CB59C3C5C5") },
+			FC-BAD-DATE-VALUE : true if in { hexstr("000309CC59C3C5C5") },
+			FC-INVALID-ERA : true if in { hexstr("000309CD59C3C5C5") },
+			FC-UNSUPP-RANGE : true if in { hexstr("000309D159C3C5C5") },
+			FC-INVALID-MONTH : true if in { hexstr("000309D559C3C5C5") },
+			FC-BAD-PIC-STRING : true if in { hexstr("000309D659C3C5C5") },
+			FC-NON-NUMERIC-DATA : true if in { hexstr("000309D859C3C5C5") },
+			FC-YEAR-IN-ERA-ZERO : true if in { hexstr("000309D959C3C5C5") },
+			union {
+				CASE-1-CONDITION-ID : {
+					SEVERITY : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+					MSG-NO : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false)
+				},
+				CASE-2-CONDITION-ID : {
+					CLASS-CODE : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+					CAUSE-CODE : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false)
+				}
+			},
+			CASE-SEV-CTL : alphanumeric(length : 1),
+			FACILITY-ID : alphanumeric(length : 3)
+		},
+		I-S-INFO : signed binary(integerSize : 9, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false)
+	}
+}
+
+linkage {
+	LS-DATE : alphanumeric(length : 10),
+	LS-DATE-FORMAT : alphanumeric(length : 10),
+	LS-RESULT : alphanumeric(length : 80)
+}

@@ -1,0 +1,15 @@
+{
+  "name": "carddata.txt",
+  "relPath": "app/data/ASCII/carddata.txt",
+  "nbLines": 50,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

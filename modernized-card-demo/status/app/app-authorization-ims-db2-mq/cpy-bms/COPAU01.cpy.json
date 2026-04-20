@@ -1,0 +1,23 @@
+{
+  "name": "COPAU01.cpy",
+  "relPath": "app/app-authorization-ims-db2-mq/cpy-bms/COPAU01.cpy",
+  "nbLines": 344,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": []
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "application-definition.json",
+  "relPath": "application-definition.json",
+  "nbLines": 39,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

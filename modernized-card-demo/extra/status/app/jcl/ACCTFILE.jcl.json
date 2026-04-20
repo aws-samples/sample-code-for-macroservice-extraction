@@ -1,0 +1,18 @@
+{
+  "name": "ACCTFILE.jcl",
+  "relPath": "app/jcl/ACCTFILE.jcl",
+  "nbLines": 65,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:28.352",
+    "endDate": "2026-02-05 17:39:28.497",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/jcl/ACCTFILE.jcl.groovy",
+      "jcl/prepro/app/jcl/ACCTFILE.jcl.prepro"
+    ],
+    "tags": []
+  }
+}

@@ -1,0 +1,99 @@
+Module Copaus2c (entry: mainPara)
+Source: ""
+ProgramId: "COPAUS2C"
+
+
+Process mainPara()
+  comment("PROGRAM-ID.COPAUS2C.", true)
+  comment(" AUTHOR.     AWS.", true)
+  comment("", true)
+  DataUtils::bind(DFHEIBLK, ArgUtils::get(0))
+  DataUtils::bind(DFHCOMMAREA, ArgUtils::get(1))
+  comment("*****************************************************************", false)
+  comment(" Program     : COPAUS2C.CBL", false)
+  comment(" Application : CardDemo - Authorization Module", false)
+  comment(" Type        : CICS COBOL IMS DB2 Program", false)
+  comment(" Function    : Mark Authorization Message Fraud", false)
+  comment("*****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("*****************************************************************", false)
+  comment("****************************************************************", false)
+  comment(" THE NUMBER OF COLUMNS DESCRIBED BY THIS DECLARATION IS 26      *", false)
+  comment("****************************************************************", false)
+  @JicsTimeBuilder.newInstance().askTime().absoluteTime(WS-ABS-TIME).execute()
+  @JicsTimeBuilder.newInstance().formatTime().absoluteTime(WS-ABS-TIME).formattedDate(WS-CUR-DATE, "MMDDYY").datesep().execute()
+  DataUtils::setValue(WS-CUR-DATE, PA-FRAUD-RPT-DATE)
+  WS-AUTH-YY = DFHCOMMAREA.WS-FRAUD-AUTH-RECORD.PA-AUTH-ORIG-DATE[0:2]
+  WS-AUTH-MM = DFHCOMMAREA.WS-FRAUD-AUTH-RECORD.PA-AUTH-ORIG-DATE[2:2]
+  WS-AUTH-DD = DFHCOMMAREA.WS-FRAUD-AUTH-RECORD.PA-AUTH-ORIG-DATE[4:2]
+  WS-AUTH-TIME = (999999999 - PA-AUTH-TIME-9C)
+  WS-AUTH-HH = WS-VARIABLES.WS-AUTH-TIME-AN[0:2]
+  WS-AUTH-MI = WS-VARIABLES.WS-AUTH-TIME-AN[2:2]
+  WS-AUTH-SS = WS-VARIABLES.WS-AUTH-TIME-AN[4:2]
+  WS-AUTH-SSS = WS-VARIABLES.WS-AUTH-TIME-AN[6:3]
+  DataUtils::setValue(PA-CARD-NUM, CARD-NUM)
+  AUTH-TS = WS-AUTH-TS
+  DataUtils::setValue(PA-AUTH-TYPE, AUTH-TYPE)
+  DataUtils::setValue(PA-CARD-EXPIRY-DATE, CARD-EXPIRY-DATE)
+  DataUtils::setValue(PA-MESSAGE-TYPE, MESSAGE-TYPE)
+  DataUtils::setValue(PA-MESSAGE-SOURCE, MESSAGE-SOURCE)
+  DataUtils::setValue(PA-AUTH-ID-CODE, AUTH-ID-CODE)
+  DataUtils::setValue(PA-AUTH-RESP-CODE, AUTH-RESP-CODE)
+  DataUtils::setValue(PA-AUTH-RESP-REASON, AUTH-RESP-REASON)
+  PROCESSING-CODE = PA-PROCESSING-CODE
+  DataUtils::setValue(PA-TRANSACTION-AMT, TRANSACTION-AMT)
+  DataUtils::setValue(PA-APPROVED-AMT, APPROVED-AMT)
+  DataUtils::setValue(PA-MERCHANT-CATAGORY-CODE, MERCHANT-CATAGORY-CODE)
+  DataUtils::setValue(PA-ACQR-COUNTRY-CODE, ACQR-COUNTRY-CODE)
+  POS-ENTRY-MODE = PA-POS-ENTRY-MODE
+  DataUtils::setValue(PA-MERCHANT-ID, MERCHANT-ID)
+  MERCHANT-NAME-LEN = DataUtils::sizeOf(PA-MERCHANT-NAME)
+  DataUtils::setValue(PA-MERCHANT-NAME, MERCHANT-NAME-TEXT)
+  DataUtils::setValue(PA-MERCHANT-CITY, MERCHANT-CITY)
+  DataUtils::setValue(PA-MERCHANT-STATE, MERCHANT-STATE)
+  DataUtils::setValue(PA-MERCHANT-ZIP, MERCHANT-ZIP)
+  DataUtils::setValue(PA-TRANSACTION-ID, TRANSACTION-ID)
+  DataUtils::setValue(PA-MATCH-STATUS, MATCH-STATUS)
+  DataUtils::setValue(WS-FRD-ACTION, AUTH-FRAUD)
+  ACCT-ID = WS-ACCT-ID
+  CUST-ID = WS-CUST-ID
+  @QueryBuilder.newInstance(SQLCA).occursNumber(1).insertInto("CARDDEMO.AUTHFRDS").columns("CARD_NUM", "AUTH_TS", "AUTH_TYPE", "CARD_EXPIRY_DATE", "MESSAGE_TYPE", "MESSAGE_SOURCE", "AUTH_ID_CODE", "AUTH_RESP_CODE", "AUTH_RESP_REASON", "PROCESSING_CODE", "TRANSACTION_AMT", "APPROVED_AMT", "MERCHANT_CATAGORY_CODE", "ACQR_COUNTRY_CODE", "POS_ENTRY_MODE", "MERCHANT_ID", "MERCHANT_NAME", "MERCHANT_CITY", "MERCHANT_STATE", "MERCHANT_ZIP", "TRANSACTION_ID", "MATCH_STATUS", "AUTH_FRAUD", "FRAUD_RPT_DATE", "ACCT_ID", "CUST_ID").startRow().value(CARD-NUM).value(SQLFUNC::TIMESTAMP_FORMAT(AUTH-TS, "YY-MM-DD HH24.MI.SSNNNNNN")).value(AUTH-TYPE).value(CARD-EXPIRY-DATE).value(MESSAGE-TYPE).value(MESSAGE-SOURCE).value(AUTH-ID-CODE).value(AUTH-RESP-CODE).value(AUTH-RESP-REASON).value(PROCESSING-CODE).value(TRANSACTION-AMT).value(APPROVED-AMT).value(MERCHANT-CATAGORY-CODE).value(ACQR-COUNTRY-CODE).value(POS-ENTRY-MODE).value(MERCHANT-ID).value(DataUtils::cast(MERCHANT-NAME, "RangeReference")).value(MERCHANT-CITY).value(MERCHANT-STATE).value(MERCHANT-ZIP).value(TRANSACTION-ID).value(MATCH-STATUS).value(AUTH-FRAUD).value("CURRENT DATE").value(ACCT-ID).value(CUST-ID).endRow().execute()
+  if ((SQLCODE == 0)) {
+    WS-FRD-UPDT-SUCCESS = true
+    WS-FRD-ACT-MSG = "ADD SUCCESS"
+  } else {
+    if ((SQLCODE == -803)) {
+      callProcess fraudUpdate()
+    } else {
+      WS-FRD-UPDT-FAILED = true
+      WS-SQLCODE = SQLCODE
+      WS-SQLSTATE = SQLSTATE
+      @StringConcatenationBuilder.newInstance(WS-FRD-ACT-MSG).addDelimitedBySize(" SYSTEM ERROR DB2: CODE:").addDelimitedBySize(WS-SQLCODE).addDelimitedBySize(", STATE: ").addDelimitedBySize(WS-SQLSTATE).end()
+    }
+  }
+  @ReturnBuilder.newInstance().execute().handleException()
+
+Process fraudUpdate()
+  @QueryBuilder.newInstance(SQLCA).occursNumber(2).update("CARDDEMO.AUTHFRDS").setColVal("AUTH_FRAUD", AUTH-FRAUD).setColVal("FRAUD_RPT_DATE", "CURRENT DATE").where("CARD_NUM = :CARD-NUM AND AUTH_TS = TIMESTAMP_FORMAT (:AUTH-TS, 'YY-MM-DD HH24.MI.SSNNNNNN')").mapParameter("CARD-NUM", CARD-NUM).mapParameter("AUTH-TS", AUTH-TS).execute()
+  if ((SQLCODE == 0)) {
+    WS-FRD-UPDT-SUCCESS = true
+    WS-FRD-ACT-MSG = "UPDT SUCCESS"
+  } else {
+    WS-FRD-UPDT-FAILED = true
+    WS-SQLCODE = SQLCODE
+    WS-SQLSTATE = SQLSTATE
+    @StringConcatenationBuilder.newInstance(WS-FRD-ACT-MSG).addDelimitedBySize(" UPDT ERROR DB2: CODE:").addDelimitedBySize(WS-SQLCODE).addDelimitedBySize(", STATE: ").addDelimitedBySize(WS-SQLSTATE).end()
+  }

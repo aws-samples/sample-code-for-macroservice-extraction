@@ -1,0 +1,1406 @@
+      ******************************************************************
+      * Program     : COPAUS1C.CBL                                      
+      * Application : CardDemo - Authorization Module                   
+      * Type        : CICS COBOL IMS BMS Program                        
+      * Function    : Detail View of Authorization Message              
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ******************************************************************
+       IDENTIFICATION DIVISION.                                         
+       PROGRAM-ID. COPAUS1C.                                            
+      * AUTHOR.     AWS.                                                 
+      *                                                                  
+       ENVIRONMENT DIVISION.                                            
+       CONFIGURATION SECTION.                                           
+                                                                        
+       DATA DIVISION.                                                   
+       WORKING-STORAGE SECTION.
+      *   The DL/I interface block (DIB)
+       01 DIB-MASK.
+        05 DIBVER      PICTURE X(2).
+        05 DIBSTAT     PICTURE X(2).
+        05 DIBSEGM     PICTURE X(8).
+        05 DIBSEGLV    PICTURE X(2).
+        05 DIBKFBL     PICTURE S9(4) COMPUTATIONAL.
+        05 DIBDBDNM    PICTURE X(8).
+        05 DIBDBORG    PICTURE X(8).
+                                               
+                                                                        
+       01 WS-VARIABLES.                                                 
+         05 WS-PGM-AUTH-DTL            PIC X(08) VALUE 'COPAUS1C'.      
+         05 WS-PGM-AUTH-SMRY           PIC X(08) VALUE 'COPAUS0C'.      
+         05 WS-PGM-AUTH-FRAUD          PIC X(08) VALUE 'COPAUS2C'.      
+         05 WS-CICS-TRANID             PIC X(04) VALUE 'CPVD'.          
+         05 WS-MESSAGE                 PIC X(80) VALUE SPACES.          
+         05 WS-ERR-FLG                 PIC X(01) VALUE 'N'.             
+           88 ERR-FLG-ON                         VALUE 'Y'.             
+           88 ERR-FLG-OFF                        VALUE 'N'.             
+         05 WS-AUTHS-EOF               PIC X(01) VALUE 'N'.             
+           88 AUTHS-EOF                          VALUE 'Y'.             
+           88 AUTHS-NOT-EOF                      VALUE 'N'.             
+         05 WS-SEND-ERASE-FLG          PIC X(01) VALUE 'Y'.             
+           88 SEND-ERASE-YES                     VALUE 'Y'.             
+           88 SEND-ERASE-NO                      VALUE 'N'.             
+         05 WS-RESP-CD                 PIC S9(09) COMP VALUE ZEROS.     
+         05 WS-REAS-CD                 PIC S9(09) COMP VALUE ZEROS.     
+                                                                        
+         05 WS-ACCT-ID                 PIC  9(11).                      
+         05 WS-AUTH-KEY                PIC  X(08).                      
+         05 WS-AUTH-AMT                PIC -zzzzzzz9.99.                
+         05 WS-AUTH-DATE               PIC X(08) VALUE '00/00/00'.      
+         05 WS-AUTH-TIME               PIC X(08) VALUE '00:00:00'.      
+                                                                        
+       01 WS-TABLES.                                                    
+          05 WS-DECLINE-REASON-TABLE.                                   
+             10   PIC X(20) VALUE '0000APPROVED'.                       
+             10   PIC X(20) VALUE '3100INVALID CARD'.                   
+             10   PIC X(20) VALUE '4100INSUFFICNT FUND'.                
+             10   PIC X(20) VALUE '4200CARD NOT ACTIVE'.                
+             10   PIC X(20) VALUE '4300ACCOUNT CLOSED'.                 
+             10   PIC X(20) VALUE '4400EXCED DAILY LMT'.                
+             10   PIC X(20) VALUE '5100CARD FRAUD'.                     
+             10   PIC X(20) VALUE '5200MERCHANT FRAUD'.                 
+             10   PIC X(20) VALUE '5300LOST CARD'.                      
+             10   PIC X(20) VALUE '9000UNKNOWN'.                        
+          05 WS-DECLINE-REASON-TAB REDEFINES WS-DECLINE-REASON-TABLE    
+                                OCCURS 10 TIMES                         
+                                ASCENDING KEY IS DECL-CODE              
+                                INDEXED BY WS-DECL-RSN-IDX.             
+             10 DECL-CODE                PIC X(4).                      
+             10 DECL-DESC                PIC X(16).                     
+                                                                        
+       01 WS-IMS-VARIABLES.                                             
+          05 PSB-NAME                        PIC X(8) VALUE 'PSBPAUTB'. 
+          05 PCB-OFFSET.                                                
+             10 PAUT-PCB-NUM                 PIC S9(4) COMP VALUE +1.   
+          05 IMS-RETURN-CODE                 PIC X(02).                 
+             88 STATUS-OK                    VALUE '  ', 'FW'.          
+             88 SEGMENT-NOT-FOUND            VALUE 'GE'.                
+             88 DUPLICATE-SEGMENT-FOUND      VALUE 'II'.                
+             88 WRONG-PARENTAGE              VALUE 'GP'.                
+             88 END-OF-DB                    VALUE 'GB'.                
+             88 DATABASE-UNAVAILABLE         VALUE 'BA'.                
+             88 PSB-SCHEDULED-MORE-THAN-ONCE VALUE 'TC'.                
+             88 COULD-NOT-SCHEDULE-PSB       VALUE 'TE'.                
+             88 RETRY-CONDITION              VALUE 'BA', 'FH', 'TE'.    
+          05 WS-IMS-PSB-SCHD-FLG             PIC X(1).                  
+             88  IMS-PSB-SCHD                VALUE 'Y'.                 
+             88  IMS-PSB-NOT-SCHD            VALUE 'N'.                 
+                                                                        
+       01 WS-FRAUD-DATA.                                                
+          02 WS-FRD-ACCT-ID                PIC 9(11).                   
+          02 WS-FRD-CUST-ID                PIC 9(9).                    
+          02 WS-FRAUD-AUTH-RECORD          PIC X(200).                  
+          02 WS-FRAUD-STATUS-RECORD.                                    
+             05 WS-FRD-ACTION              PIC X(01).                   
+                88 WS-REPORT-FRAUD         VALUE 'F'.                   
+                88 WS-REMOVE-FRAUD         VALUE 'R'.                   
+             05 WS-FRD-UPDATE-STATUS       PIC X(01).                   
+                88 WS-FRD-UPDT-SUCCESS     VALUE 'S'.                   
+                88 WS-FRD-UPDT-FAILED      VALUE 'F'.                   
+             05 WS-FRD-ACT-MSG             PIC X(50).                   
+                                                                        
+                                                                        
+                                                                        
+                                                                        
+       
+      * <--START COPYBOOK COCOM01Y 109 true 47 "/app/inputs/app/cpy/COCOM01Y.cpy" 21 COPYBOOK "" -->
+      ******************************************************************
+      * Communication area for CardDemo application programs            
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ******************************************************************
+       01 CARDDEMO-COMMAREA.                                            
+          05 CDEMO-GENERAL-INFO.                                        
+             10 CDEMO-FROM-TRANID             PIC X(04).                
+             10 CDEMO-FROM-PROGRAM            PIC X(08).                
+             10 CDEMO-TO-TRANID               PIC X(04).                
+             10 CDEMO-TO-PROGRAM              PIC X(08).                
+             10 CDEMO-USER-ID                 PIC X(08).                
+             10 CDEMO-USER-TYPE               PIC X(01).                
+                88 CDEMO-USRTYP-ADMIN         VALUE 'A'.                
+                88 CDEMO-USRTYP-USER          VALUE 'U'.                
+             10 CDEMO-PGM-CONTEXT             PIC 9(01).                
+                88 CDEMO-PGM-ENTER            VALUE 0.                  
+                88 CDEMO-PGM-REENTER          VALUE 1.                  
+          05 CDEMO-CUSTOMER-INFO.                                       
+             10 CDEMO-CUST-ID                 PIC 9(09).                
+             10 CDEMO-CUST-FNAME              PIC X(25).                
+             10 CDEMO-CUST-MNAME              PIC X(25).                
+             10 CDEMO-CUST-LNAME              PIC X(25).                
+          05 CDEMO-ACCOUNT-INFO.                                        
+             10 CDEMO-ACCT-ID                 PIC 9(11).                
+             10 CDEMO-ACCT-STATUS             PIC X(01).                
+          05 CDEMO-CARD-INFO.                                           
+             10 CDEMO-CARD-NUM                PIC 9(16).                
+          05 CDEMO-MORE-INFO.                                           
+             10  CDEMO-LAST-MAP               PIC X(7).                 
+             10  CDEMO-LAST-MAPSET            PIC X(7).                 
+      *                                                                 
+      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:57 CDT 
+      *                                                                 
+      * <--END COPYBOOK-->
+                                                         
+          05 CDEMO-CPVD-INFO.                                           
+             10 CDEMO-CPVD-PAU-SEL-FLG     PIC X(01).                   
+             10 CDEMO-CPVD-PAU-SELECTED    PIC X(08).                   
+             10 CDEMO-CPVD-PAUKEY-PREV-PG  PIC X(08) OCCURS 20 TIMES.   
+             10 CDEMO-CPVD-PAUKEY-LAST     PIC X(08).                   
+             10 CDEMO-CPVD-PAGE-NUM        PIC S9(04) COMP.             
+             10 CDEMO-CPVD-NEXT-PAGE-FLG   PIC X(01) VALUE 'N'.         
+                88 NEXT-PAGE-YES                     VALUE 'Y'.         
+                88 NEXT-PAGE-NO                      VALUE 'N'.         
+             10 CDEMO-CPVD-AUTH-KEYS       PIC X(08) OCCURS 5 TIMES.    
+             10 CDEMO-CPVD-FRAUD-DATA      PIC X(100).                  
+                                                                        
+       
+      * <--START COPYBOOK COPAU01 122 true 344 "/app/inputs/app/app-authorization-ims-db2-mq/cpy-bms/COPAU01.cpy" 16 COPYBOOK "" -->
+      ***************************************************************** 
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ******************************************************************
+       01  COPAU1AI.                                                    
+           02  FILLER PIC X(12).                                        
+           02  TRNNAMEL    COMP  PIC  S9(4).                            
+           02  TRNNAMEF    PICTURE X.                                   
+           02  FILLER REDEFINES TRNNAMEF.                               
+             03 TRNNAMEA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  TRNNAMEI  PIC X(4).                                      
+           02  TITLE01L    COMP  PIC  S9(4).                            
+           02  TITLE01F    PICTURE X.                                   
+           02  FILLER REDEFINES TITLE01F.                               
+             03 TITLE01A    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  TITLE01I  PIC X(40).                                     
+           02  CURDATEL    COMP  PIC  S9(4).                            
+           02  CURDATEF    PICTURE X.                                   
+           02  FILLER REDEFINES CURDATEF.                               
+             03 CURDATEA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  CURDATEI  PIC X(8).                                      
+           02  PGMNAMEL    COMP  PIC  S9(4).                            
+           02  PGMNAMEF    PICTURE X.                                   
+           02  FILLER REDEFINES PGMNAMEF.                               
+             03 PGMNAMEA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  PGMNAMEI  PIC X(8).                                      
+           02  TITLE02L    COMP  PIC  S9(4).                            
+           02  TITLE02F    PICTURE X.                                   
+           02  FILLER REDEFINES TITLE02F.                               
+             03 TITLE02A    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  TITLE02I  PIC X(40).                                     
+           02  CURTIMEL    COMP  PIC  S9(4).                            
+           02  CURTIMEF    PICTURE X.                                   
+           02  FILLER REDEFINES CURTIMEF.                               
+             03 CURTIMEA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  CURTIMEI  PIC X(8).                                      
+           02  CARDNUML    COMP  PIC  S9(4).                            
+           02  CARDNUMF    PICTURE X.                                   
+           02  FILLER REDEFINES CARDNUMF.                               
+             03 CARDNUMA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  CARDNUMI  PIC X(16).                                     
+           02  AUTHDTL    COMP  PIC  S9(4).                             
+           02  AUTHDTF    PICTURE X.                                    
+           02  FILLER REDEFINES AUTHDTF.                                
+             03 AUTHDTA    PICTURE X.                                   
+           02  FILLER   PICTURE X(4).                                   
+           02  AUTHDTI  PIC X(10).                                      
+           02  AUTHTML    COMP  PIC  S9(4).                             
+           02  AUTHTMF    PICTURE X.                                    
+           02  FILLER REDEFINES AUTHTMF.                                
+             03 AUTHTMA    PICTURE X.                                   
+           02  FILLER   PICTURE X(4).                                   
+           02  AUTHTMI  PIC X(10).                                      
+           02  AUTHRSPL    COMP  PIC  S9(4).                            
+           02  AUTHRSPF    PICTURE X.                                   
+           02  FILLER REDEFINES AUTHRSPF.                               
+             03 AUTHRSPA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  AUTHRSPI  PIC X(1).                                      
+           02  AUTHRSNL    COMP  PIC  S9(4).                            
+           02  AUTHRSNF    PICTURE X.                                   
+           02  FILLER REDEFINES AUTHRSNF.                               
+             03 AUTHRSNA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  AUTHRSNI  PIC X(20).                                     
+           02  AUTHCDL    COMP  PIC  S9(4).                             
+           02  AUTHCDF    PICTURE X.                                    
+           02  FILLER REDEFINES AUTHCDF.                                
+             03 AUTHCDA    PICTURE X.                                   
+           02  FILLER   PICTURE X(4).                                   
+           02  AUTHCDI  PIC X(6).                                       
+           02  AUTHAMTL    COMP  PIC  S9(4).                            
+           02  AUTHAMTF    PICTURE X.                                   
+           02  FILLER REDEFINES AUTHAMTF.                               
+             03 AUTHAMTA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  AUTHAMTI  PIC X(12).                                     
+           02  POSEMDL    COMP  PIC  S9(4).                             
+           02  POSEMDF    PICTURE X.                                    
+           02  FILLER REDEFINES POSEMDF.                                
+             03 POSEMDA    PICTURE X.                                   
+           02  FILLER   PICTURE X(4).                                   
+           02  POSEMDI  PIC X(4).                                       
+           02  AUTHSRCL    COMP  PIC  S9(4).                            
+           02  AUTHSRCF    PICTURE X.                                   
+           02  FILLER REDEFINES AUTHSRCF.                               
+             03 AUTHSRCA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  AUTHSRCI  PIC X(10).                                     
+           02  MCCCDL    COMP  PIC  S9(4).                              
+           02  MCCCDF    PICTURE X.                                     
+           02  FILLER REDEFINES MCCCDF.                                 
+             03 MCCCDA    PICTURE X.                                    
+           02  FILLER   PICTURE X(4).                                   
+           02  MCCCDI  PIC X(4).                                        
+           02  CRDEXPL    COMP  PIC  S9(4).                             
+           02  CRDEXPF    PICTURE X.                                    
+           02  FILLER REDEFINES CRDEXPF.                                
+             03 CRDEXPA    PICTURE X.                                   
+           02  FILLER   PICTURE X(4).                                   
+           02  CRDEXPI  PIC X(5).                                       
+           02  AUTHTYPL    COMP  PIC  S9(4).                            
+           02  AUTHTYPF    PICTURE X.                                   
+           02  FILLER REDEFINES AUTHTYPF.                               
+             03 AUTHTYPA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  AUTHTYPI  PIC X(14).                                     
+           02  TRNIDL    COMP  PIC  S9(4).                              
+           02  TRNIDF    PICTURE X.                                     
+           02  FILLER REDEFINES TRNIDF.                                 
+             03 TRNIDA    PICTURE X.                                    
+           02  FILLER   PICTURE X(4).                                   
+           02  TRNIDI  PIC X(15).                                       
+           02  AUTHMTCL    COMP  PIC  S9(4).                            
+           02  AUTHMTCF    PICTURE X.                                   
+           02  FILLER REDEFINES AUTHMTCF.                               
+             03 AUTHMTCA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  AUTHMTCI  PIC X(1).                                      
+           02  AUTHFRDL    COMP  PIC  S9(4).                            
+           02  AUTHFRDF    PICTURE X.                                   
+           02  FILLER REDEFINES AUTHFRDF.                               
+             03 AUTHFRDA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  AUTHFRDI  PIC X(10).                                     
+           02  MERNAMEL    COMP  PIC  S9(4).                            
+           02  MERNAMEF    PICTURE X.                                   
+           02  FILLER REDEFINES MERNAMEF.                               
+             03 MERNAMEA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  MERNAMEI  PIC X(25).                                     
+           02  MERIDL    COMP  PIC  S9(4).                              
+           02  MERIDF    PICTURE X.                                     
+           02  FILLER REDEFINES MERIDF.                                 
+             03 MERIDA    PICTURE X.                                    
+           02  FILLER   PICTURE X(4).                                   
+           02  MERIDI  PIC X(15).                                       
+           02  MERCITYL    COMP  PIC  S9(4).                            
+           02  MERCITYF    PICTURE X.                                   
+           02  FILLER REDEFINES MERCITYF.                               
+             03 MERCITYA    PICTURE X.                                  
+           02  FILLER   PICTURE X(4).                                   
+           02  MERCITYI  PIC X(25).                                     
+           02  MERSTL    COMP  PIC  S9(4).                              
+           02  MERSTF    PICTURE X.                                     
+           02  FILLER REDEFINES MERSTF.                                 
+             03 MERSTA    PICTURE X.                                    
+           02  FILLER   PICTURE X(4).                                   
+           02  MERSTI  PIC X(2).                                        
+           02  MERZIPL    COMP  PIC  S9(4).                             
+           02  MERZIPF    PICTURE X.                                    
+           02  FILLER REDEFINES MERZIPF.                                
+             03 MERZIPA    PICTURE X.                                   
+           02  FILLER   PICTURE X(4).                                   
+           02  MERZIPI  PIC X(10).                                      
+           02  ERRMSGL    COMP  PIC  S9(4).                             
+           02  ERRMSGF    PICTURE X.                                    
+           02  FILLER REDEFINES ERRMSGF.                                
+             03 ERRMSGA    PICTURE X.                                   
+           02  FILLER   PICTURE X(4).                                   
+           02  ERRMSGI  PIC X(78).                                      
+       01  COPAU1AO REDEFINES COPAU1AI.                                 
+           02  FILLER PIC X(12).                                        
+           02  FILLER PICTURE X(3).                                     
+           02  TRNNAMEC    PICTURE X.                                   
+           02  TRNNAMEP    PICTURE X.                                   
+           02  TRNNAMEH    PICTURE X.                                   
+           02  TRNNAMEV    PICTURE X.                                   
+           02  TRNNAMEO  PIC X(4).                                      
+           02  FILLER PICTURE X(3).                                     
+           02  TITLE01C    PICTURE X.                                   
+           02  TITLE01P    PICTURE X.                                   
+           02  TITLE01H    PICTURE X.                                   
+           02  TITLE01V    PICTURE X.                                   
+           02  TITLE01O  PIC X(40).                                     
+           02  FILLER PICTURE X(3).                                     
+           02  CURDATEC    PICTURE X.                                   
+           02  CURDATEP    PICTURE X.                                   
+           02  CURDATEH    PICTURE X.                                   
+           02  CURDATEV    PICTURE X.                                   
+           02  CURDATEO  PIC X(8).                                      
+           02  FILLER PICTURE X(3).                                     
+           02  PGMNAMEC    PICTURE X.                                   
+           02  PGMNAMEP    PICTURE X.                                   
+           02  PGMNAMEH    PICTURE X.                                   
+           02  PGMNAMEV    PICTURE X.                                   
+           02  PGMNAMEO  PIC X(8).                                      
+           02  FILLER PICTURE X(3).                                     
+           02  TITLE02C    PICTURE X.                                   
+           02  TITLE02P    PICTURE X.                                   
+           02  TITLE02H    PICTURE X.                                   
+           02  TITLE02V    PICTURE X.                                   
+           02  TITLE02O  PIC X(40).                                     
+           02  FILLER PICTURE X(3).                                     
+           02  CURTIMEC    PICTURE X.                                   
+           02  CURTIMEP    PICTURE X.                                   
+           02  CURTIMEH    PICTURE X.                                   
+           02  CURTIMEV    PICTURE X.                                   
+           02  CURTIMEO  PIC X(8).                                      
+           02  FILLER PICTURE X(3).                                     
+           02  CARDNUMC    PICTURE X.                                   
+           02  CARDNUMP    PICTURE X.                                   
+           02  CARDNUMH    PICTURE X.                                   
+           02  CARDNUMV    PICTURE X.                                   
+           02  CARDNUMO  PIC X(16).                                     
+           02  FILLER PICTURE X(3).                                     
+           02  AUTHDTC    PICTURE X.                                    
+           02  AUTHDTP    PICTURE X.                                    
+           02  AUTHDTH    PICTURE X.                                    
+           02  AUTHDTV    PICTURE X.                                    
+           02  AUTHDTO  PIC X(10).                                      
+           02  FILLER PICTURE X(3).                                     
+           02  AUTHTMC    PICTURE X.                                    
+           02  AUTHTMP    PICTURE X.                                    
+           02  AUTHTMH    PICTURE X.                                    
+           02  AUTHTMV    PICTURE X.                                    
+           02  AUTHTMO  PIC X(10).                                      
+           02  FILLER PICTURE X(3).                                     
+           02  AUTHRSPC    PICTURE X.                                   
+           02  AUTHRSPP    PICTURE X.                                   
+           02  AUTHRSPH    PICTURE X.                                   
+           02  AUTHRSPV    PICTURE X.                                   
+           02  AUTHRSPO  PIC X(1).                                      
+           02  FILLER PICTURE X(3).                                     
+           02  AUTHRSNC    PICTURE X.                                   
+           02  AUTHRSNP    PICTURE X.                                   
+           02  AUTHRSNH    PICTURE X.                                   
+           02  AUTHRSNV    PICTURE X.                                   
+           02  AUTHRSNO  PIC X(20).                                     
+           02  FILLER PICTURE X(3).                                     
+           02  AUTHCDC    PICTURE X.                                    
+           02  AUTHCDP    PICTURE X.                                    
+           02  AUTHCDH    PICTURE X.                                    
+           02  AUTHCDV    PICTURE X.                                    
+           02  AUTHCDO  PIC X(6).                                       
+           02  FILLER PICTURE X(3).                                     
+           02  AUTHAMTC    PICTURE X.                                   
+           02  AUTHAMTP    PICTURE X.                                   
+           02  AUTHAMTH    PICTURE X.                                   
+           02  AUTHAMTV    PICTURE X.                                   
+           02  AUTHAMTO  PIC X(12).                                     
+           02  FILLER PICTURE X(3).                                     
+           02  POSEMDC    PICTURE X.                                    
+           02  POSEMDP    PICTURE X.                                    
+           02  POSEMDH    PICTURE X.                                    
+           02  POSEMDV    PICTURE X.                                    
+           02  POSEMDO  PIC X(4).                                       
+           02  FILLER PICTURE X(3).                                     
+           02  AUTHSRCC    PICTURE X.                                   
+           02  AUTHSRCP    PICTURE X.                                   
+           02  AUTHSRCH    PICTURE X.                                   
+           02  AUTHSRCV    PICTURE X.                                   
+           02  AUTHSRCO  PIC X(10).                                     
+           02  FILLER PICTURE X(3).                                     
+           02  MCCCDC    PICTURE X.                                     
+           02  MCCCDP    PICTURE X.                                     
+           02  MCCCDH    PICTURE X.                                     
+           02  MCCCDV    PICTURE X.                                     
+           02  MCCCDO  PIC X(4).                                        
+           02  FILLER PICTURE X(3).                                     
+           02  CRDEXPC    PICTURE X.                                    
+           02  CRDEXPP    PICTURE X.                                    
+           02  CRDEXPH    PICTURE X.                                    
+           02  CRDEXPV    PICTURE X.                                    
+           02  CRDEXPO  PIC X(5).                                       
+           02  FILLER PICTURE X(3).                                     
+           02  AUTHTYPC    PICTURE X.                                   
+           02  AUTHTYPP    PICTURE X.                                   
+           02  AUTHTYPH    PICTURE X.                                   
+           02  AUTHTYPV    PICTURE X.                                   
+           02  AUTHTYPO  PIC X(14).                                     
+           02  FILLER PICTURE X(3).                                     
+           02  TRNIDC    PICTURE X.                                     
+           02  TRNIDP    PICTURE X.                                     
+           02  TRNIDH    PICTURE X.                                     
+           02  TRNIDV    PICTURE X.                                     
+           02  TRNIDO  PIC X(15).                                       
+           02  FILLER PICTURE X(3).                                     
+           02  AUTHMTCC    PICTURE X.                                   
+           02  AUTHMTCP    PICTURE X.                                   
+           02  AUTHMTCH    PICTURE X.                                   
+           02  AUTHMTCV    PICTURE X.                                   
+           02  AUTHMTCO  PIC X(1).                                      
+           02  FILLER PICTURE X(3).                                     
+           02  AUTHFRDC    PICTURE X.                                   
+           02  AUTHFRDP    PICTURE X.                                   
+           02  AUTHFRDH    PICTURE X.                                   
+           02  AUTHFRDV    PICTURE X.                                   
+           02  AUTHFRDO  PIC X(10).                                     
+           02  FILLER PICTURE X(3).                                     
+           02  MERNAMEC    PICTURE X.                                   
+           02  MERNAMEP    PICTURE X.                                   
+           02  MERNAMEH    PICTURE X.                                   
+           02  MERNAMEV    PICTURE X.                                   
+           02  MERNAMEO  PIC X(25).                                     
+           02  FILLER PICTURE X(3).                                     
+           02  MERIDC    PICTURE X.                                     
+           02  MERIDP    PICTURE X.                                     
+           02  MERIDH    PICTURE X.                                     
+           02  MERIDV    PICTURE X.                                     
+           02  MERIDO  PIC X(15).                                       
+           02  FILLER PICTURE X(3).                                     
+           02  MERCITYC    PICTURE X.                                   
+           02  MERCITYP    PICTURE X.                                   
+           02  MERCITYH    PICTURE X.                                   
+           02  MERCITYV    PICTURE X.                                   
+           02  MERCITYO  PIC X(25).                                     
+           02  FILLER PICTURE X(3).                                     
+           02  MERSTC    PICTURE X.                                     
+           02  MERSTP    PICTURE X.                                     
+           02  MERSTH    PICTURE X.                                     
+           02  MERSTV    PICTURE X.                                     
+           02  MERSTO  PIC X(2).                                        
+           02  FILLER PICTURE X(3).                                     
+           02  MERZIPC    PICTURE X.                                    
+           02  MERZIPP    PICTURE X.                                    
+           02  MERZIPH    PICTURE X.                                    
+           02  MERZIPV    PICTURE X.                                    
+           02  MERZIPO  PIC X(10).                                      
+           02  FILLER PICTURE X(3).                                     
+           02  ERRMSGC    PICTURE X.                                    
+           02  ERRMSGP    PICTURE X.                                    
+           02  ERRMSGH    PICTURE X.                                    
+           02  ERRMSGV    PICTURE X.                                    
+           02  ERRMSGO  PIC X(78).                                      
+      * <--END COPYBOOK-->
+                                                          
+                                                                        
+                                                                        
+      *Screen Titles                                                    
+       
+      * <--START COPYBOOK COTTL01Y 126 true 27 "/app/inputs/app/cpy/COTTL01Y.cpy" 20 COPYBOOK "" -->
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ******************************************************************
+       01 CCDA-SCREEN-TITLE.                                            
+         05 CCDA-TITLE01    PIC X(40) VALUE                             
+            '      AWS Mainframe Modernization       '.                 
+         05 CCDA-TITLE02    PIC X(40) VALUE                             
+      *     '  Credit Card Demo Application (CCDA)   '.                 
+            '              CardDemo                  '.                 
+         05 CCDA-THANK-YOU  PIC X(40) VALUE                             
+            'Thank you for using CCDA application... '.                 
+      *                                                                 
+      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT 
+      *                                                                 
+      * <--END COPYBOOK-->
+                                                         
+                                                                        
+      *Current Date                                                     
+       
+      * <--START COPYBOOK CSDAT01Y 129 true 58 "/app/inputs/app/cpy/CSDAT01Y.cpy" 19 COPYBOOK "" -->
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ******************************************************************
+       01 WS-DATE-TIME.                                                 
+         05 WS-CURDATE-DATA.                                            
+           10  WS-CURDATE.                                              
+             15  WS-CURDATE-YEAR         PIC 9(04).                     
+             15  WS-CURDATE-MONTH        PIC 9(02).                     
+             15  WS-CURDATE-DAY          PIC 9(02).                     
+           10 WS-CURDATE-N REDEFINES WS-CURDATE PIC 9(08).              
+           10  WS-CURTIME.                                              
+             15  WS-CURTIME-HOURS        PIC 9(02).                     
+             15  WS-CURTIME-MINUTE       PIC 9(02).                     
+             15  WS-CURTIME-SECOND       PIC 9(02).                     
+             15  WS-CURTIME-MILSEC       PIC 9(02).                     
+           10 WS-CURTIME-N REDEFINES WS-CURTIME PIC 9(08).              
+         05 WS-CURDATE-MM-DD-YY.                                        
+           10  WS-CURDATE-MM             PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE '/'.           
+           10  WS-CURDATE-DD             PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE '/'.           
+           10  WS-CURDATE-YY             PIC 9(02).                     
+         05 WS-CURTIME-HH-MM-SS.                                        
+           10  WS-CURTIME-HH             PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE ':'.           
+           10  WS-CURTIME-MM             PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE ':'.           
+           10  WS-CURTIME-SS             PIC 9(02).                     
+         05 WS-TIMESTAMP.                                               
+           10  WS-TIMESTAMP-DT-YYYY      PIC 9(04).                     
+           10  FILLER                    PIC X(01) VALUE '-'.           
+           10  WS-TIMESTAMP-DT-MM        PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE '-'.           
+           10  WS-TIMESTAMP-DT-DD        PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE ' '.           
+           10  WS-TIMESTAMP-TM-HH        PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE ':'.           
+           10  WS-TIMESTAMP-TM-MM        PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE ':'.           
+           10  WS-TIMESTAMP-TM-SS        PIC 9(02).                     
+           10  FILLER                    PIC X(01) VALUE '.'.           
+           10  WS-TIMESTAMP-TM-MS6       PIC 9(06).                     
+      *                                                                 
+      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT 
+      *                                                                 
+      * <--END COPYBOOK-->
+                                                         
+                                                                        
+      *Common Messages                                                  
+       
+      * <--START COPYBOOK CSMSG01Y 132 true 24 "/app/inputs/app/cpy/CSMSG01Y.cpy" 19 COPYBOOK "" -->
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ******************************************************************
+       01 CCDA-COMMON-MESSAGES.                                         
+         05 CCDA-MSG-THANK-YOU         PIC X(50) VALUE                  
+              'Thank you for using CardDemo application...      '.      
+         05 CCDA-MSG-INVALID-KEY       PIC X(50) VALUE                  
+              'Invalid key pressed. Please see below...         '.      
+      *                                                                 
+      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT 
+      *                                                                 
+      * <--END COPYBOOK-->
+                                                         
+                                                                        
+      *Abend Variables                                                  
+       
+      * <--START COPYBOOK CSMSG02Y 135 true 35 "/app/inputs/app/cpy/CSMSG02Y.cpy" 23 COPYBOOK "" -->
+      ***************************************************************** 
+      * CABENDD.CPY                                                   * 
+      *---------------------------------------------------------------* 
+      * Work areas for abend routine                                  * 
+      ******************************************************************
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ******************************************************************
+       01  ABEND-DATA.                                                  
+         05  ABEND-CODE                            PIC X(4)             
+             VALUE SPACES.                                              
+         05  ABEND-CULPRIT                         PIC X(8)             
+             VALUE SPACES.                                              
+         05  ABEND-REASON                          PIC X(50)            
+             VALUE SPACES.                                              
+         05  ABEND-MSG                             PIC X(72)            
+             VALUE SPACES.                                              
+                                                                        
+                                                                        
+                                                                        
+      *                                                                 
+      * Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT 
+      *                                                                 
+      * <--END COPYBOOK-->
+                                                         
+                                                                        
+      *----------------------------------------------------------------*
+      *  IMS SEGMENT LAYOUT                                             
+      *----------------------------------------------------------------*
+      *- PENDING AUTHORIZATION SUMMARY SEGMENT - ROOT                   
+       01 PENDING-AUTH-SUMMARY.                                         
+       
+      * <--START COPYBOOK CIPAUSMY 142 true 31 "/app/inputs/app/app-authorization-ims-db2-mq/cpy/CIPAUSMY.cpy" 18 COPYBOOK "" -->
+      ***************************************************************** 
+      *   IMS SEGMENT - PENDING AUTHORIZATION SUMMARY                   
+      ***************************************************************** 
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ******************************************************************
+           05  PA-ACCT-ID                   PIC S9(11) COMP-3.          
+           05  PA-CUST-ID                   PIC  9(09).                 
+           05  PA-AUTH-STATUS               PIC  X(01).                 
+           05  PA-ACCOUNT-STATUS            PIC  X(02) OCCURS 5 TIMES.  
+           05  PA-CREDIT-LIMIT              PIC S9(09)V99 COMP-3.       
+           05  PA-CASH-LIMIT                PIC S9(09)V99 COMP-3.       
+           05  PA-CREDIT-BALANCE            PIC S9(09)V99 COMP-3.       
+           05  PA-CASH-BALANCE              PIC S9(09)V99 COMP-3.       
+           05  PA-APPROVED-AUTH-CNT         PIC S9(04) COMP.            
+           05  PA-DECLINED-AUTH-CNT         PIC S9(04) COMP.            
+           05  PA-APPROVED-AUTH-AMT         PIC S9(09)V99 COMP-3.       
+           05  PA-DECLINED-AUTH-AMT         PIC S9(09)V99 COMP-3.       
+           05  FILLER                       PIC X(34).                  
+      * <--END COPYBOOK-->
+                                                         
+                                                                        
+      *- PENDING AUTHORIZATION DETAILS SEGMENT - CHILD                  
+       01 PENDING-AUTH-DETAILS.                                         
+       
+      * <--START COPYBOOK CIPAUDTY 146 true 54 "/app/inputs/app/app-authorization-ims-db2-mq/cpy/CIPAUDTY.cpy" 18 COPYBOOK "" -->
+      ***************************************************************** 
+      *   IMS SEGMENT - PENDING AUTHORIZATION DETAILS                   
+      ***************************************************************** 
+      * Copyright Amazon.com, Inc. or its affiliates.                   
+      * All Rights Reserved.                                            
+      *                                                                 
+      * Licensed under the Apache License, Version 2.0 (the "License"). 
+      * You may not use this file except in compliance with the License.
+      * You may obtain a copy of the License at                         
+      *                                                                 
+      *    http://www.apache.org/licenses/LICENSE-2.0                   
+      *                                                                 
+      * Unless required by applicable law or agreed to in writing,      
+      * software distributed under the License is distributed on an     
+      * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,    
+      * either express or implied. See the License for the specific     
+      * language governing permissions and limitations under the License
+      ******************************************************************
+           05  PA-AUTHORIZATION-KEY.                                    
+               10 PA-AUTH-DATE-9C           PIC S9(05) COMP-3.          
+               10 PA-AUTH-TIME-9C           PIC S9(09) COMP-3.          
+           05  PA-AUTH-ORIG-DATE            PIC  X(06).                 
+           05  PA-AUTH-ORIG-TIME            PIC  X(06).                 
+           05  PA-CARD-NUM                  PIC  X(16).                 
+           05  PA-AUTH-TYPE                 PIC  X(04).                 
+           05  PA-CARD-EXPIRY-DATE          PIC  X(04).                 
+           05  PA-MESSAGE-TYPE              PIC  X(06).                 
+           05  PA-MESSAGE-SOURCE            PIC  X(06).                 
+           05  PA-AUTH-ID-CODE              PIC  X(06).                 
+           05  PA-AUTH-RESP-CODE            PIC  X(02).                 
+               88 PA-AUTH-APPROVED          VALUE '00'.                 
+           05  PA-AUTH-RESP-REASON          PIC  X(04).                 
+           05  PA-PROCESSING-CODE           PIC  9(06).                 
+           05  PA-TRANSACTION-AMT           PIC S9(10)V99 COMP-3.       
+           05  PA-APPROVED-AMT              PIC S9(10)V99 COMP-3.       
+           05  PA-MERCHANT-CATAGORY-CODE    PIC  X(04).                 
+           05  PA-ACQR-COUNTRY-CODE         PIC  X(03).                 
+           05  PA-POS-ENTRY-MODE            PIC  9(02).                 
+           05  PA-MERCHANT-ID               PIC  X(15).                 
+           05  PA-MERCHANT-NAME             PIC  X(22).                 
+           05  PA-MERCHANT-CITY             PIC  X(13).                 
+           05  PA-MERCHANT-STATE            PIC  X(02).                 
+           05  PA-MERCHANT-ZIP              PIC  X(09).                 
+           05  PA-TRANSACTION-ID            PIC  X(15).                 
+           05  PA-MATCH-STATUS              PIC  X(01).                 
+               88 PA-MATCH-PENDING          VALUE 'P'.                  
+               88 PA-MATCH-AUTH-DECLINED    VALUE 'D'.                  
+               88 PA-MATCH-PENDING-EXPIRED  VALUE 'E'.                  
+               88 PA-MATCHED-WITH-TRAN      VALUE 'M'.                  
+           05  PA-AUTH-FRAUD                PIC  X(01).                 
+               88 PA-FRAUD-CONFIRMED        VALUE 'F'.                  
+               88 PA-FRAUD-REMOVED          VALUE 'R'.                  
+           05  PA-FRAUD-RPT-DATE            PIC  X(08).                 
+           05  FILLER                       PIC  X(17).                 
+      * <--END COPYBOOK-->
+                                                         
+                                                                        
+       
+      * <--START COPYBOOK DFHAID 148 true 37 "/app/extra/copybook-system/COBOL/CICS/DFHAID.CPY" 0 COPYBOOK "" -->
+       01    DFHAID.                                                    
+          02  DFHNULL   PIC  X  VALUE IS X'00'.                         
+          02  DFHENTER  PIC  X  VALUE IS X'7D'.                         
+          02  DFHCLEAR  PIC  X  VALUE IS X'6D'.                         
+          02  DFHCLRP   PIC  X  VALUE IS X'6A'.                         
+          02  DFHPEN    PIC  X  VALUE IS X'7E'.                         
+          02  DFHOPID   PIC  X  VALUE IS X'E6'.                         
+          02  DFHMSRE   PIC  X  VALUE IS X'E7'.                         
+          02  DFHSTRF   PIC  X  VALUE IS X'88'.                         
+          02  DFHTRIG   PIC  X  VALUE IS X'7F'.                         
+          02  DFHPA1    PIC  X  VALUE IS X'6C'.                         
+          02  DFHPA2    PIC  X  VALUE IS X'6E'.                         
+          02  DFHPA3    PIC  X  VALUE IS X'6B'.                         
+          02  DFHPF1    PIC  X  VALUE IS X'F1'.                         
+          02  DFHPF2    PIC  X  VALUE IS X'F2'.                         
+          02  DFHPF3    PIC  X  VALUE IS X'F3'.                         
+          02  DFHPF4    PIC  X  VALUE IS X'F4'.                         
+          02  DFHPF5    PIC  X  VALUE IS X'F5'.                         
+          02  DFHPF6    PIC  X  VALUE IS X'F6'.                         
+          02  DFHPF7    PIC  X  VALUE IS X'F7'.                         
+          02  DFHPF8    PIC  X  VALUE IS X'F8'.                         
+          02  DFHPF9    PIC  X  VALUE IS X'F9'.                         
+          02  DFHPF10   PIC  X  VALUE IS X'7A'.                         
+          02  DFHPF11   PIC  X  VALUE IS X'7B'.                         
+          02  DFHPF12   PIC  X  VALUE IS X'7C'.                         
+          02  DFHPF13   PIC  X  VALUE IS X'C1'.                         
+          02  DFHPF14   PIC  X  VALUE IS X'C2'.                         
+          02  DFHPF15   PIC  X  VALUE IS X'C3'.                         
+          02  DFHPF16   PIC  X  VALUE IS X'C4'.                         
+          02  DFHPF17   PIC  X  VALUE IS X'C5'.                         
+          02  DFHPF18   PIC  X  VALUE IS X'C6'.                         
+          02  DFHPF19   PIC  X  VALUE IS X'C7'.                         
+          02  DFHPF20   PIC  X  VALUE IS X'C8'.                         
+          02  DFHPF21   PIC  X  VALUE IS X'C9'.                         
+          02  DFHPF22   PIC  X  VALUE IS X'4A'.                         
+          02  DFHPF23   PIC  X  VALUE IS X'4B'.                         
+          02  DFHPF24   PIC  X  VALUE IS X'4C'.                         
+      * <--END COPYBOOK-->
+                                                           
+       
+      * <--START COPYBOOK DFHBMSCA 149 true 72 "/app/extra/copybook-system/COBOL/CICS/DFHBMSCA.CPY" 2 COPYBOOK "" -->
+      * Part of source :                                                
+      * http://www.cedix.de/Literature/Textbooks/Cobol/CicsCobPrimer.pdf
+       01    DFHBMSCA.                                                  
+          02  DFHBMPEM  PIC X VALUE X'40'. *> Printer end-of-message    
+          02  DFHBMPNL  PIC X VALUE X'40'. *> Printer new-line          
+          02  DFHBMPFF  PIC X. *> Printer form feed                     
+          02  DFHBMPCR  PIC X. *> Printer carriage return               
+          02  DFHBMASK  PIC X VALUE X'F0'. *> Autoskip                  
+          02  DFHBMUNP  PIC X VALUE X'40'. *> Unprotected               
+          02  DFHBMUNN  PIC X VALUE X'50'. *> Unprotected and numeric   
+          02  DFHBMPRO  PIC X VALUE X'60'. *> Protected                 
+          02  DFHBMBRY  PIC X VALUE X'C9'. *> Bright                    
+          02  DFHBMDAR  PIC X VALUE X'4C'. *> Dark                      
+          02  DFHBMFSE  PIC X VALUE X'C1'. *> MDT set                   
+          02  DFHBMPRF  PIC X VALUE X'61'. *> Protected and MDT set     
+          02  DFHBMASF  PIC X VALUE X'F1'. *> Autoskip and MDT set      
+          02  DFHBMASB  PIC X VALUE X'F8'. *> Autoskip and bright       
+          02  DFHBMPSO  PIC X VALUE X'0E'. *> shift-out.                
+          02  DFHBMPSI  PIC X VALUE X'0F'. *> shift-in.                 
+          02  DFHBMEOF  PIC X. *> Field erased                          
+          02  DFHBMCUR  PIC X. *> Field containing cursor flagged       
+          02  DFHBMEC   PIC X. *> Erased field containing cursor (COBOL 
+          02  DFHBMFLG  PIC X. *> Flags (COBOL only)                    
+          02  DFHBMDET  PIC X. *> Field detected                        
+          02  DFHSA     PIC X. *> Set attribute (SA) order              
+          02  DFHERROR  PIC X. *> Error code                            
+          02  DFHCOLOR  PIC X. *> Color                                 
+          02  DFHPS     PIC X. *> Programmed symbols                    
+          02  DFHHLT    PIC X. *> Highlight                             
+          02  DFH3270   PIC X. *> Base 3270 field attribute             
+          02  DFHVAL    PIC X. *> Validation                            
+          02  DFHOUTLN  PIC X. *> Field outlining attribute code        
+          02  DFHBKTRN  PIC X. *> Background transparency attribute code
+          02  DFHALL    PIC X. *> Reset all to defaults                 
+          02  DFHDFT    PIC X. *> Default                               
+          02  DFHDFCOL  PIC X VALUE X'00'. *> Default color             
+          02  DFHBLUE   PIC X VALUE X'F1'. *> Blue                      
+          02  DFHRED    PIC X VALUE X'F2'. *> Red                       
+          02  DFHPINK   PIC X VALUE X'F3'. *> Pink                      
+          02  DFHGREEN  PIC X VALUE X'F4'. *> Green                     
+          02  DFHTURQ   PIC X VALUE X'F5'. *> Turquoise                 
+          02  DFHYELLO  PIC X VALUE X'F6'. *> Yellow                    
+          02  DFHNEUTR  PIC X VALUE X'F7'. *> Neutral                   
+          02  DFHBASE   PIC X. *> Base programmed symbols               
+          02  DFHDFHI   PIC X VALUE X'00'. *> Normal                    
+          02  DFHBLINK  PIC X VALUE X'F1'. *> Blink                     
+          02  DFHREVRS  PIC X VALUE X'F2'. *> Reverse video             
+          02  DFHUNDLN  PIC X VALUE X'F3'. *> Underscore                
+          02  DFHMFIL   PIC X. *> Mandatory fill                        
+          02  DFHMENT   PIC X. *> Mandatory enter                       
+          02  DFHMFE    PIC X. *> Mandatory fill and mandatory enter    
+          02  DFHMT     PIC X. *> Trigger                               
+          02  DFHMFT    PIC X. *> Mandatory fill and trigger            
+          02  DFHMET    PIC X. *> Mandatory enter and trigger           
+          02  DFHMFET   PIC X. *> Mandatory fill and mandatory enter and
+          02  DFHUNNOD  PIC X VALUE X'4D'. *> Unprotected, nondisplay, n
+          02  DFHUNIMD  PIC X VALUE X'C9'. *> Unprotected, intensify, li
+          02  DFHUNNUM  PIC X VALUE X'D1'. *> Unprotected, numeric, MDT 
+          02  DFHUNNUB  PIC X VALUE X'D8'. *> Unprotected, numeric, inte
+          02  DFHUNINT  PIC X VALUE X'D9'. *> Unprotected, numeric, inte
+          02  DFHUNNON  PIC X VALUE X'5D'. *> Unprotected, numeric, nond
+          02  DFHPROTI  PIC X VALUE X'E8'. *> Protected, intensify, ligh
+          02  DFHPROTN  PIC X VALUE X'6C'. *> Protected, nondisplay, non
+          02  DFHDFFR   PIC X. *> Default outline                       
+          02  DFHUNDER  PIC X. *> Underline                             
+          02  DFHRIGHT  PIC X. *> Right vertical line                   
+          02  DFHOVER   PIC X. *> Overline                              
+          02  DFHLEFT   PIC X. *> Left vertical line                    
+          02  DFHBOX    PIC X. *> Underline and right vertical and overl
+          02  DFHSOSI   PIC X. *> SOSI=yes                              
+          02  DFHTRANS  PIC X. *> Background transparency               
+          02  DFHOPAQ   PIC X. *> No background transparency            
+      * <--END COPYBOOK-->
+                                                         
+                                                                        
+       LINKAGE SECTION.
+             01  DFHEIBLK.
+                 02  EIBTIME  COMP-3 PIC S9(7).
+                 02  EIBDATE  COMP-3 PIC S9(7).
+                 02  EIBTRNID PIC X(4).
+                 02  EIBTASKN COMP-3 PIC S9(7).
+                 02  EIBTRMID PIC X(4).
+                 02  DFHEIGDI COMP PIC S9(4).
+                 02  EIBCPOSN COMP PIC S9(4).
+                 02  EIBCALEN COMP-5 PIC S9(4).
+                 02  EIBAID   PIC X(1).
+                 02  EIBFN    PIC X(2).
+                 02  EIBRCODE PIC X(6).
+                 02  EIBDS    PIC X(8).
+                 02  EIBREQID PIC X(8).
+                 02  EIBRSRCE PIC X(8).
+                 02  EIBSYNC  PIC X(1).
+                 02  EIBFREE  PIC X(1).
+                 02  EIBRECV  PIC X(1).
+                 02  EIBFIL   PIC X(1).
+                 02  EIBATT   PIC X(1).
+                 02  EIBEOC   PIC X(1).
+                 02  EIBFMH   PIC X(1).
+                 02  EIBCOMPL PIC X(1).
+                 02  EIBSIG   PIC X(1).
+                 02  EIBCONF  PIC X(1).
+                 02  EIBERR   PIC X(1).
+                 02  EIBERRCD PIC X(4).
+                 02  EIBSYNRB PIC X(1).
+                 02  EIBNODAT PIC X(1).
+                 02  EIBRESP  COMP PIC S9(8).
+                 02  EIBRESP2 COMP PIC S9(8).
+                 02  EIBRLDBK PIC X(1).
+                                                       
+       01  DFHCOMMAREA.                                                 
+         05  LK-COMMAREA                           PIC X(01)            
+             OCCURS 1 TO 32767 TIMES DEPENDING ON EIBCALEN.             
+                                                                        
+       PROCEDURE DIVISION USING DFHEIBLK DFHCOMMAREA.                                              
+       MAIN-PARA.                                                       
+                                                                        
+           SET ERR-FLG-OFF     TO TRUE                                  
+           SET SEND-ERASE-YES  TO TRUE                                  
+                                                                        
+           MOVE SPACES TO WS-MESSAGE                                    
+                          ERRMSGO OF COPAU1AO                           
+                                                                        
+           IF EIBCALEN = 0                                              
+               INITIALIZE CARDDEMO-COMMAREA                             
+                                                                        
+               MOVE WS-PGM-AUTH-SMRY        TO CDEMO-TO-PROGRAM         
+               PERFORM RETURN-TO-PREV-SCREEN                            
+           ELSE                                                         
+               MOVE DFHCOMMAREA(1:EIBCALEN) TO CARDDEMO-COMMAREA        
+               MOVE SPACES                  TO CDEMO-CPVD-FRAUD-DATA    
+               IF NOT CDEMO-PGM-REENTER                                 
+                   SET CDEMO-PGM-REENTER    TO TRUE                     
+                   PERFORM PROCESS-ENTER-KEY                            
+                                                                        
+                   PERFORM SEND-AUTHVIEW-SCREEN                         
+               ELSE                                                     
+                   PERFORM RECEIVE-AUTHVIEW-SCREEN                      
+                   EVALUATE EIBAID                                      
+                       WHEN DFHENTER                                    
+                           PERFORM PROCESS-ENTER-KEY                    
+                           PERFORM SEND-AUTHVIEW-SCREEN                 
+                       WHEN DFHPF3                                      
+                           MOVE WS-PGM-AUTH-SMRY     TO CDEMO-TO-PROGRAM
+                           PERFORM RETURN-TO-PREV-SCREEN                
+                       WHEN DFHPF5                                      
+                           PERFORM MARK-AUTH-FRAUD                      
+                           PERFORM SEND-AUTHVIEW-SCREEN                 
+                       WHEN DFHPF8                                      
+                           PERFORM PROCESS-PF8-KEY                      
+                           PERFORM SEND-AUTHVIEW-SCREEN                 
+                       WHEN OTHER                                       
+                           PERFORM PROCESS-ENTER-KEY                    
+                                                                        
+                           MOVE CCDA-MSG-INVALID-KEY TO WS-MESSAGE      
+                           PERFORM SEND-AUTHVIEW-SCREEN                 
+                   END-EVALUATE                                         
+               END-IF                                                   
+           END-IF                                                       
+                                                                        
+           EXEC CICS RETURN                                             
+                     TRANSID (WS-CICS-TRANID)                           
+                     COMMAREA (CARDDEMO-COMMAREA)                       
+           END-EXEC                                                     
+           .                                                            
+                                                                        
+       PROCESS-ENTER-KEY.                                               
+                                                                        
+           MOVE LOW-VALUES          TO COPAU1AO                         
+           IF CDEMO-ACCT-ID IS NUMERIC AND                              
+              CDEMO-CPVD-PAU-SELECTED NOT = SPACES AND LOW-VALUES       
+              MOVE CDEMO-ACCT-ID            TO WS-ACCT-ID               
+              MOVE CDEMO-CPVD-PAU-SELECTED                              
+                                            TO WS-AUTH-KEY              
+              PERFORM READ-AUTH-RECORD                                  
+                                                                        
+              IF IMS-PSB-SCHD                                           
+                 SET IMS-PSB-NOT-SCHD      TO TRUE                      
+                 PERFORM TAKE-SYNCPOINT                                 
+              END-IF                                                    
+                                                                        
+           ELSE                                                         
+              SET ERR-FLG-ON                TO TRUE                     
+           END-IF                                                       
+                                                                        
+           PERFORM POPULATE-AUTH-DETAILS                                
+           .                                                            
+                                                                        
+       MARK-AUTH-FRAUD.                                                 
+           MOVE CDEMO-ACCT-ID            TO WS-ACCT-ID                  
+           MOVE CDEMO-CPVD-PAU-SELECTED  TO WS-AUTH-KEY                 
+                                                                        
+           PERFORM READ-AUTH-RECORD                                     
+                                                                        
+           IF PA-FRAUD-CONFIRMED                                        
+              SET PA-FRAUD-REMOVED          TO TRUE                     
+              SET WS-REMOVE-FRAUD           TO TRUE                     
+           ELSE                                                         
+              SET PA-FRAUD-CONFIRMED        TO TRUE                     
+              SET WS-REPORT-FRAUD           TO TRUE                     
+           END-IF                                                       
+                                                                        
+           MOVE PENDING-AUTH-DETAILS        TO WS-FRAUD-AUTH-RECORD     
+           MOVE CDEMO-ACCT-ID               TO WS-FRD-ACCT-ID           
+           MOVE CDEMO-CUST-ID               TO WS-FRD-CUST-ID           
+                                                                        
+           EXEC CICS LINK                                               
+                PROGRAM(WS-PGM-AUTH-FRAUD)                              
+                COMMAREA(WS-FRAUD-DATA)                                 
+                NOHANDLE                                                
+           END-EXEC                                                     
+           IF EIBRESP = DFHRESP(NORMAL)                                 
+              IF WS-FRD-UPDT-SUCCESS                                    
+                 PERFORM UPDATE-AUTH-DETAILS                            
+              ELSE                                                      
+                 MOVE WS-FRD-ACT-MSG     TO WS-MESSAGE                  
+                 PERFORM ROLL-BACK                                      
+              END-IF                                                    
+           ELSE                                                         
+              PERFORM ROLL-BACK                                         
+           END-IF                                                       
+                                                                        
+           MOVE PA-AUTHORIZATION-KEY     TO CDEMO-CPVD-PAU-SELECTED     
+           PERFORM POPULATE-AUTH-DETAILS                                
+           .                                                            
+                                                                        
+       PROCESS-PF8-KEY.                                                 
+                                                                        
+           MOVE CDEMO-ACCT-ID            TO WS-ACCT-ID                  
+           MOVE CDEMO-CPVD-PAU-SELECTED  TO WS-AUTH-KEY                 
+                                                                        
+           PERFORM READ-AUTH-RECORD                                     
+           PERFORM READ-NEXT-AUTH-RECORD                                
+                                                                        
+           IF IMS-PSB-SCHD                                              
+              SET IMS-PSB-NOT-SCHD      TO TRUE                         
+              PERFORM TAKE-SYNCPOINT                                    
+           END-IF                                                       
+                                                                        
+           IF AUTHS-EOF                                                 
+              SET SEND-ERASE-NO          TO TRUE                        
+              MOVE 'Already at the last Authorization...'               
+                                         TO WS-MESSAGE                  
+           ELSE                                                         
+              MOVE PA-AUTHORIZATION-KEY  TO CDEMO-CPVD-PAU-SELECTED     
+              PERFORM POPULATE-AUTH-DETAILS                             
+           END-IF                                                       
+           .                                                            
+                                                                        
+       POPULATE-AUTH-DETAILS.                                           
+                                                                        
+                                                                        
+           IF ERR-FLG-OFF                                               
+               MOVE PA-CARD-NUM               TO CARDNUMO               
+                                                                        
+               MOVE PA-AUTH-ORIG-DATE(1:2)    TO WS-CURDATE-YY          
+               MOVE PA-AUTH-ORIG-DATE(3:2)    TO WS-CURDATE-MM          
+               MOVE PA-AUTH-ORIG-DATE(5:2)    TO WS-CURDATE-DD          
+               MOVE WS-CURDATE-MM-DD-YY       TO WS-AUTH-DATE           
+               MOVE WS-AUTH-DATE              TO AUTHDTO                
+                                                                        
+               MOVE PA-AUTH-ORIG-TIME(1:2)    TO WS-AUTH-TIME(1:2)      
+               MOVE PA-AUTH-ORIG-TIME(3:2)    TO WS-AUTH-TIME(4:2)      
+               MOVE PA-AUTH-ORIG-TIME(5:2)    TO WS-AUTH-TIME(7:2)      
+               MOVE WS-AUTH-TIME              TO AUTHTMO                
+                                                                        
+               MOVE PA-APPROVED-AMT           TO WS-AUTH-AMT            
+               MOVE WS-AUTH-AMT               TO AUTHAMTO               
+                                                                        
+               IF PA-AUTH-RESP-CODE = '00'                              
+                  MOVE 'A'                    TO AUTHRSPO               
+                  MOVE DFHGREEN               TO AUTHRSPC               
+               ELSE                                                     
+                  MOVE 'D'                    TO AUTHRSPO               
+                  MOVE DFHRED                 TO AUTHRSPC               
+               END-IF                                                   
+                                                                        
+               SEARCH ALL WS-DECLINE-REASON-TAB                         
+                   AT END                                               
+                        MOVE '9999'                     TO AUTHRSNO     
+                        MOVE '-'                        TO AUTHRSNO(5:1)
+                        MOVE 'ERROR'                    TO AUTHRSNO(6:) 
+                   WHEN DECL-CODE(WS-DECL-RSN-IDX) = PA-AUTH-RESP-REASON
+                        MOVE PA-AUTH-RESP-REASON        TO AUTHRSNO     
+                        MOVE '-'                        TO AUTHRSNO(5:1)
+                        MOVE DECL-DESC(WS-DECL-RSN-IDX) TO AUTHRSNO(6:) 
+               END-SEARCH                                               
+                                                                        
+                                                                        
+               MOVE PA-PROCESSING-CODE        TO AUTHCDO                
+               MOVE PA-POS-ENTRY-MODE         TO POSEMDO                
+               MOVE PA-MESSAGE-SOURCE         TO AUTHSRCO               
+               MOVE PA-MERCHANT-CATAGORY-CODE TO MCCCDO                 
+                                                                        
+               MOVE PA-CARD-EXPIRY-DATE(1:2)  TO CRDEXPO(1:2)           
+               MOVE '/'                       TO CRDEXPO(3:1)           
+               MOVE PA-CARD-EXPIRY-DATE(3:2)  TO CRDEXPO(4:2)           
+                                                                        
+               MOVE PA-AUTH-TYPE              TO AUTHTYPO               
+               MOVE PA-TRANSACTION-ID         TO TRNIDO                 
+               MOVE PA-MATCH-STATUS           TO AUTHMTCO               
+                                                                        
+               IF PA-FRAUD-CONFIRMED OR PA-FRAUD-REMOVED                
+                  MOVE PA-AUTH-FRAUD          TO AUTHFRDO(1:1)          
+                  MOVE '-'                    TO AUTHFRDO(2:1)          
+                  MOVE PA-FRAUD-RPT-DATE      TO AUTHFRDO(3:)           
+               ELSE                                                     
+                  MOVE '-'                    TO AUTHFRDO               
+               END-IF                                                   
+                                                                        
+               MOVE PA-MERCHANT-NAME          TO MERNAMEO               
+               MOVE PA-MERCHANT-ID            TO MERIDO                 
+               MOVE PA-MERCHANT-CITY          TO MERCITYO               
+               MOVE PA-MERCHANT-STATE         TO MERSTO                 
+               MOVE PA-MERCHANT-ZIP           TO MERZIPO                
+           END-IF                                                       
+           .                                                            
+                                                                        
+       RETURN-TO-PREV-SCREEN.                                           
+                                                                        
+           MOVE WS-CICS-TRANID TO CDEMO-FROM-TRANID                     
+           MOVE WS-PGM-AUTH-DTL TO CDEMO-FROM-PROGRAM                   
+           MOVE ZEROS          TO CDEMO-PGM-CONTEXT                     
+           SET CDEMO-PGM-ENTER TO TRUE                                  
+                                                                        
+           EXEC CICS                                                    
+               XCTL PROGRAM(CDEMO-TO-PROGRAM)                           
+               COMMAREA(CARDDEMO-COMMAREA)                              
+           END-EXEC.                                                    
+                                                                        
+                                                                        
+       SEND-AUTHVIEW-SCREEN.                                            
+                                                                        
+           PERFORM POPULATE-HEADER-INFO                                 
+                                                                        
+           MOVE WS-MESSAGE TO ERRMSGO OF COPAU1AO                       
+           MOVE -1       TO CARDNUML                                    
+                                                                        
+           IF SEND-ERASE-YES                                            
+              EXEC CICS SEND                                            
+                     MAP('COPAU1A')                                     
+                     MAPSET('COPAU01')                                  
+                     FROM(COPAU1AO)                                     
+                     ERASE                                              
+                     CURSOR                                             
+              END-EXEC                                                  
+           ELSE                                                         
+              EXEC CICS SEND                                            
+                     MAP('COPAU1A')                                     
+                     MAPSET('COPAU01')                                  
+                     FROM(COPAU1AO)                                     
+                     CURSOR                                             
+              END-EXEC                                                  
+           END-IF                                                       
+           .                                                            
+                                                                        
+       RECEIVE-AUTHVIEW-SCREEN.                                         
+                                                                        
+           EXEC CICS RECEIVE                                            
+                     MAP('COPAU1A')                                     
+                     MAPSET('COPAU01')                                  
+                     INTO(COPAU1AI)                                     
+                     NOHANDLE                                           
+           END-EXEC                                                     
+           .                                                            
+                                                                        
+                                                                        
+       POPULATE-HEADER-INFO.                                            
+                                                                        
+           MOVE FUNCTION CURRENT-DATE  TO WS-CURDATE-DATA               
+                                                                        
+           MOVE CCDA-TITLE01           TO TITLE01O OF COPAU1AO          
+           MOVE CCDA-TITLE02           TO TITLE02O OF COPAU1AO          
+           MOVE WS-CICS-TRANID         TO TRNNAMEO OF COPAU1AO          
+           MOVE WS-PGM-AUTH-DTL        TO PGMNAMEO OF COPAU1AO          
+                                                                        
+           MOVE WS-CURDATE-MONTH       TO WS-CURDATE-MM                 
+           MOVE WS-CURDATE-DAY         TO WS-CURDATE-DD                 
+           MOVE WS-CURDATE-YEAR(3:2)   TO WS-CURDATE-YY                 
+                                                                        
+           MOVE WS-CURDATE-MM-DD-YY    TO CURDATEO OF COPAU1AO          
+                                                                        
+           MOVE WS-CURTIME-HOURS       TO WS-CURTIME-HH                 
+           MOVE WS-CURTIME-MINUTE      TO WS-CURTIME-MM                 
+           MOVE WS-CURTIME-SECOND      TO WS-CURTIME-SS                 
+                                                                        
+           MOVE WS-CURTIME-HH-MM-SS    TO CURTIMEO OF COPAU1AO          
+           .                                                            
+                                                                        
+       READ-AUTH-RECORD.                                                
+                                                                        
+           PERFORM SCHEDULE-PSB                                         
+                                                                        
+                                                                        
+           MOVE WS-ACCT-ID                TO PA-ACCT-ID                 
+           MOVE WS-AUTH-KEY               TO PA-AUTHORIZATION-KEY       
+                                                                        
+           EXEC DLI GU USING PCB(PAUT-PCB-NUM)                          
+               SEGMENT (PAUTSUM0)                                       
+               INTO (PENDING-AUTH-SUMMARY)                              
+               WHERE (ACCNTID = PA-ACCT-ID)                             
+           END-EXEC                                                     
+                                                                        
+           MOVE DIBSTAT                          TO IMS-RETURN-CODE     
+           EVALUATE TRUE                                                
+               WHEN STATUS-OK                                           
+                  SET AUTHS-NOT-EOF              TO TRUE                
+               WHEN SEGMENT-NOT-FOUND                                   
+               WHEN END-OF-DB                                           
+                  SET AUTHS-EOF                  TO TRUE                
+               WHEN OTHER                                               
+                  MOVE 'Y'     TO WS-ERR-FLG                            
+                                                                        
+                  STRING                                                
+                  ' System error while reading Auth Summary: Code:'     
+                  IMS-RETURN-CODE                                       
+                  DELIMITED BY SIZE                                     
+                  INTO WS-MESSAGE                                       
+                  END-STRING                                            
+                  PERFORM SEND-AUTHVIEW-SCREEN                          
+           END-EVALUATE                                                 
+                                                                        
+           IF AUTHS-NOT-EOF                                             
+              EXEC DLI GNP USING PCB(PAUT-PCB-NUM)                      
+                  SEGMENT (PAUTDTL1)                                    
+                  INTO (PENDING-AUTH-DETAILS)                           
+                  WHERE (PAUT9CTS = PA-AUTHORIZATION-KEY)               
+              END-EXEC                                                  
+                                                                        
+              MOVE DIBSTAT                          TO IMS-RETURN-CODE  
+              EVALUATE TRUE                                             
+                  WHEN STATUS-OK                                        
+                     SET AUTHS-NOT-EOF              TO TRUE             
+                  WHEN SEGMENT-NOT-FOUND                                
+                  WHEN END-OF-DB                                        
+                     SET AUTHS-EOF                  TO TRUE             
+                  WHEN OTHER                                            
+                     MOVE 'Y'     TO WS-ERR-FLG                         
+                                                                        
+                     STRING                                             
+                     ' System error while reading Auth Details: Code:'  
+                     IMS-RETURN-CODE                                    
+                     DELIMITED BY SIZE                                  
+                     INTO WS-MESSAGE                                    
+                     END-STRING                                         
+                     PERFORM SEND-AUTHVIEW-SCREEN                       
+              END-EVALUATE                                              
+           END-IF                                                       
+                                                                        
+           .                                                            
+                                                                        
+       READ-NEXT-AUTH-RECORD.                                           
+                                                                        
+           EXEC DLI GNP USING PCB(PAUT-PCB-NUM)                         
+               SEGMENT (PAUTDTL1)                                       
+               INTO (PENDING-AUTH-DETAILS)                              
+           END-EXEC                                                     
+                                                                        
+           MOVE DIBSTAT                          TO IMS-RETURN-CODE     
+           EVALUATE TRUE                                                
+               WHEN STATUS-OK                                           
+                  SET AUTHS-NOT-EOF              TO TRUE                
+               WHEN SEGMENT-NOT-FOUND                                   
+               WHEN END-OF-DB                                           
+                  SET AUTHS-EOF                  TO TRUE                
+               WHEN OTHER                                               
+                  MOVE 'Y'     TO WS-ERR-FLG                            
+                                                                        
+                  STRING                                                
+                  ' System error while reading next Auth: Code:'        
+                  IMS-RETURN-CODE                                       
+                  DELIMITED BY SIZE                                     
+                  INTO WS-MESSAGE                                       
+                  END-STRING                                            
+                  PERFORM SEND-AUTHVIEW-SCREEN                          
+           END-EVALUATE                                                 
+           .                                                            
+                                                                        
+       UPDATE-AUTH-DETAILS.                                             
+                                                                        
+           MOVE WS-FRAUD-AUTH-RECORD           TO PENDING-AUTH-DETAILS  
+           DISPLAY 'RPT DT: ' PA-FRAUD-RPT-DATE                         
+                                                                        
+           EXEC DLI REPL USING PCB(PAUT-PCB-NUM)                        
+                SEGMENT (PAUTDTL1)                                      
+                FROM (PENDING-AUTH-DETAILS)                             
+           END-EXEC                                                     
+                                                                        
+           MOVE DIBSTAT                        TO IMS-RETURN-CODE       
+           EVALUATE TRUE                                                
+               WHEN STATUS-OK                                           
+                  PERFORM TAKE-SYNCPOINT                                
+                  IF PA-FRAUD-REMOVED                                   
+                     MOVE 'AUTH FRAUD REMOVED...'   TO WS-MESSAGE       
+                  ELSE                                                  
+                     MOVE 'AUTH MARKED FRAUD...'    TO WS-MESSAGE       
+                  END-IF                                                
+               WHEN OTHER                                               
+                  PERFORM ROLL-BACK                                     
+                                                                        
+                  MOVE 'Y'     TO WS-ERR-FLG                            
+                                                                        
+                  STRING                                                
+                  ' System error while FRAUD Tagging, ROLLBACK||'       
+                  IMS-RETURN-CODE                                       
+                  DELIMITED BY SIZE                                     
+                  INTO WS-MESSAGE                                       
+                  END-STRING                                            
+                  PERFORM SEND-AUTHVIEW-SCREEN                          
+           END-EVALUATE                                                 
+           .                                                            
+                                                                        
+      ***************************************************************** 
+      * TAKE SYNCPOINT                                                * 
+      ***************************************************************** 
+       TAKE-SYNCPOINT.                                                  
+           EXEC CICS SYNCPOINT                                          
+           END-EXEC                                                     
+           .                                                            
+                                                                        
+      ***************************************************************** 
+      * ROLLBACK THE DB CHANGES                                       * 
+      ***************************************************************** 
+       ROLL-BACK.                                                       
+           EXEC CICS                                                    
+              SYNCPOINT ROLLBACK                                        
+           END-EXEC                                                     
+           .                                                            
+                                                                        
+      ***************************************************************** 
+      * SCHEDULE PSB                                                  * 
+      ***************************************************************** 
+       SCHEDULE-PSB.                                                    
+           EXEC DLI SCHD                                                
+                PSB((PSB-NAME))                                         
+                NODHABEND                                               
+           END-EXEC                                                     
+           MOVE DIBSTAT        TO IMS-RETURN-CODE                       
+           IF PSB-SCHEDULED-MORE-THAN-ONCE                              
+              EXEC DLI TERM                                             
+              END-EXEC                                                  
+                                                                        
+              EXEC DLI SCHD                                             
+                   PSB((PSB-NAME))                                      
+                   NODHABEND                                            
+              END-EXEC                                                  
+              MOVE DIBSTAT     TO IMS-RETURN-CODE                       
+           END-IF                                                       
+           IF STATUS-OK                                                 
+              SET IMS-PSB-SCHD           TO TRUE                        
+           ELSE                                                         
+              MOVE 'Y'     TO WS-ERR-FLG                                
+                                                                        
+              STRING                                                    
+                  ' System error while scheduling PSB: Code:'           
+              IMS-RETURN-CODE                                           
+              DELIMITED BY SIZE                                         
+              INTO WS-MESSAGE                                           
+              END-STRING                                                
+              PERFORM SEND-AUTHVIEW-SCREEN                              
+           END-IF                                                       
+           .                                                            
+                                                                        

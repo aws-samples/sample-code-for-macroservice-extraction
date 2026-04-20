@@ -1,0 +1,22 @@
+{
+  "name": "COACCT01.cbl",
+  "relPath": "app/app-vsam-mq/cbl/COACCT01.cbl",
+  "nbLines": 620,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.815",
+    "endDate": "2026-02-05 17:39:41.337",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/app-vsam-mq/cbl/COACCT01.cbl.ds",
+      "cobol/dsl/app/app-vsam-mq/cbl/COACCT01.cbl.prepro",
+      "cobol/dsl/app/app-vsam-mq/cbl/COACCT01.cbl.stm"
+    ],
+    "tags": [
+      "HAS_CICS",
+      "HAS_STATEMACHINES"
+    ]
+  }
+}

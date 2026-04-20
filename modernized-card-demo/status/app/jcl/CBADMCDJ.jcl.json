@@ -1,0 +1,28 @@
+{
+  "name": "CBADMCDJ.jcl",
+  "relPath": "app/jcl/CBADMCDJ.jcl",
+  "nbLines": 167,
+  "language": "JCL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:28.680",
+    "endDate": "2026-02-05 17:39:28.784",
+    "status": "SUCCESS",
+    "outputs": [
+      "jcl/groovy/app/jcl/CBADMCDJ.jcl.groovy",
+      "jcl/prepro/app/jcl/CBADMCDJ.jcl.prepro"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.506",
+    "status": "SUCCESS",
+    "outputs": [],
+    "tags": []
+  }
+}

@@ -1,0 +1,292 @@
+options {
+	initDefaultByte : 0,
+	legacySystem : ZOS,
+	outDD : STDOUT,
+	dateFormatMode : ISO
+}
+
+# *****************************************************************
+#  Program     : CBACT04C.CBL
+#  Application : CardDemo
+#  Type        : BATCH COBOL Program
+#  Function    : This is a interest calculator program.
+# *****************************************************************
+#  Copyright Amazon.com, Inc. or its affiliates.
+#  All Rights Reserved.
+# 
+#  Licensed under the Apache License, Version 2.0 (the "License").
+#  You may not use this file except in compliance with the License.
+#  You may obtain a copy of the License at
+# 
+#     http://www.apache.org/licenses/LICENSE-2.0
+# 
+#  Unless required by applicable law or agreed to in writing,
+#  software distributed under the License is distributed on an
+#  "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+#  either express or implied. See the License for the specific
+#  language governing permissions and limitations under the License
+# *****************************************************************
+# 
+file TCATBAL-FILE TCATBALF
+	structure {
+		organization : indexed,
+		accessMode : sequential,
+		recordKey : FD-TRAN-CAT-KEY,
+		fileStatus : TCATBALF-STATUS
+	}
+	{
+		FD-TRAN-CAT-BAL-RECORD : {
+			FD-TRAN-CAT-KEY : {
+				FD-TRANCAT-ACCT-ID : zoned(integerSize : 11, fractionalSize : 0),
+				FD-TRANCAT-TYPE-CD : alphanumeric(length : 2),
+				FD-TRANCAT-CD : zoned(integerSize : 4, fractionalSize : 0)
+			},
+			FD-FD-TRAN-CAT-DATA : alphanumeric(length : 33)
+		}
+	}
+
+file XREF-FILE XREFFILE
+	structure {
+		organization : indexed,
+		accessMode : random,
+		recordKey : FD-XREF-CARD-NUM,
+		fileStatus : XREFFILE-STATUS,
+		alternate record keys {
+			FD-XREF-ACCT-ID
+		}
+	}
+	{
+		FD-XREFFILE-REC : {
+			FD-XREF-CARD-NUM : alphanumeric(length : 16),
+			FD-XREF-CUST-NUM : zoned(integerSize : 9, fractionalSize : 0),
+			FD-XREF-ACCT-ID : zoned(integerSize : 11, fractionalSize : 0),
+			FD-XREF-FILLER : alphanumeric(length : 14)
+		}
+	}
+
+file DISCGRP-FILE DISCGRP
+	structure {
+		organization : indexed,
+		accessMode : random,
+		recordKey : FD-DISCGRP-KEY,
+		fileStatus : DISCGRP-STATUS
+	}
+	{
+		FD-DISCGRP-REC : {
+			FD-DISCGRP-KEY : {
+				FD-DIS-ACCT-GROUP-ID : alphanumeric(length : 10),
+				FD-DIS-TRAN-TYPE-CD : alphanumeric(length : 2),
+				FD-DIS-TRAN-CAT-CD : zoned(integerSize : 4, fractionalSize : 0)
+			},
+			FD-DISCGRP-DATA : alphanumeric(length : 34)
+		}
+	}
+
+file ACCOUNT-FILE ACCTFILE
+	structure {
+		organization : indexed,
+		accessMode : random,
+		recordKey : FD-ACCT-ID,
+		fileStatus : ACCTFILE-STATUS
+	}
+	{
+		FD-ACCTFILE-REC : {
+			FD-ACCT-ID : zoned(integerSize : 11, fractionalSize : 0),
+			FD-ACCT-DATA : alphanumeric(length : 289)
+		}
+	}
+
+file TRANSACT-FILE TRANSACT
+	structure {
+		organization : recordSequential,
+		accessMode : sequential,
+		fileStatus : TRANFILE-STATUS
+	}
+	{
+		FD-TRANFILE-REC : {
+			FD-TRANS-ID : alphanumeric(length : 16),
+			FD-ACCT-DATA : alphanumeric(length : 334)
+		}
+	}
+
+working storage {
+	# ****************************************************************
+	# ****************************************************************
+	#     Data-structure for transaction category balance (RECLN = 50)
+	# ****************************************************************
+	TRAN-CAT-BAL-RECORD : {
+		TRAN-CAT-KEY : {
+			TRANCAT-ACCT-ID : zoned(integerSize : 11, fractionalSize : 0),
+			TRANCAT-TYPE-CD : alphanumeric(length : 2),
+			TRANCAT-CD : zoned(integerSize : 4, fractionalSize : 0)
+		},
+		TRAN-CAT-BAL : signed zoned(integerSize : 9, fractionalSize : 2, isLeading : false, isSeparate : false),
+		alphanumeric(length : 22)
+	},
+	# 
+	#  Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:16:00 CDT
+	# 
+	TCATBALF-STATUS : {
+		TCATBALF-STAT1 : alphanumeric(length : 1),
+		TCATBALF-STAT2 : alphanumeric(length : 1)
+	},
+	# ****************************************************************
+	#     Data-structure for card xref (RECLN 50)
+	# ****************************************************************
+	CARD-XREF-RECORD : {
+		XREF-CARD-NUM : alphanumeric(length : 16),
+		XREF-CUST-ID : zoned(integerSize : 9, fractionalSize : 0),
+		XREF-ACCT-ID : zoned(integerSize : 11, fractionalSize : 0),
+		alphanumeric(length : 14)
+	},
+	# 
+	#  Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:16:00 CDT
+	# 
+	XREFFILE-STATUS : {
+		XREFFILE-STAT1 : alphanumeric(length : 1),
+		XREFFILE-STAT2 : alphanumeric(length : 1)
+	},
+	# ****************************************************************
+	#     Data-structure for disclosure group (RECLN = 50)
+	# ****************************************************************
+	DIS-GROUP-RECORD : {
+		DIS-GROUP-KEY : {
+			DIS-ACCT-GROUP-ID : alphanumeric(length : 10),
+			DIS-TRAN-TYPE-CD : alphanumeric(length : 2),
+			DIS-TRAN-CAT-CD : zoned(integerSize : 4, fractionalSize : 0)
+		},
+		DIS-INT-RATE : signed zoned(integerSize : 4, fractionalSize : 2, isLeading : false, isSeparate : false),
+		alphanumeric(length : 28)
+	},
+	# 
+	#  Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:16:00 CDT
+	# 
+	DISCGRP-STATUS : {
+		DISCGRP-STAT1 : alphanumeric(length : 1),
+		DISCGRP-STAT2 : alphanumeric(length : 1)
+	},
+	# ****************************************************************
+	#     Data-structure for  account entity (RECLN 300)
+	# ****************************************************************
+	ACCOUNT-RECORD : {
+		ACCT-ID : zoned(integerSize : 11, fractionalSize : 0),
+		ACCT-ACTIVE-STATUS : alphanumeric(length : 1),
+		ACCT-CURR-BAL : signed zoned(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+		ACCT-CREDIT-LIMIT : signed zoned(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+		ACCT-CASH-CREDIT-LIMIT : signed zoned(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+		ACCT-OPEN-DATE : alphanumeric(length : 10),
+		ACCT-EXPIRAION-DATE : alphanumeric(length : 10),
+		ACCT-REISSUE-DATE : alphanumeric(length : 10),
+		ACCT-CURR-CYC-CREDIT : signed zoned(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+		ACCT-CURR-CYC-DEBIT : signed zoned(integerSize : 10, fractionalSize : 2, isLeading : false, isSeparate : false),
+		ACCT-ADDR-ZIP : alphanumeric(length : 10),
+		ACCT-GROUP-ID : alphanumeric(length : 10),
+		alphanumeric(length : 178)
+	},
+	# 
+	#  Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:59 CDT
+	# 
+	ACCTFILE-STATUS : {
+		ACCTFILE-STAT1 : alphanumeric(length : 1),
+		ACCTFILE-STAT2 : alphanumeric(length : 1)
+	},
+	# ****************************************************************
+	#     Data-structure for TRANsaction record (RECLN = 350)
+	# ****************************************************************
+	TRAN-RECORD : {
+		TRAN-ID : alphanumeric(length : 16),
+		TRAN-TYPE-CD : alphanumeric(length : 2),
+		TRAN-CAT-CD : zoned(integerSize : 4, fractionalSize : 0),
+		TRAN-SOURCE : alphanumeric(length : 10),
+		TRAN-DESC : alphanumeric(length : 100),
+		TRAN-AMT : signed zoned(integerSize : 9, fractionalSize : 2, isLeading : false, isSeparate : false),
+		TRAN-MERCHANT-ID : zoned(integerSize : 9, fractionalSize : 0),
+		TRAN-MERCHANT-NAME : alphanumeric(length : 50),
+		TRAN-MERCHANT-CITY : alphanumeric(length : 50),
+		TRAN-MERCHANT-ZIP : alphanumeric(length : 10),
+		TRAN-CARD-NUM : alphanumeric(length : 16),
+		TRAN-ORIG-TS : alphanumeric(length : 26),
+		TRAN-PROC-TS : alphanumeric(length : 26),
+		alphanumeric(length : 20)
+	},
+	# 
+	#  Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:16:01 CDT
+	# 
+	TRANFILE-STATUS : {
+		TRANFILE-STAT1 : alphanumeric(length : 1),
+		TRANFILE-STAT2 : alphanumeric(length : 1)
+	},
+	IO-STATUS : {
+		IO-STAT1 : alphanumeric(length : 1),
+		IO-STAT2 : alphanumeric(length : 1)
+	},
+	GROUP1 : {
+		union {
+			TWO-BYTES-BINARY : binary(integerSize : 4, fractionalSize : 0, truncType : "STD"),
+			TWO-BYTES-ALPHA : {
+				TWO-BYTES-LEFT : alphanumeric(length : 1),
+				TWO-BYTES-RIGHT : alphanumeric(length : 1)
+			}
+		}
+	},
+	IO-STATUS-04 : {
+		IO-STATUS-0401 : zoned(integerSize : 1, fractionalSize : 0) default value 0,
+		IO-STATUS-0403 : zoned(integerSize : 3, fractionalSize : 0) default value 0
+	},
+	APPL-RESULT : signed binary(integerSize : 9, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false) {
+		APPL-AOK : true if in { 0 },
+		APPL-EOF : true if in { 16 }
+	},
+	END-OF-FILE : alphanumeric(length : 1) default value "N",
+	ABCODE : signed binary(integerSize : 9, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+	TIMING : signed binary(integerSize : 9, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+	#  T I M E S T A M P   D B 2  X(26)     EEEE-MM-DD-UU.MM.SS.HH0000
+	COBOL-TS : {
+		COB-YYYY : alphanumeric(length : 4),
+		COB-MM : alphanumeric(length : 2),
+		COB-DD : alphanumeric(length : 2),
+		COB-HH : alphanumeric(length : 2),
+		COB-MIN : alphanumeric(length : 2),
+		COB-SS : alphanumeric(length : 2),
+		COB-MIL : alphanumeric(length : 2),
+		COB-REST : alphanumeric(length : 5)
+	},
+	GROUP2 : {
+		union {
+			DB2-FORMAT-TS : alphanumeric(length : 26),
+			Entity : {
+				DB2-YYYY : alphanumeric(length : 4),
+				DB2-STREEP-1 : alphanumeric(length : 1),
+				DB2-MM : alphanumeric(length : 2),
+				DB2-STREEP-2 : alphanumeric(length : 1),
+				DB2-DD : alphanumeric(length : 2),
+				DB2-STREEP-3 : alphanumeric(length : 1),
+				DB2-HH : alphanumeric(length : 2),
+				DB2-DOT-1 : alphanumeric(length : 1),
+				DB2-MIN : alphanumeric(length : 2),
+				DB2-DOT-2 : alphanumeric(length : 1),
+				DB2-SS : alphanumeric(length : 2),
+				DB2-DOT-3 : alphanumeric(length : 1),
+				DB2-MIL : zoned(integerSize : 2, fractionalSize : 0),
+				DB2-REST : alphanumeric(length : 4)
+			}
+		}
+	},
+	WS-MISC-VARS : {
+		WS-LAST-ACCT-NUM : alphanumeric(length : 11) default value " ",
+		WS-MONTHLY-INT : signed zoned(integerSize : 9, fractionalSize : 2, isLeading : false, isSeparate : false),
+		WS-TOTAL-INT : signed zoned(integerSize : 9, fractionalSize : 2, isLeading : false, isSeparate : false),
+		WS-FIRST-TIME : alphanumeric(length : 1) default value "Y"
+	},
+	WS-COUNTERS : {
+		WS-RECORD-COUNT : zoned(integerSize : 9, fractionalSize : 0) default value 0,
+		WS-TRANID-SUFFIX : zoned(integerSize : 6, fractionalSize : 0) default value 0
+	}
+}
+
+linkage {
+	EXTERNAL-PARMS : {
+		PARM-LENGTH : signed binary(integerSize : 4, fractionalSize : 0, truncType : "STD", isLeading : false, isSeparate : false),
+		PARM-DATE : alphanumeric(length : 10)
+	}
+}

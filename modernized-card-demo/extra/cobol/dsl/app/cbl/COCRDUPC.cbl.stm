@@ -1,0 +1,954 @@
+// Number of states: 15
+// Number of state machines: 1
+Module Cocrdupc (entry: cocrdupc)
+Source: ""
+ProgramId: "COCRDUPC"
+
+StateMachine procedureDivision
+  ActiveContinuationMode: multiple
+  Initial: _0000_MAIN_1
+  Final: FINAL
+  States: _0000_MAIN_1, FINAL
+  CompositeState _0000_MAIN_1
+    Initial: _0000_MAIN
+    Final: LOCAL_FINAL
+    States: _0000_MAIN, _2000_DECIDE_ACTION, _9200_WRITE_PROCESSING, _9200_WRITE_PROCESSING_EXIT, _9300_CHECK_CHANGE_IN_REC, _9300_CHECK_CHANGE_IN_REC_EXIT, ABEND_ROUTINE, _0000_MAIN_CASEBRANCH, _2000_DECIDE_ACTION_POSTIF, _2000_DECIDE_ACTION_CASEBRANCH, _2000_DECIDE_ACTION_CASEBRANCH_1, _0000_MAIN_POST__2000DECIDEACTION_THRU__2000DECIDEACTIONEXIT, _2000_DECIDE_ACTION_POST__9200WRITEPROCESSING_THRU__9200WRITEPROCESSINGEXIT, _9200_WRITE_PROCESSING_POST__9300CHECKCHANGEINREC_THRU__9300CHECKCHANGEINRECEXIT, LOCAL_FINAL
+    SignalHandlers: ABEND_ROUTINE
+
+Process cocrdupc()
+  runStateMachine procedureDivision
+
+StateProcess _0000Main on entering _0000_MAIN
+  comment("PROGRAM-ID.COCRDUPC.", true)
+  comment(" DATE-WRITTEN.", true)
+  comment("     April 2022.", true)
+  comment(" DATE-COMPILED.", true)
+  comment("     Today.", true)
+  comment("", true)
+  registerSignalHandler ABEND_ROUTINE for "ABEND_1_VIRTUAL_SIGNAL"
+  DataUtils::bind(DFHEIBLK, ArgUtils::get(0))
+  DataUtils::bind(DFHCOMMAREA, ArgUtils::get(1))
+  comment("****************************************************************", false)
+  comment(" Program:     COCRDUPC.CBL                                     *", false)
+  comment(" Layer:       Business logic                                   *", false)
+  comment(" Function:    Accept and process credit card detail request    *", false)
+  comment("*****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("*****************************************************************", false)
+  comment("", false)
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:16:00 CDT", false)
+  activateSignalHandler "!ABEND" on "ABEND_1_VIRTUAL_SIGNAL" 
+  @HandleAbendBuilder.newInstance().execute().handleException()
+  DataUtils::initialize(CC-WORK-AREA)
+  DataUtils::initialize(WS-MISC-STORAGE)
+  DataUtils::initialize(WS-COMMAREA)
+  comment("****************************************************************", false)
+  comment(" Store our context", false)
+  comment("****************************************************************", false)
+  DataUtils::setValue(LIT-THISTRANID, WS-TRANID)
+  comment("****************************************************************", false)
+  comment(" Ensure error message is cleared                               *", false)
+  comment("****************************************************************", false)
+  WS-RETURN-MSG-OFF = true
+  comment("****************************************************************", false)
+  comment(" Store passed data if  any                *", false)
+  comment("****************************************************************", false)
+  if (((EIBCALEN == 0) || ((CDEMO-FROM-PROGRAM == LIT-MENUPGM) && !(CDEMO-PGM-REENTER)))) {
+    DataUtils::initialize(CARDDEMO-COMMAREA)
+    DataUtils::initialize(WS-THIS-PROGCOMMAREA)
+    CDEMO-PGM-ENTER = true
+    CCUP-DETAILS-NOT-FETCHED = true
+  } else {
+    CARDDEMO-COMMAREA = DFHCOMMAREA[0:DataUtils::sizeOf(CARDDEMO-COMMAREA)]
+    WS-THIS-PROGCOMMAREA = DFHCOMMAREA[DataUtils::minusOne((DataUtils::sizeOf(CARDDEMO-COMMAREA) + 1)):DataUtils::sizeOf(WS-THIS-PROGCOMMAREA)]
+  }
+  comment("****************************************************************", false)
+  comment(" Remap PFkeys as needed.", false)
+  comment(" Store the Mapped PF Key", false)
+  comment("****************************************************************", false)
+  callProcess yyyyStorePfkey()
+  comment("****************************************************************", false)
+  comment(" Check the AID to see if its valid at this point               *", false)
+  comment(" F3 - Exit", false)
+  comment(" Enter show screen again", false)
+  comment("****************************************************************", false)
+  PFK-INVALID = true
+  if ((((CCARD-AID-ENTER || CCARD-AID-PFK03) || (CCARD-AID-PFK05 && CCUP-CHANGES-OK-NOT-CONFIRMED)) || (CCARD-AID-PFK12 && !(CCUP-DETAILS-NOT-FETCHED)))) {
+    PFK-VALID = true
+  }
+  if (PFK-INVALID) {
+    CCARD-AID-ENTER = true
+  }
+  comment("****************************************************************", false)
+  comment(" Decide what to do based on inputs received", false)
+  comment("****************************************************************", false)
+  multif (((CCARD-AID-PFK03 || (CCUP-CHANGES-OKAYED-AND-DONE && (CDEMO-LAST-MAPSET == LIT-CCLISTMAPSET))) || (CCUP-CHANGES-FAILED && (CDEMO-LAST-MAPSET == LIT-CCLISTMAPSET)))) {
+    comment("****************************************************************", false)
+    comment("       USER PRESSES PF03 TO EXIT", false)
+    comment("  OR   USER IS DONE WITH UPDATE", false)
+    comment("            XCTL TO CALLING PROGRAM OR MAIN MENU", false)
+    comment("****************************************************************", false)
+    CCARD-AID-PFK03 = true
+    if ((DataUtils::isLowValue(CDEMO-FROM-TRANID) || DataUtils::isBlank(CDEMO-FROM-TRANID))) {
+      DataUtils::setValue(LIT-MENUTRANID, CDEMO-TO-TRANID)
+    } else {
+      DataUtils::setValue(CDEMO-FROM-TRANID, CDEMO-TO-TRANID)
+    }
+    if ((DataUtils::isLowValue(CDEMO-FROM-PROGRAM) || DataUtils::isBlank(CDEMO-FROM-PROGRAM))) {
+      DataUtils::setValue(LIT-MENUPGM, CDEMO-TO-PROGRAM)
+    } else {
+      DataUtils::setValue(CDEMO-FROM-PROGRAM, CDEMO-TO-PROGRAM)
+    }
+    DataUtils::setValue(LIT-THISTRANID, CDEMO-FROM-TRANID)
+    DataUtils::setValue(LIT-THISPGM, CDEMO-FROM-PROGRAM)
+    if ((CDEMO-LAST-MAPSET == LIT-CCLISTMAPSET)) {
+      DataUtils::setToZeroes(CDEMO-ACCT-ID)
+      DataUtils::setToZeroes(CDEMO-CARD-NUM)
+    }
+    CDEMO-USRTYP-USER = true
+    CDEMO-PGM-ENTER = true
+    CDEMO-LAST-MAPSET = LIT-THISMAPSET
+    DataUtils::setValue(LIT-THISMAP, CDEMO-LAST-MAP)
+    @JicsSyncpointBuilder.newInstance().commit().execute().handleException()
+    @XCTLBuilder.newInstance().withProgram(CDEMO-TO-PROGRAM).withNonParentCommarea(CARDDEMO-COMMAREA).execute().handleException()
+  } else if (((CDEMO-PGM-ENTER && (CDEMO-FROM-PROGRAM == LIT-CCLISTPGM)) || (CCARD-AID-PFK12 && (CDEMO-FROM-PROGRAM == LIT-CCLISTPGM)))) {
+    CDEMO-PGM-REENTER = true
+    INPUT-OK = true
+    FLG-ACCTFILTER-ISVALID = true
+    FLG-CARDFILTER-ISVALID = true
+    CC-ACCT-ID-N = CDEMO-ACCT-ID
+    CC-CARD-NUM-N = CDEMO-CARD-NUM
+    callProcess _9000ReadData()
+    CCUP-SHOW-DETAILS = true
+    callProcess _3000SendMap()
+    callProcess commonReturn()
+  } else if (((CCUP-DETAILS-NOT-FETCHED && CDEMO-PGM-ENTER) || ((CDEMO-FROM-PROGRAM == LIT-MENUPGM) && !(CDEMO-PGM-REENTER)))) {
+    DataUtils::initialize(WS-THIS-PROGCOMMAREA)
+    callProcess _3000SendMap()
+    CDEMO-PGM-REENTER = true
+    CCUP-DETAILS-NOT-FETCHED = true
+    callProcess commonReturn()
+  } else if ((CCUP-CHANGES-OKAYED-AND-DONE || CCUP-CHANGES-FAILED)) {
+    DataUtils::initialize(WS-THIS-PROGCOMMAREA)
+    DataUtils::initialize(WS-MISC-STORAGE)
+    DataUtils::initialize(CDEMO-ACCT-ID)
+    DataUtils::initialize(CDEMO-CARD-NUM)
+    CDEMO-PGM-ENTER = true
+    callProcess _3000SendMap()
+    CDEMO-PGM-REENTER = true
+    CCUP-DETAILS-NOT-FETCHED = true
+    callProcess commonReturn()
+  } else {
+    sendEvent _0000_MAIN_CASEBRANCH
+  }
+
+StateProcess _0000MainCasebranch on entering _0000_MAIN_CASEBRANCH
+  callProcess _1000ProcessInputs()
+  addContinuationEvent _0000_MAIN_POST__2000DECIDEACTION_THRU__2000DECIDEACTIONEXIT for "END_OF__2000_DECIDE_ACTION_POSTIF"
+  sendEvent _2000_DECIDE_ACTION
+
+StateProcess _0000MainPost2000decideactionThru2000decideactionexit on entering _0000_MAIN_POST__2000DECIDEACTION_THRU__2000DECIDEACTIONEXIT
+  callProcess _3000SendMap()
+  callProcess commonReturn()
+
+Process commonReturn()
+  DataUtils::setValue(WS-RETURN-MSG, CCARD-ERROR-MSG)
+  WS-COMMAREA = CARDDEMO-COMMAREA
+  WS-COMMAREA[DataUtils::minusOne((DataUtils::sizeOf(CARDDEMO-COMMAREA) + 1)):DataUtils::sizeOf(WS-THIS-PROGCOMMAREA)] = WS-THIS-PROGCOMMAREA
+  @ReturnBuilder.newInstance().withTransID(LIT-THISTRANID).withCommarea(WS-COMMAREA).withLength(DataUtils::sizeOf(WS-COMMAREA)).execute().handleException()
+
+Process _1000ProcessInputs()
+  callProcess _1100ReceiveMap()
+  callProcess _1200EditMapInputs()
+  DataUtils::setValue(WS-RETURN-MSG, CCARD-ERROR-MSG)
+  DataUtils::setValue(LIT-THISPGM, CCARD-NEXT-PROG)
+  CCARD-NEXT-MAPSET = LIT-THISMAPSET
+  DataUtils::setValue(LIT-THISMAP, CCARD-NEXT-MAP)
+
+Process _1100ReceiveMap()
+  @ReceiveMapBuilder.newInstance().withMap(LIT-THISMAP).withMapset(LIT-THISMAPSET).into(CCRDUPAI).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  DataUtils::initialize(CCUP-NEW-DETAILS)
+  comment("    REPLACE * WITH LOW-VALUES", false)
+  if (((ACCTSIDI == "*") || DataUtils::isBlank(ACCTSIDI))) {
+    CC-ACCT-ID = #LOW_VALUE
+    CCUP-NEW-ACCTID = #LOW_VALUE
+  } else {
+    DataUtils::setValue(ACCTSIDI, CC-ACCT-ID)
+    DataUtils::setValue(ACCTSIDI, CCUP-NEW-ACCTID)
+  }
+  if (((CARDSIDI == "*") || DataUtils::isBlank(CARDSIDI))) {
+    CC-CARD-NUM = #LOW_VALUE
+    CCUP-NEW-CARDID = #LOW_VALUE
+  } else {
+    DataUtils::setValue(CARDSIDI, CC-CARD-NUM)
+    DataUtils::setValue(CARDSIDI, CCUP-NEW-CARDID)
+  }
+  if (((CRDNAMEI == "*") || DataUtils::isBlank(CRDNAMEI))) {
+    CCUP-NEW-CRDNAME = #LOW_VALUE
+  } else {
+    DataUtils::setValue(CRDNAMEI, CCUP-NEW-CRDNAME)
+  }
+  if (((CRDSTCDI == "*") || DataUtils::isBlank(CRDSTCDI))) {
+    CCUP-NEW-CRDSTCD = #LOW_VALUE
+  } else {
+    DataUtils::setValue(CRDSTCDI, CCUP-NEW-CRDSTCD)
+  }
+  DataUtils::setValue(EXPDAYI, CCUP-NEW-EXPDAY)
+  if (((EXPMONI == "*") || DataUtils::isBlank(EXPMONI))) {
+    CCUP-NEW-EXPMON = #LOW_VALUE
+  } else {
+    DataUtils::setValue(EXPMONI, CCUP-NEW-EXPMON)
+  }
+  if (((EXPYEARI == "*") || DataUtils::isBlank(EXPYEARI))) {
+    CCUP-NEW-EXPYEAR = #LOW_VALUE
+  } else {
+    DataUtils::setValue(EXPYEARI, CCUP-NEW-EXPYEAR)
+  }
+
+Process _1200EditMapInputs()
+  INPUT-OK = true
+  if (CCUP-DETAILS-NOT-FETCHED) {
+    comment("        VALIDATE THE SEARCH KEYS", false)
+    callProcess _1210EditAccount()
+    callProcess _1220EditCard()
+    CCUP-NEW-CARDDATA = #LOW_VALUE
+    comment("       IF THE SEARCH CONDITIONS HAVE PROBLEMS SKIP OTHER EDITS", false)
+    if ((FLG-ACCTFILTER-BLANK && FLG-CARDFILTER-BLANK)) {
+      NO-SEARCH-CRITERIA-RECEIVED = true
+    }
+    return
+  } else {
+    comment("Do nothing", false)
+  }
+  comment("    SEARCH KEYS ALREADY VALIDATED AND DATA FETCHED", false)
+  FOUND-CARDS-FOR-ACCOUNT = true
+  FLG-ACCTFILTER-ISVALID = true
+  FLG-CARDFILTER-ISVALID = true
+  CDEMO-ACCT-ID = CCUP-OLD-ACCTID
+  CDEMO-CARD-NUM = CCUP-OLD-CARDID
+  DataUtils::setValue(CCUP-OLD-CRDNAME, CARD-EMBOSSED-NAME)
+  DataUtils::setValue(CCUP-OLD-CRDSTCD, CARD-ACTIVE-STATUS)
+  DataUtils::setValue(CCUP-OLD-EXPDAY, CARD-EXPIRY-DAY)
+  DataUtils::setValue(CCUP-OLD-EXPMON, CARD-EXPIRY-MONTH)
+  DataUtils::setValue(CCUP-OLD-EXPYEAR, CARD-EXPIRY-YEAR)
+  comment("    NEW DATA IS SAME AS OLD DATA", false)
+  if ((StringUtils::upperCase(CCUP-NEW-CARDDATA) == StringUtils::upperCase(CCUP-OLD-CARDDATA))) {
+    NO-CHANGES-DETECTED = true
+  }
+  if (((NO-CHANGES-DETECTED || CCUP-CHANGES-OK-NOT-CONFIRMED) || CCUP-CHANGES-OKAYED-AND-DONE)) {
+    FLG-CARDNAME-ISVALID = true
+    FLG-CARDSTATUS-ISVALID = true
+    FLG-CARDEXPMON-ISVALID = true
+    FLG-CARDEXPYEAR-ISVALID = true
+    return
+  }
+  CCUP-CHANGES-NOT-OK = true
+  callProcess _1230EditName()
+  callProcess _1240EditCardstatus()
+  callProcess _1250EditExpiryMon()
+  callProcess _1260EditExpiryYear()
+  if (INPUT-ERROR) {
+    comment("Do nothing", false)
+  } else {
+    CCUP-CHANGES-OK-NOT-CONFIRMED = true
+  }
+
+Process _1210EditAccount()
+  FLG-ACCTFILTER-NOT-OK = true
+  comment("    Not supplied", false)
+  if (((DataUtils::isLowValue(CC-ACCT-ID) || DataUtils::isBlank(CC-ACCT-ID)) || (CC-ACCT-ID-N == 0))) {
+    INPUT-ERROR = true
+    FLG-ACCTFILTER-BLANK = true
+    if (WS-RETURN-MSG-OFF) {
+      WS-PROMPT-FOR-ACCT = true
+    }
+    DataUtils::setToZeroes(CDEMO-ACCT-ID)
+    CCUP-NEW-ACCTID = #LOW_VALUE
+    return
+  }
+  comment("    Not numeric", false)
+  comment("    Not 11 characters", false)
+  if (!(DataUtils::isNumeric(CC-ACCT-ID))) {
+    INPUT-ERROR = true
+    FLG-ACCTFILTER-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      WS-RETURN-MSG = "ACCOUNT FILTER,IF SUPPLIED MUST BE A 11 DIGIT NUMBER"
+    }
+    DataUtils::setToZeroes(CDEMO-ACCT-ID)
+    CCUP-NEW-ACCTID = #LOW_VALUE
+    return
+  } else {
+    CDEMO-ACCT-ID = CC-ACCT-ID
+    DataUtils::setValue(CC-ACCT-ID, CCUP-NEW-ACCTID)
+    FLG-ACCTFILTER-ISVALID = true
+  }
+
+Process _1220EditCard()
+  comment("    Not numeric", false)
+  comment("    Not 16 characters", false)
+  FLG-CARDFILTER-NOT-OK = true
+  comment("    Not supplied", false)
+  if (((DataUtils::isLowValue(CC-CARD-NUM) || DataUtils::isBlank(CC-CARD-NUM)) || (CC-CARD-NUM-N == 0))) {
+    INPUT-ERROR = true
+    FLG-CARDFILTER-BLANK = true
+    if (WS-RETURN-MSG-OFF) {
+      WS-PROMPT-FOR-CARD = true
+    }
+    DataUtils::setToZeroes(CDEMO-CARD-NUM)
+    DataUtils::setToZeroes(CCUP-NEW-CARDID)
+    return
+  }
+  comment("    Not numeric", false)
+  comment("    Not 16 characters", false)
+  if (!(DataUtils::isNumeric(CC-CARD-NUM))) {
+    INPUT-ERROR = true
+    FLG-CARDFILTER-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      WS-RETURN-MSG = "CARD ID FILTER,IF SUPPLIED MUST BE A 16 DIGIT NUMBER"
+    }
+    DataUtils::setToZeroes(CDEMO-CARD-NUM)
+    CCUP-NEW-CARDID = #LOW_VALUE
+    return
+  } else {
+    CDEMO-CARD-NUM = CC-CARD-NUM-N
+    DataUtils::setValue(CC-CARD-NUM, CCUP-NEW-CARDID)
+    FLG-CARDFILTER-ISVALID = true
+  }
+
+Process _1230EditName()
+  comment("    Not BLANK", false)
+  FLG-CARDNAME-NOT-OK = true
+  comment("    Not supplied", false)
+  if (((DataUtils::isLowValue(CCUP-NEW-CRDNAME) || DataUtils::isBlank(CCUP-NEW-CRDNAME)) || DataUtils::isZero(CCUP-NEW-CRDNAME))) {
+    INPUT-ERROR = true
+    FLG-CARDNAME-BLANK = true
+    if (WS-RETURN-MSG-OFF) {
+      WS-PROMPT-FOR-NAME = true
+    }
+    return
+  }
+  comment("    Only Alphabets and space allowed", false)
+  DataUtils::setValue(CCUP-NEW-CRDNAME, CARD-NAME-CHECK)
+  @InspectBuilder.newInstance(CARD-NAME-CHECK).convert(LIT-ALL-ALPHA-FROM).to(LIT-ALL-SPACES-TO).apply()
+  if ((StringUtils::length(StringUtils::trim(CARD-NAME-CHECK)) == 0)) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    FLG-CARDNAME-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      WS-NAME-MUST-BE-ALPHA = true
+    }
+    return
+  }
+  FLG-CARDNAME-ISVALID = true
+
+Process _1240EditCardstatus()
+  comment("    Must be Y or N", false)
+  FLG-CARDSTATUS-NOT-OK = true
+  comment("    Not supplied", false)
+  if (((DataUtils::isLowValue(CCUP-NEW-CRDSTCD) || DataUtils::isBlank(CCUP-NEW-CRDSTCD)) || DataUtils::isZero(CCUP-NEW-CRDSTCD))) {
+    INPUT-ERROR = true
+    FLG-CARDSTATUS-BLANK = true
+    if (WS-RETURN-MSG-OFF) {
+      CARD-STATUS-MUST-BE-YES-NO = true
+    }
+    return
+  }
+  DataUtils::setValue(CCUP-NEW-CRDSTCD, FLG-YES-NO-CHECK)
+  if (FLG-YES-NO-VALID) {
+    FLG-CARDSTATUS-ISVALID = true
+  } else {
+    INPUT-ERROR = true
+    FLG-CARDSTATUS-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      CARD-STATUS-MUST-BE-YES-NO = true
+    }
+    return
+  }
+
+Process _1250EditExpiryMon()
+  FLG-CARDEXPMON-NOT-OK = true
+  comment("    Not supplied", false)
+  if (((DataUtils::isLowValue(CCUP-NEW-EXPMON) || DataUtils::isBlank(CCUP-NEW-EXPMON)) || DataUtils::isZero(CCUP-NEW-EXPMON))) {
+    INPUT-ERROR = true
+    FLG-CARDEXPMON-BLANK = true
+    if (WS-RETURN-MSG-OFF) {
+      CARD-EXPIRY-MONTH-NOT-VALID = true
+    }
+    return
+  }
+  comment("    Must be numeric", false)
+  comment("    Must be 1 to 12", false)
+  DataUtils::setValue(CCUP-NEW-EXPMON, CARD-MONTH-CHECK)
+  if (VALID-MONTH) {
+    FLG-CARDEXPMON-ISVALID = true
+  } else {
+    INPUT-ERROR = true
+    FLG-CARDEXPMON-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      CARD-EXPIRY-MONTH-NOT-VALID = true
+    }
+    return
+  }
+
+Process _1260EditExpiryYear()
+  comment("    Not supplied", false)
+  if (((DataUtils::isLowValue(CCUP-NEW-EXPYEAR) || DataUtils::isBlank(CCUP-NEW-EXPYEAR)) || DataUtils::isZero(CCUP-NEW-EXPYEAR))) {
+    INPUT-ERROR = true
+    FLG-CARDEXPYEAR-BLANK = true
+    if (WS-RETURN-MSG-OFF) {
+      CARD-EXPIRY-YEAR-NOT-VALID = true
+    }
+    return
+  }
+  comment("    Must be numeric", false)
+  comment("    Must be 1 to 12", false)
+  FLG-CARDEXPYEAR-NOT-OK = true
+  DataUtils::setValue(CCUP-NEW-EXPYEAR, CARD-YEAR-CHECK)
+  if (VALID-YEAR) {
+    FLG-CARDEXPYEAR-ISVALID = true
+  } else {
+    INPUT-ERROR = true
+    FLG-CARDEXPYEAR-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      CARD-EXPIRY-YEAR-NOT-VALID = true
+    }
+    return
+  }
+
+StateProcess _2000DecideAction on entering _2000_DECIDE_ACTION
+  multif ((CCUP-DETAILS-NOT-FETCHED || CCARD-AID-PFK12)) {
+    comment("****************************************************************", false)
+    comment("       NO DETAILS SHOWN.", false)
+    comment("       SO GET THEM AND SETUP DETAIL EDIT SCREEN", false)
+    comment("****************************************************************", false)
+    if ((FLG-ACCTFILTER-ISVALID && FLG-CARDFILTER-ISVALID)) {
+      callProcess _9000ReadData()
+      if (FOUND-CARDS-FOR-ACCOUNT) {
+        CCUP-SHOW-DETAILS = true
+      }
+    }
+    comment("****************************************************************", false)
+    comment("       DETAILS SHOWN", false)
+    comment("       CHECK CHANGES AND ASK CONFIRMATION IF GOOD", false)
+    comment("****************************************************************", false)
+  } else if (CCUP-SHOW-DETAILS) {
+    if ((INPUT-ERROR || NO-CHANGES-DETECTED)) {
+      comment("Do nothing", false)
+    } else {
+      CCUP-CHANGES-OK-NOT-CONFIRMED = true
+    }
+    comment("****************************************************************", false)
+    comment("       DETAILS SHOWN", false)
+    comment("       BUT INPUT EDIT ERRORS FOUND", false)
+    comment("****************************************************************", false)
+  } else if (CCUP-CHANGES-NOT-OK) {
+    comment("Do nothing", false)
+    comment("****************************************************************", false)
+    comment("       DETAILS EDITED , FOUND OK, CONFIRM SAVE REQUESTED", false)
+    comment("       CONFIRMATION GIVEN.SO SAVE THE CHANGES", false)
+    comment("****************************************************************", false)
+  } else if ((CCUP-CHANGES-OK-NOT-CONFIRMED && CCARD-AID-PFK05)) {
+    sendEvent _2000_DECIDE_ACTION_CASEBRANCH
+  } else if (CCUP-CHANGES-OK-NOT-CONFIRMED) {
+    comment("Do nothing", false)
+    comment("****************************************************************", false)
+    comment("       SHOW CONFIRMATION. GO BACK TO SQUARE 1", false)
+    comment("****************************************************************", false)
+  } else if (CCUP-CHANGES-OKAYED-AND-DONE) {
+    CCUP-SHOW-DETAILS = true
+    if ((DataUtils::isLowValue(CDEMO-FROM-TRANID) || DataUtils::isBlank(CDEMO-FROM-TRANID))) {
+      DataUtils::setToZeroes(CDEMO-ACCT-ID)
+      DataUtils::setToZeroes(CDEMO-CARD-NUM)
+      CDEMO-ACCT-STATUS = #LOW_VALUE
+    }
+  } else {
+    sendEvent _2000_DECIDE_ACTION_CASEBRANCH_1
+  }
+  sendEvent _2000_DECIDE_ACTION_POSTIF
+
+StateProcess _2000DecideActionCasebranch on entering _2000_DECIDE_ACTION_CASEBRANCH
+  addContinuationEvent _2000_DECIDE_ACTION_POST__9200WRITEPROCESSING_THRU__9200WRITEPROCESSINGEXIT for "END_OF__9200_WRITE_PROCESSING_EXIT"
+  sendEvent _9200_WRITE_PROCESSING
+
+StateProcess _2000DecideActionPost9200writeprocessingThru9200writeprocessingexit on entering _2000_DECIDE_ACTION_POST__9200WRITEPROCESSING_THRU__9200WRITEPROCESSINGEXIT
+  multif (COULD-NOT-LOCK-FOR-UPDATE) {
+    CCUP-CHANGES-OKAYED-LOCK-ERROR = true
+  } else if (LOCKED-BUT-UPDATE-FAILED) {
+    CCUP-CHANGES-OKAYED-BUT-FAILED = true
+  } else if (DATA-WAS-CHANGED-BEFORE-UPDATE) {
+    CCUP-SHOW-DETAILS = true
+  } else {
+    CCUP-CHANGES-OKAYED-AND-DONE = true
+  }
+  comment("****************************************************************", false)
+  comment("       DETAILS EDITED , FOUND OK, CONFIRM SAVE REQUESTED", false)
+  comment("       CONFIRMATION NOT GIVEN. SO SHOW DETAILS AGAIN", false)
+  comment("****************************************************************", false)
+  sendEvent _2000_DECIDE_ACTION_POSTIF
+
+StateProcess _2000DecideActionCasebranch1 on entering _2000_DECIDE_ACTION_CASEBRANCH_1
+  DataUtils::setValue(LIT-THISPGM, ABEND-CULPRIT)
+  ABEND-CODE = "0001"
+  DataUtils::setToBlank(ABEND-REASON)
+  ABEND-MSG = "UNEXPECTED DATA SCENARIO"
+  addContinuationEvent _2000_DECIDE_ACTION_POSTIF for "END_OF_ABEND_ROUTINE"
+  sendEvent ABEND_ROUTINE
+
+StateProcess _2000DecideActionPostif on entering _2000_DECIDE_ACTION_POSTIF
+  sendContinuationEventIfActive "END_OF__2000_DECIDE_ACTION_POSTIF"
+
+Process _3000SendMap()
+  callProcess _3100ScreenInit()
+  callProcess _3200SetupScreenVars()
+  callProcess _3250SetupInfomsg()
+  callProcess _3300SetupScreenAttrs()
+  callProcess _3400SendScreen()
+
+Process _3100ScreenInit()
+  CCRDUPAO = #LOW_VALUE
+  WS-CURDATE-DATA = DateHelper::getFormattedDate("yyyyMMddHHmmssSSZZZ")
+  DataUtils::setValue(CCDA-TITLE01, TITLE01O)
+  DataUtils::setValue(CCDA-TITLE02, TITLE02O)
+  DataUtils::setValue(LIT-THISTRANID, TRNNAMEO)
+  DataUtils::setValue(LIT-THISPGM, PGMNAMEO)
+  WS-CURDATE-DATA = DateHelper::getFormattedDate("yyyyMMddHHmmssSSZZZ")
+  WS-CURDATE-MM = WS-CURDATE-MONTH
+  WS-CURDATE-DD = WS-CURDATE-DAY
+  WS-CURDATE-YY = WS-DATE-TIME.WS-CURDATE-DATA.WS-CURDATE.WS-CURDATE-YEAR[2:2]
+  CURDATEO = WS-CURDATE-MM-DD-YY
+  WS-CURTIME-HH = WS-CURTIME-HOURS
+  WS-CURTIME-MM = WS-CURTIME-MINUTE
+  WS-CURTIME-SS = WS-CURTIME-SECOND
+  CURTIMEO = WS-CURTIME-HH-MM-SS
+
+Process _3200SetupScreenVars()
+  comment("    INITIALIZE SEARCH CRITERIA", false)
+  if (CDEMO-PGM-ENTER) {
+    comment("Do nothing", false)
+  } else {
+    if ((CC-ACCT-ID-N == 0)) {
+      ACCTSIDO = #LOW_VALUE
+    } else {
+      DataUtils::setValue(CC-ACCT-ID, ACCTSIDO)
+    }
+    if ((CC-CARD-NUM-N == 0)) {
+      CARDSIDO = #LOW_VALUE
+    } else {
+      DataUtils::setValue(CC-CARD-NUM, CARDSIDO)
+    }
+    multif (CCUP-DETAILS-NOT-FETCHED) {
+      CRDNAMEO = #LOW_VALUE
+      CRDNAMEO = #LOW_VALUE
+      CRDSTCDO = #LOW_VALUE
+      EXPDAYO = #LOW_VALUE
+      EXPMONO = #LOW_VALUE
+      EXPYEARO = #LOW_VALUE
+    } else if (CCUP-SHOW-DETAILS) {
+      DataUtils::setValue(CCUP-OLD-CRDNAME, CRDNAMEO)
+      DataUtils::setValue(CCUP-OLD-CRDSTCD, CRDSTCDO)
+      DataUtils::setValue(CCUP-OLD-EXPDAY, EXPDAYO)
+      DataUtils::setValue(CCUP-OLD-EXPMON, EXPMONO)
+      DataUtils::setValue(CCUP-OLD-EXPYEAR, EXPYEARO)
+    } else if (CCUP-CHANGES-MADE) {
+      DataUtils::setValue(CCUP-NEW-CRDNAME, CRDNAMEO)
+      DataUtils::setValue(CCUP-NEW-CRDSTCD, CRDSTCDO)
+      DataUtils::setValue(CCUP-NEW-EXPMON, EXPMONO)
+      DataUtils::setValue(CCUP-NEW-EXPYEAR, EXPYEARO)
+      comment("****************************************************************", false)
+      comment("               MOVE OLD VALUES TO NON-DISPLAY FIELDS", false)
+      comment("               THAT WE ARE NOT ALLOWING USER TO CHANGE(FOR NOW)", false)
+      comment("****************************************************************", false)
+      comment("               MOVE CCUP-NEW-EXPDAY     TO EXPDAYO  OF CCRDUPAO", false)
+      DataUtils::setValue(CCUP-OLD-EXPDAY, EXPDAYO)
+    } else {
+      DataUtils::setValue(CCUP-OLD-CRDNAME, CRDNAMEO)
+      DataUtils::setValue(CCUP-OLD-CRDSTCD, CRDSTCDO)
+      DataUtils::setValue(CCUP-OLD-EXPDAY, EXPDAYO)
+      DataUtils::setValue(CCUP-OLD-EXPMON, EXPMONO)
+      DataUtils::setValue(CCUP-OLD-EXPYEAR, EXPYEARO)
+    }
+  }
+
+Process _3250SetupInfomsg()
+  comment("    SETUP INFORMATION MESSAGE", false)
+  multif (CDEMO-PGM-ENTER) {
+    PROMPT-FOR-SEARCH-KEYS = true
+  } else if (CCUP-DETAILS-NOT-FETCHED) {
+    PROMPT-FOR-SEARCH-KEYS = true
+  } else if (CCUP-SHOW-DETAILS) {
+    FOUND-CARDS-FOR-ACCOUNT = true
+  } else if (CCUP-CHANGES-NOT-OK) {
+    PROMPT-FOR-CHANGES = true
+  } else if (CCUP-CHANGES-OK-NOT-CONFIRMED) {
+    PROMPT-FOR-CONFIRMATION = true
+  } else if (CCUP-CHANGES-OKAYED-AND-DONE) {
+    CONFIRM-UPDATE-SUCCESS = true
+  } else if (CCUP-CHANGES-OKAYED-LOCK-ERROR) {
+    INFORM-FAILURE = true
+  } else if (CCUP-CHANGES-OKAYED-BUT-FAILED) {
+    INFORM-FAILURE = true
+  } else if (WS-NO-INFO-MESSAGE) {
+    PROMPT-FOR-SEARCH-KEYS = true
+  }
+  DataUtils::setValue(WS-INFO-MSG, INFOMSGO)
+  ERRMSGO = WS-RETURN-MSG
+
+Process _3300SetupScreenAttrs()
+  comment("    PROTECT OR UNPROTECT BASED ON CONTEXT", false)
+  multif (CCUP-DETAILS-NOT-FETCHED) {
+    DataUtils::setValue(DFHBMFSE, ACCTSIDA)
+    DataUtils::setValue(DFHBMFSE, CARDSIDA)
+    DataUtils::setValue(DFHBMPRF, CRDNAMEA)
+    DataUtils::setValue(DFHBMPRF, CRDSTCDA)
+    DataUtils::setValue(DFHBMPRF, EXPMONA)
+    DataUtils::setValue(DFHBMPRF, EXPYEARA)
+    comment("                                  EXPDAYA  OF CCRDUPAI", false)
+  } else if ((CCUP-SHOW-DETAILS || CCUP-CHANGES-NOT-OK)) {
+    DataUtils::setValue(DFHBMPRF, ACCTSIDA)
+    DataUtils::setValue(DFHBMPRF, CARDSIDA)
+    comment("                                  EXPDAYA  OF CCRDUPAI", false)
+    DataUtils::setValue(DFHBMFSE, CRDNAMEA)
+    DataUtils::setValue(DFHBMFSE, CRDSTCDA)
+    DataUtils::setValue(DFHBMFSE, EXPMONA)
+    DataUtils::setValue(DFHBMFSE, EXPYEARA)
+  } else if ((CCUP-CHANGES-OK-NOT-CONFIRMED || CCUP-CHANGES-OKAYED-AND-DONE)) {
+    DataUtils::setValue(DFHBMPRF, ACCTSIDA)
+    DataUtils::setValue(DFHBMPRF, CARDSIDA)
+    DataUtils::setValue(DFHBMPRF, CRDNAMEA)
+    DataUtils::setValue(DFHBMPRF, CRDSTCDA)
+    DataUtils::setValue(DFHBMPRF, EXPMONA)
+    DataUtils::setValue(DFHBMPRF, EXPYEARA)
+    comment("                                  EXPDAYA  OF CCRDUPAI", false)
+  } else {
+    DataUtils::setValue(DFHBMFSE, ACCTSIDA)
+    DataUtils::setValue(DFHBMFSE, CARDSIDA)
+    DataUtils::setValue(DFHBMPRF, CRDNAMEA)
+    DataUtils::setValue(DFHBMPRF, CRDSTCDA)
+    DataUtils::setValue(DFHBMPRF, EXPMONA)
+    DataUtils::setValue(DFHBMPRF, EXPYEARA)
+    comment("                                  EXPDAYA  OF CCRDUPAI", false)
+  }
+  comment("    POSITION CURSOR", false)
+  multif ((FOUND-CARDS-FOR-ACCOUNT || NO-CHANGES-DETECTED)) {
+    CRDNAMEL = -1
+  } else if ((FLG-ACCTFILTER-NOT-OK || FLG-ACCTFILTER-BLANK)) {
+    ACCTSIDL = -1
+  } else if ((FLG-CARDFILTER-NOT-OK || FLG-CARDFILTER-BLANK)) {
+    CARDSIDL = -1
+  } else if ((FLG-CARDNAME-NOT-OK || FLG-CARDNAME-BLANK)) {
+    CRDNAMEL = -1
+  } else if ((FLG-CARDSTATUS-NOT-OK || FLG-CARDSTATUS-BLANK)) {
+    CRDSTCDL = -1
+  } else if ((FLG-CARDEXPMON-NOT-OK || FLG-CARDEXPMON-BLANK)) {
+    EXPMONL = -1
+  } else if ((FLG-CARDEXPYEAR-NOT-OK || FLG-CARDEXPYEAR-BLANK)) {
+    EXPYEARL = -1
+  } else {
+    ACCTSIDL = -1
+  }
+  comment("    SETUP COLOR", false)
+  if ((CDEMO-LAST-MAPSET == LIT-CCLISTMAPSET)) {
+    DataUtils::setValue(DFHDFCOL, ACCTSIDC)
+    DataUtils::setValue(DFHDFCOL, CARDSIDC)
+  }
+  if (FLG-ACCTFILTER-NOT-OK) {
+    DataUtils::setValue(DFHRED, ACCTSIDC)
+  }
+  if ((FLG-ACCTFILTER-BLANK && CDEMO-PGM-REENTER)) {
+    ACCTSIDO = "*"
+    DataUtils::setValue(DFHRED, ACCTSIDC)
+  }
+  if (FLG-CARDFILTER-NOT-OK) {
+    DataUtils::setValue(DFHRED, CARDSIDC)
+  }
+  if ((FLG-CARDFILTER-BLANK && CDEMO-PGM-REENTER)) {
+    CARDSIDO = "*"
+    DataUtils::setValue(DFHRED, CARDSIDC)
+  }
+  if ((FLG-CARDNAME-NOT-OK && CCUP-CHANGES-NOT-OK)) {
+    DataUtils::setValue(DFHRED, CRDNAMEC)
+  }
+  if ((FLG-CARDNAME-BLANK && CCUP-CHANGES-NOT-OK)) {
+    CRDNAMEO = "*"
+    DataUtils::setValue(DFHRED, CRDNAMEC)
+  }
+  if ((FLG-CARDSTATUS-NOT-OK && CCUP-CHANGES-NOT-OK)) {
+    DataUtils::setValue(DFHRED, CRDSTCDC)
+  }
+  if ((FLG-CARDSTATUS-BLANK && CCUP-CHANGES-NOT-OK)) {
+    CRDSTCDO = "*"
+    DataUtils::setValue(DFHRED, CRDSTCDC)
+  }
+  DataUtils::setValue(DFHBMDAR, EXPDAYC)
+  if ((FLG-CARDEXPMON-NOT-OK && CCUP-CHANGES-NOT-OK)) {
+    DataUtils::setValue(DFHRED, EXPMONC)
+  }
+  if ((FLG-CARDEXPMON-BLANK && CCUP-CHANGES-NOT-OK)) {
+    EXPMONO = "*"
+    DataUtils::setValue(DFHRED, EXPMONC)
+  }
+  if ((FLG-CARDEXPYEAR-NOT-OK && CCUP-CHANGES-NOT-OK)) {
+    DataUtils::setValue(DFHRED, EXPYEARC)
+  }
+  if ((FLG-CARDEXPYEAR-BLANK && CCUP-CHANGES-NOT-OK)) {
+    EXPYEARO = "*"
+    DataUtils::setValue(DFHRED, EXPYEARC)
+  }
+  if (WS-NO-INFO-MESSAGE) {
+    DataUtils::setValue(DFHBMDAR, INFOMSGA)
+  } else {
+    DataUtils::setValue(DFHBMBRY, INFOMSGA)
+  }
+  if (PROMPT-FOR-CONFIRMATION) {
+    DataUtils::setValue(DFHBMBRY, FKEYSCA)
+  }
+
+Process _3400SendScreen()
+  CCARD-NEXT-MAPSET = LIT-THISMAPSET
+  DataUtils::setValue(LIT-THISMAP, CCARD-NEXT-MAP)
+  @SendMapBuilder.newInstance().withMap(CCARD-NEXT-MAP).withMapset(CCARD-NEXT-MAPSET).withData(CCRDUPAO).withCursor().withErase().withFreeKB().execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+
+Process _9000ReadData()
+  DataUtils::initialize(CCUP-OLD-DETAILS)
+  DataUtils::setValue(CC-ACCT-ID, CCUP-OLD-ACCTID)
+  DataUtils::setValue(CC-CARD-NUM, CCUP-OLD-CARDID)
+  callProcess _9100GetcardByacctcard()
+  if (FOUND-CARDS-FOR-ACCOUNT) {
+    CCUP-OLD-CVV-CD = CARD-CVV-CD
+    @InspectBuilder.newInstance(CARD-EMBOSSED-NAME).convert(LIT-LOWER).to(LIT-UPPER).apply()
+    DataUtils::setValue(CARD-EMBOSSED-NAME, CCUP-OLD-CRDNAME)
+    CCUP-OLD-EXPYEAR = CARD-RECORD.CARD-EXPIRAION-DATE[0:4]
+    CCUP-OLD-EXPMON = CARD-RECORD.CARD-EXPIRAION-DATE[5:2]
+    CCUP-OLD-EXPDAY = CARD-RECORD.CARD-EXPIRAION-DATE[8:2]
+    DataUtils::setValue(CARD-ACTIVE-STATUS, CCUP-OLD-CRDSTCD)
+  }
+
+Process _9100GetcardByacctcard()
+  comment("    Read the Card file", false)
+  comment("", false)
+  comment("    MOVE CC-ACCT-ID-N            TO WS-CARD-RID-ACCT-ID", false)
+  DataUtils::setValue(CC-CARD-NUM, WS-CARD-RID-CARDNUM)
+  @JicsFileBuilder.newInstance(LIT-CARDFILENAME).read().into(CARD-RECORD).length(DataUtils::sizeOf(CARD-RECORD)).recordIndentificationField(WS-CARD-RID-CARDNUM).keyLength(DataUtils::sizeOf(WS-CARD-RID-CARDNUM), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  multif ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    FOUND-CARDS-FOR-ACCOUNT = true
+  } else if ((WS-RESP-CD == Jics::responseCode("NOTFND"))) {
+    INPUT-ERROR = true
+    FLG-ACCTFILTER-NOT-OK = true
+    FLG-CARDFILTER-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      DID-NOT-FIND-ACCTCARD-COMBO = true
+    }
+  } else {
+    INPUT-ERROR = true
+    if (WS-RETURN-MSG-OFF) {
+      FLG-ACCTFILTER-NOT-OK = true
+    }
+    ERROR-OPNAME = "READ"
+    ERROR-FILE = LIT-CARDFILENAME
+    ERROR-RESP = WS-RESP-CD
+    ERROR-RESP2 = WS-REAS-CD
+    WS-RETURN-MSG = WS-FILE-ERROR-MESSAGE
+  }
+
+StateProcess _9200WriteProcessing on entering _9200_WRITE_PROCESSING
+  comment("    Read the Card file", false)
+  comment("", false)
+  comment("    MOVE CC-ACCT-ID-N            TO WS-CARD-RID-ACCT-ID", false)
+  DataUtils::setValue(CC-CARD-NUM, WS-CARD-RID-CARDNUM)
+  @JicsFileBuilder.newInstance(LIT-CARDFILENAME).read().setIsolationLevel("UPDATE").updateNoToken().into(CARD-RECORD).length(DataUtils::sizeOf(CARD-RECORD)).recordIndentificationField(WS-CARD-RID-CARDNUM).keyLength(DataUtils::sizeOf(WS-CARD-RID-CARDNUM), false).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  comment("****************************************************************", false)
+  comment("    Could we lock the record ?", false)
+  comment("****************************************************************", false)
+  if ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    if (WS-RETURN-MSG-OFF) {
+      COULD-NOT-LOCK-FOR-UPDATE = true
+    }
+    sendEvent _9200_WRITE_PROCESSING_EXIT
+  }
+  comment("****************************************************************", false)
+  comment("    Did someone change the record while we were out ?", false)
+  comment("****************************************************************", false)
+  addContinuationEvent _9200_WRITE_PROCESSING_POST__9300CHECKCHANGEINREC_THRU__9300CHECKCHANGEINRECEXIT for "END_OF__9300_CHECK_CHANGE_IN_REC_EXIT"
+  sendEvent _9300_CHECK_CHANGE_IN_REC
+
+StateProcess _9200WriteProcessingPost9300checkchangeinrecThru9300checkchangeinrecexit on entering _9200_WRITE_PROCESSING_POST__9300CHECKCHANGEINREC_THRU__9300CHECKCHANGEINRECEXIT
+  if (DATA-WAS-CHANGED-BEFORE-UPDATE) {
+    sendEvent _9200_WRITE_PROCESSING_EXIT
+  }
+  comment("****************************************************************", false)
+  comment(" Prepare the update", false)
+  comment("****************************************************************", false)
+  DataUtils::initialize(CARD-UPDATE-RECORD)
+  DataUtils::setValue(CCUP-NEW-CARDID, CARD-UPDATE-NUM)
+  CARD-UPDATE-ACCT-ID = CC-ACCT-ID-N
+  DataUtils::setValue(CCUP-NEW-CVV-CD, CARD-CVV-CD-X)
+  CARD-UPDATE-CVV-CD = CARD-CVV-CD-N
+  DataUtils::setValue(CCUP-NEW-CRDNAME, CARD-UPDATE-EMBOSSED-NAME)
+  @StringConcatenationBuilder.newInstance(CARD-UPDATE-EXPIRAION-DATE).addDelimitedBySize(CCUP-NEW-EXPYEAR).addDelimitedBySize("-").addDelimitedBySize(CCUP-NEW-EXPMON).addDelimitedBySize("-").addDelimitedBySize(CCUP-NEW-EXPDAY).end()
+  DataUtils::setValue(CCUP-NEW-CRDSTCD, CARD-UPDATE-ACTIVE-STATUS)
+  @JicsFileBuilder.newInstance(LIT-CARDFILENAME).rewrite().from(CARD-UPDATE-RECORD).length(DataUtils::sizeOf(CARD-UPDATE-RECORD)).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+  comment("****************************************************************", false)
+  comment(" Did the update succeed ?  *", false)
+  comment("****************************************************************", false)
+  if ((WS-RESP-CD == Jics::responseCode("NORMAL"))) {
+    comment("Do nothing", false)
+  } else {
+    LOCKED-BUT-UPDATE-FAILED = true
+  }
+  sendEvent _9200_WRITE_PROCESSING_EXIT
+
+StateProcess _9200WriteProcessingExit on entering _9200_WRITE_PROCESSING_EXIT
+  sendContinuationEventIfActive "END_OF__9200_WRITE_PROCESSING_EXIT"
+
+StateProcess _9300CheckChangeInRec on entering _9300_CHECK_CHANGE_IN_REC
+  @InspectBuilder.newInstance(CARD-EMBOSSED-NAME).convert(LIT-LOWER).to(LIT-UPPER).apply()
+  if (((((((CARD-CVV-CD == CCUP-OLD-CVV-CD) && (CARD-EMBOSSED-NAME == CCUP-OLD-CRDNAME)) && (CARD-RECORD.CARD-EXPIRAION-DATE[0:4] == CCUP-OLD-EXPYEAR)) && (CARD-RECORD.CARD-EXPIRAION-DATE[5:2] == CCUP-OLD-EXPMON)) && (CARD-RECORD.CARD-EXPIRAION-DATE[8:2] == CCUP-OLD-EXPDAY)) && (CARD-ACTIVE-STATUS == CCUP-OLD-CRDSTCD))) {
+    comment("Do nothing", false)
+  } else {
+    DATA-WAS-CHANGED-BEFORE-UPDATE = true
+    CCUP-OLD-CVV-CD = CARD-CVV-CD
+    DataUtils::setValue(CARD-EMBOSSED-NAME, CCUP-OLD-CRDNAME)
+    CCUP-OLD-EXPYEAR = CARD-RECORD.CARD-EXPIRAION-DATE[0:4]
+    CCUP-OLD-EXPMON = CARD-RECORD.CARD-EXPIRAION-DATE[5:2]
+    CCUP-OLD-EXPDAY = CARD-RECORD.CARD-EXPIRAION-DATE[8:2]
+    DataUtils::setValue(CARD-ACTIVE-STATUS, CCUP-OLD-CRDSTCD)
+    sendEvent _9200_WRITE_PROCESSING_EXIT
+  }
+  sendEvent _9300_CHECK_CHANGE_IN_REC_EXIT
+
+StateProcess _9300CheckChangeInRecExit on entering _9300_CHECK_CHANGE_IN_REC_EXIT
+  sendContinuationEventIfActive "END_OF__9300_CHECK_CHANGE_IN_REC_EXIT"
+
+Process yyyyStorePfkey()
+  comment("****************************************************************", true)
+  comment("Common code to store PFKey", true)
+  comment("****************************************************************", true)
+  comment("****************************************************************", true)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", true)
+  comment(" All Rights Reserved.", true)
+  comment("", true)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", true)
+  comment(" You may not use this file except in compliance with the License.", true)
+  comment(" You may obtain a copy of the License at", true)
+  comment("", true)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", true)
+  comment("", true)
+  comment(" Unless required by applicable law or agreed to in writing,", true)
+  comment(" software distributed under the License is distributed on an", true)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", true)
+  comment(" either express or implied. See the License for the specific", true)
+  comment(" language governing permissions and limitations under the License", true)
+  comment("****************************************************************", true)
+  comment("****************************************************************", false)
+  comment(" Map AID to PFKey in COMMON Area", false)
+  comment("****************************************************************", false)
+  multif ((EIBAID == DFHENTER)) {
+    CCARD-AID-ENTER = true
+  } else if ((EIBAID == DFHCLEAR)) {
+    CCARD-AID-CLEAR = true
+  } else if ((EIBAID == DFHPA1)) {
+    CCARD-AID-PA1 = true
+  } else if ((EIBAID == DFHPA2)) {
+    CCARD-AID-PA2 = true
+  } else if ((EIBAID == DFHPF1)) {
+    CCARD-AID-PFK01 = true
+  } else if ((EIBAID == DFHPF2)) {
+    CCARD-AID-PFK02 = true
+  } else if ((EIBAID == DFHPF3)) {
+    CCARD-AID-PFK03 = true
+  } else if ((EIBAID == DFHPF4)) {
+    CCARD-AID-PFK04 = true
+  } else if ((EIBAID == DFHPF5)) {
+    CCARD-AID-PFK05 = true
+  } else if ((EIBAID == DFHPF6)) {
+    CCARD-AID-PFK06 = true
+  } else if ((EIBAID == DFHPF7)) {
+    CCARD-AID-PFK07 = true
+  } else if ((EIBAID == DFHPF8)) {
+    CCARD-AID-PFK08 = true
+  } else if ((EIBAID == DFHPF9)) {
+    CCARD-AID-PFK09 = true
+  } else if ((EIBAID == DFHPF10)) {
+    CCARD-AID-PFK10 = true
+  } else if ((EIBAID == DFHPF11)) {
+    CCARD-AID-PFK11 = true
+  } else if ((EIBAID == DFHPF12)) {
+    CCARD-AID-PFK12 = true
+  } else if ((EIBAID == DFHPF13)) {
+    CCARD-AID-PFK01 = true
+  } else if ((EIBAID == DFHPF14)) {
+    CCARD-AID-PFK02 = true
+  } else if ((EIBAID == DFHPF15)) {
+    CCARD-AID-PFK03 = true
+  } else if ((EIBAID == DFHPF16)) {
+    CCARD-AID-PFK04 = true
+  } else if ((EIBAID == DFHPF17)) {
+    CCARD-AID-PFK05 = true
+  } else if ((EIBAID == DFHPF18)) {
+    CCARD-AID-PFK06 = true
+  } else if ((EIBAID == DFHPF19)) {
+    CCARD-AID-PFK07 = true
+  } else if ((EIBAID == DFHPF20)) {
+    CCARD-AID-PFK08 = true
+  } else if ((EIBAID == DFHPF21)) {
+    CCARD-AID-PFK09 = true
+  } else if ((EIBAID == DFHPF22)) {
+    CCARD-AID-PFK10 = true
+  } else if ((EIBAID == DFHPF23)) {
+    CCARD-AID-PFK11 = true
+  } else if ((EIBAID == DFHPF24)) {
+    CCARD-AID-PFK12 = true
+  }
+
+StateProcess abendRoutine on entering ABEND_ROUTINE
+  callProcess abendRoutine()
+  sendContinuationEventIfActive "END_OF_ABEND_ROUTINE"
+  sendEvent FINAL
+
+Process abendRoutine()
+  comment("", true)
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:59 CDT", true)
+  comment("", true)
+  if (DataUtils::isLowValue(ABEND-MSG)) {
+    ABEND-MSG = "UNEXPECTED ABEND OCCURRED."
+  }
+  DataUtils::setValue(LIT-THISPGM, ABEND-CULPRIT)
+  comment("Ignored CICS Command SEND", false)
+  @HandleAbendBuilder.newInstance().cancel().execute().handleException()
+  @AbendBuilder.newInstance().withAbendCode("9999").execute().handleException()
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:12:33 CDT", false)

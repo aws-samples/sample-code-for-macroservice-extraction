@@ -1,0 +1,206 @@
+Module Paudblod (entry: mainPara)
+Source: ""
+ProgramId: "PAUDBLOD" "DLITCBL"
+
+
+Process mainPara()
+  comment("PROGRAM-ID.PAUDBLOD.", true)
+  comment(" AUTHOR.     AWS.", true)
+  comment("", true)
+  callProcess mainPara1()
+  LoggerUtils::info("STARTING PAUDBLOD")
+  callProcess _1000Initialize()
+  while ((END-ROOT-SEG-FILE != "Y")) {
+    callProcess _2000ReadRootSegFile()
+  }
+  while ((END-CHILD-SEG-FILE != "Y")) {
+    callProcess _3000ReadChildSegFile()
+  }
+  callProcess _4000FileClose()
+  if (Context::isMainProgram()) {
+    ExecutionController::stopRunUnit()
+  }
+
+Process mainPara1()
+  multif (("DLITCBL" == Context::getUsedProgramIdentifier())) {
+    DataUtils::bind(PAUTBPCB, ArgUtils::get(0))
+    return
+  } else {
+    DataUtils::bind(IO-PCB-MASK, ArgUtils::get(0))
+    DataUtils::bind(PAUTBPCB, ArgUtils::get(1))
+  }
+  comment("*****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("*****************************************************************", false)
+  comment("", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("                                          PGM-PCB-MASK.", false)
+  comment("----------------------------------------------------------------*", false)
+  comment("", false)
+  comment("     DISPLAY 'CHECK PROG PCB:' PAUTBPCB.", false)
+
+Process _1000Initialize()
+  comment("", true)
+  comment("----------------------------------------------------------------*", true)
+  comment("----------------------------------------------------------------*", false)
+  CURRENT-DATE = DateHelper::getFormattedDate("yyMMdd")
+  CURRENT-YYDDD = DateHelper::getFormattedDate("yyDDD")
+  LoggerUtils::info("*-------------------------------------*")
+  LoggerUtils::info("TODAYS DATE            :", CURRENT-DATE)
+  LoggerUtils::info(" ")
+  SequentialFile::open("INPUT", "INFILE1")
+  if ((DataUtils::isBlank(WS-INFIL1-STATUS) || (WS-INFIL1-STATUS == "00"))) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR IN OPENING INFILE1:", WS-INFIL1-STATUS)
+    callProcess _9999Abend()
+  }
+  SequentialFile::open("INPUT", "INFILE2")
+  if ((DataUtils::isBlank(WS-INFIL2-STATUS) || (WS-INFIL2-STATUS == "00"))) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR IN OPENING INFILE2:", WS-INFIL2-STATUS)
+    callProcess _9999Abend()
+  }
+
+Process _2000ReadRootSegFile()
+  comment("", true)
+  comment("----------------------------------------------------------------*", true)
+  comment("----------------------------------------------------------------*", false)
+  comment("", false)
+  comment("     DISPLAY 'IN 2000 READ ROOT SEG FILE PARA'", false)
+  SequentialFile::read("INFILE1")
+  if ((DataUtils::isBlank(WS-INFIL1-STATUS) || (WS-INFIL1-STATUS == "00"))) {
+    PENDING-AUTH-SUMMARY = INFIL1-REC
+    callProcess _2100InsertRootSeg()
+  } else {
+    if ((WS-INFIL1-STATUS == "10")) {
+      END-ROOT-SEG-FILE = "Y"
+    } else {
+      LoggerUtils::info("ERROR READING ROOT SEG INFILE")
+    }
+  }
+
+Process _2100InsertRootSeg()
+  @CallBuilder.newInstance().byReference(FUNC-ISRT).byReference(PAUTBPCB).byReference(PENDING-AUTH-SUMMARY).byReference(ROOT-UNQUAL-SSA).call("CBLTDLI")
+  LoggerUtils::info(" *******************************")
+  comment("     DISPLAY ' AFTER THE ROOT SEG INSERT CALL '", false)
+  comment("     DISPLAY 'PCB STATU: ' PAUT-PCB-STATUS", false)
+  comment("     DISPLAY 'SEG NAME : ' PAUT-SEG-NAME", false)
+  LoggerUtils::info(" *******************************")
+  if (DataUtils::isBlank(PAUT-PCB-STATUS)) {
+    LoggerUtils::info("ROOT INSERT SUCCESS    ")
+  }
+  if ((PAUT-PCB-STATUS == "II")) {
+    LoggerUtils::info("ROOT SEGMENT ALREADY IN DB")
+  }
+  if ((!(DataUtils::isBlank(PAUT-PCB-STATUS)) && (PAUT-PCB-STATUS != "II"))) {
+    LoggerUtils::info("ROOT INSERT FAILED  :", PAUT-PCB-STATUS)
+    callProcess _9999Abend()
+  }
+
+Process _3000ReadChildSegFile()
+  comment("", true)
+  comment("", true)
+  comment("----------------------------------------------------------------*", true)
+  comment("----------------------------------------------------------------*", false)
+  comment("     DISPLAY 'IN 3000 READ CHILD SEG FILE PARA'", false)
+  SequentialFile::read("INFILE2")
+  if ((DataUtils::isBlank(WS-INFIL2-STATUS) || (WS-INFIL2-STATUS == "00"))) {
+    if (DataUtils::isNumeric(ROOT-SEG-KEY)) {
+      comment("        DISPLAY 'GNGTO ROOT SEG KEY'", false)
+      DataUtils::setValue(ROOT-SEG-KEY, QUAL-SSA-KEY-VALUE)
+      comment("        DISPLAY 'ROOT-SEG-KEY : '    QUAL-SSA-KEY-VALUE", false)
+      comment("        DISPLAY 'MOVED ROOT SEG KEY'", false)
+      PENDING-AUTH-DETAILS = CHILD-SEG-REC
+      callProcess _3100InsertChildSeg()
+    }
+  } else {
+    if ((WS-INFIL2-STATUS == "10")) {
+      END-CHILD-SEG-FILE = "Y"
+    } else {
+      LoggerUtils::info("ERROR READING CHILD SEG INFILE")
+    }
+  }
+
+Process _3100InsertChildSeg()
+  comment("     DISPLAY 'IN 3100 INSERT CHILD SEG PARA'", false)
+  DataUtils::initialize(PAUT-PCB-STATUS)
+  @CallBuilder.newInstance().byReference(FUNC-GU).byReference(PAUTBPCB).byReference(PENDING-AUTH-SUMMARY).byReference(ROOT-QUAL-SSA).call("CBLTDLI")
+  LoggerUtils::info("***************************")
+  comment("        DISPLAY ' AFTER ROOT SEG GU CALL    '", false)
+  comment("        DISPLAY 'PCB STATU: ' PAUT-PCB-STATUS", false)
+  comment("        DISPLAY 'SEG NAME : ' PAUT-SEG-NAME", false)
+  LoggerUtils::info("***************************")
+  if (DataUtils::isBlank(PAUT-PCB-STATUS)) {
+    LoggerUtils::info("GU CALL TO ROOT SEG SUCCESS")
+    comment("           ADD 2 TO PA-AUTH-DATE-9C", false)
+    comment("           ADD 2 TO PA-AUTH-TIME-9C", false)
+    callProcess _3200InsertImsCall()
+    if ((!(DataUtils::isBlank(PAUT-PCB-STATUS)) && (PAUT-PCB-STATUS != "II"))) {
+      LoggerUtils::info("ROOT GU CALL FAIL:", PAUT-PCB-STATUS)
+      LoggerUtils::info("KFB AREA IN CHILD:", PAUT-KEYFB)
+      callProcess _9999Abend()
+    }
+  }
+
+Process _3200InsertImsCall()
+  comment("", true)
+  comment("     DISPLAY 'IN 3200 INSERT CALL'", false)
+  @CallBuilder.newInstance().byReference(FUNC-ISRT).byReference(PAUTBPCB).byReference(PENDING-AUTH-DETAILS).byReference(CHILD-UNQUAL-SSA).call("CBLTDLI")
+  if (DataUtils::isBlank(PAUT-PCB-STATUS)) {
+    LoggerUtils::info("CHILD SEGMENT INSERTED SUCCESS")
+  }
+  if ((PAUT-PCB-STATUS == "II")) {
+    LoggerUtils::info("CHILD SEGMENT ALREADY IN DB")
+  }
+  if ((!(DataUtils::isBlank(PAUT-PCB-STATUS)) && (PAUT-PCB-STATUS != "II"))) {
+    LoggerUtils::info("INSERT CALL FAIL FOR CHILD:", PAUT-PCB-STATUS)
+    LoggerUtils::info("KFB AREA IN CHILD:", PAUT-KEYFB)
+    callProcess _9999Abend()
+  }
+
+Process _4000FileClose()
+  comment("----------------------------------------------------------------*", true)
+  LoggerUtils::info("CLOSING THE FILE")
+  SequentialFile::close("INFILE1")
+  if ((DataUtils::isBlank(WS-INFIL1-STATUS) || (WS-INFIL1-STATUS == "00"))) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR IN CLOSING 1ST FILE:", WS-INFIL1-STATUS)
+  }
+  SequentialFile::close("INFILE2")
+  if ((DataUtils::isBlank(WS-INFIL2-STATUS) || (WS-INFIL2-STATUS == "00"))) {
+    comment("Do nothing", false)
+  } else {
+    LoggerUtils::info("ERROR IN CLOSING 2ND FILE:", WS-INFIL2-STATUS)
+  }
+
+Process _9999Abend()
+  comment("----------------------------------------------------------------*", true)
+  comment("----------------------------------------------------------------*", false)
+  LoggerUtils::info("IMS LOAD ABENDING ...")
+  Context::returnCode = 16
+  if (Context::isMainProgram()) {
+    ExecutionController::stopRunUnit()
+  }
+  ExecutionController::stopProgram()

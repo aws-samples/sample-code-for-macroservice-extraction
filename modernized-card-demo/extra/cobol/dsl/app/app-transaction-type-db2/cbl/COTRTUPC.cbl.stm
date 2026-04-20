@@ -1,0 +1,914 @@
+// Number of states: 10
+// Number of state machines: 1
+Module Cotrtupc (entry: cotrtupc)
+Source: ""
+ProgramId: "COTRTUPC"
+
+StateMachine procedureDivision
+  ActiveContinuationMode: multiple
+  Initial: _0000_MAIN_1
+  Final: FINAL
+  States: _0000_MAIN_1, FINAL
+  CompositeState _0000_MAIN_1
+    Initial: _0000_MAIN
+    Final: LOCAL_FINAL
+    States: _0000_MAIN, _2000_DECIDE_ACTION, ABEND_ROUTINE, _0000_MAIN_CASEBRANCH, _0000_MAIN_CASEBRANCH_1, _2000_DECIDE_ACTION_POSTIF, _2000_DECIDE_ACTION_CASEBRANCH, _0000_MAIN_POST__2000DECIDEACTION_THRU__2000DECIDEACTIONEXIT, _0000_MAIN_POST__2000DECIDEACTION_THRU__2000DECIDEACTIONEXIT_1, LOCAL_FINAL
+    SignalHandlers: ABEND_ROUTINE
+
+Process cotrtupc()
+  runStateMachine procedureDivision
+
+StateProcess _0000Main on entering _0000_MAIN
+  comment("PROGRAM-ID.COTRTUPC.", true)
+  comment(" DATE-WRITTEN.", true)
+  comment("     Dec 2022.", true)
+  comment(" DATE-COMPILED.", true)
+  comment("     Today.", true)
+  comment("", true)
+  registerSignalHandler ABEND_ROUTINE for "ABEND_1_VIRTUAL_SIGNAL"
+  DataUtils::bind(DFHEIBLK, ArgUtils::get(0))
+  DataUtils::bind(DFHCOMMAREA, ArgUtils::get(1))
+  comment("*************************************** *************************", false)
+  comment(" Program:     COTRTUPC.CBL                                      *", false)
+  comment(" Layer:       Business logic                                    *", false)
+  comment(" Function:    Accept and process TRANSACTION TYPE UPDATE        *", false)
+  comment("*****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("*****************************************************************", false)
+  activateSignalHandler "!ABEND" on "ABEND_1_VIRTUAL_SIGNAL" 
+  @HandleAbendBuilder.newInstance().execute().handleException()
+  DataUtils::initialize(CC-WORK-AREA)
+  DataUtils::initialize(WS-MISC-STORAGE)
+  DataUtils::initialize(WS-COMMAREA)
+  comment("****************************************************************", false)
+  comment(" Store our context", false)
+  comment("****************************************************************", false)
+  DataUtils::setValue(LIT-THISTRANID, WS-TRANID)
+  comment("****************************************************************", false)
+  comment(" Ensure error message is cleared                               *", false)
+  comment("****************************************************************", false)
+  WS-RETURN-MSG-OFF = true
+  comment("****************************************************************", false)
+  comment(" Store passed data if  any                *", false)
+  comment("****************************************************************", false)
+  if ((((EIBCALEN == 0) || ((CDEMO-FROM-PROGRAM == LIT-ADMINPGM) && !(CDEMO-PGM-REENTER))) || ((CDEMO-FROM-PROGRAM == LIT-LISTTPGM) && !(CDEMO-PGM-REENTER)))) {
+    DataUtils::initialize(CARDDEMO-COMMAREA)
+    DataUtils::initialize(WS-THIS-PROGCOMMAREA)
+    CDEMO-PGM-ENTER = true
+    TTUP-DETAILS-NOT-FETCHED = true
+  } else {
+    CARDDEMO-COMMAREA = DFHCOMMAREA[0:DataUtils::sizeOf(CARDDEMO-COMMAREA)]
+    WS-THIS-PROGCOMMAREA = DFHCOMMAREA[DataUtils::minusOne((DataUtils::sizeOf(CARDDEMO-COMMAREA) + 1)):DataUtils::sizeOf(WS-THIS-PROGCOMMAREA)]
+  }
+  comment("****************************************************************", false)
+  comment(" Store the Mapped PF Key", false)
+  comment(" Remap PFkeys as needed.", false)
+  comment("****************************************************************", false)
+  callProcess yyyyStorePfkey()
+  comment("****************************************************************", false)
+  comment(" Check the AID to see if its valid at this point               *", false)
+  comment(" Change the key to some valid value if possible", false)
+  comment(" F3 - Exit", false)
+  comment(" Enter show screen again", false)
+  comment(" F4 - Delete", false)
+  comment(" F5 - Save", false)
+  comment(" F12 - Cancel", false)
+  comment("****************************************************************", false)
+  PFK-INVALID = true
+  callProcess _0001CheckPfkeys()
+  comment("****************************************************************", false)
+  comment("       Simulate initial entry if the following flags are set", false)
+  comment("****************************************************************", false)
+  multif (((((((CCARD-AID-PFK12 && ((TTUP-SHOW-DETAILS || TTUP-CREATE-NEW-RECORD) || TTUP-DETAILS-NOT-FOUND)) || TTUP-CHANGES-OKAYED-AND-DONE) || TTUP-CHANGES-FAILED) || (TTUP-CHANGES-BACKED-OUT && (DataUtils::isLowValue(TTUP-OLD-DETAILS) || DataUtils::isBlank(TTUP-OLD-DETAILS)))) || TTUP-DELETE-DONE) || TTUP-DELETE-FAILED)) {
+    CDEMO-PGM-ENTER = true
+    TTUP-DETAILS-NOT-FETCHED = true
+  }
+  comment("****************************************************************", false)
+  comment(" Decide what to do based on PF KEY PRESSED AND CONTEXT", false)
+  comment("****************************************************************", false)
+  multif (CCARD-AID-PFK03) {
+    comment("****************************************************************", false)
+    comment("       USER PRESSES PF03 TO EXIT", false)
+    comment("  OR   USER IS DONE WITH UPDATE", false)
+    comment("            XCTL TO CALLING PROGRAM OR MAIN MENU", false)
+    comment("****************************************************************", false)
+    if ((DataUtils::isLowValue(CDEMO-FROM-TRANID) || DataUtils::isBlank(CDEMO-FROM-TRANID))) {
+      DataUtils::setValue(LIT-ADMINTRANID, CDEMO-TO-TRANID)
+    } else {
+      DataUtils::setValue(CDEMO-FROM-TRANID, CDEMO-TO-TRANID)
+    }
+    if ((DataUtils::isLowValue(CDEMO-FROM-PROGRAM) || DataUtils::isBlank(CDEMO-FROM-PROGRAM))) {
+      DataUtils::setValue(LIT-ADMINPGM, CDEMO-TO-PROGRAM)
+    } else {
+      DataUtils::setValue(CDEMO-FROM-PROGRAM, CDEMO-TO-PROGRAM)
+    }
+    DataUtils::setValue(LIT-THISTRANID, CDEMO-FROM-TRANID)
+    DataUtils::setValue(LIT-THISPGM, CDEMO-FROM-PROGRAM)
+    CDEMO-USRTYP-ADMIN = true
+    CDEMO-PGM-ENTER = true
+    CDEMO-LAST-MAPSET = LIT-THISMAPSET
+    DataUtils::setValue(LIT-THISMAP, CDEMO-LAST-MAP)
+    @JicsSyncpointBuilder.newInstance().commit().execute().handleException()
+    @XCTLBuilder.newInstance().withProgram(CDEMO-TO-PROGRAM).withNonParentCommarea(CARDDEMO-COMMAREA).execute().handleException()
+  } else if ((((!(CDEMO-PGM-REENTER) && (CDEMO-FROM-PROGRAM == LIT-ADMINPGM)) || (!(CDEMO-PGM-REENTER) && (CDEMO-FROM-PROGRAM == LIT-LISTTPGM))) || (CDEMO-PGM-ENTER && TTUP-DETAILS-NOT-FETCHED))) {
+    DataUtils::initialize(WS-THIS-PROGCOMMAREA)
+    DataUtils::initialize(WS-MISC-STORAGE)
+    DataUtils::initialize(CDEMO-ACCT-ID)
+    callProcess _3000SendMap()
+    CDEMO-PGM-REENTER = true
+    TTUP-DETAILS-NOT-FETCHED = true
+    callProcess commonReturn()
+  } else if ((CCARD-AID-PFK04 && TTUP-CONFIRM-DELETE)) {
+    TTUP-START-DELETE = true
+    callProcess _9800DeleteProcessing()
+    callProcess _3000SendMap()
+    callProcess commonReturn()
+  } else if ((CCARD-AID-PFK04 && TTUP-SHOW-DETAILS)) {
+    TTUP-CONFIRM-DELETE = true
+    callProcess _3000SendMap()
+    callProcess commonReturn()
+  } else if ((CCARD-AID-PFK05 && TTUP-DETAILS-NOT-FOUND)) {
+    TTUP-CREATE-NEW-RECORD = true
+    callProcess _3000SendMap()
+    callProcess commonReturn()
+  } else if ((CCARD-AID-PFK05 && TTUP-CHANGES-OK-NOT-CONFIRMED)) {
+    callProcess _9600WriteProcessing()
+    callProcess _3000SendMap()
+    callProcess commonReturn()
+  } else if ((CCARD-AID-PFK12 && ((TTUP-CHANGES-OK-NOT-CONFIRMED || TTUP-CONFIRM-DELETE) || TTUP-SHOW-DETAILS))) {
+    sendEvent _0000_MAIN_CASEBRANCH
+  } else if (WS-INVALID-KEY-PRESSED) {
+    callProcess _3000SendMap()
+    callProcess commonReturn()
+  } else {
+    sendEvent _0000_MAIN_CASEBRANCH_1
+  }
+
+StateProcess _0000MainCasebranch on entering _0000_MAIN_CASEBRANCH
+  FOUND-TRANTYPE-IN-TABLE = true
+  addContinuationEvent _0000_MAIN_POST__2000DECIDEACTION_THRU__2000DECIDEACTIONEXIT for "END_OF__2000_DECIDE_ACTION_POSTIF"
+  sendEvent _2000_DECIDE_ACTION
+
+StateProcess _0000MainPost2000decideactionThru2000decideactionexit on entering _0000_MAIN_POST__2000DECIDEACTION_THRU__2000DECIDEACTIONEXIT
+  callProcess _3000SendMap()
+  callProcess commonReturn()
+
+StateProcess _0000MainCasebranch1 on entering _0000_MAIN_CASEBRANCH_1
+  callProcess _1000ProcessInputs()
+  addContinuationEvent _0000_MAIN_POST__2000DECIDEACTION_THRU__2000DECIDEACTIONEXIT_1 for "END_OF__2000_DECIDE_ACTION_POSTIF"
+  sendEvent _2000_DECIDE_ACTION
+
+StateProcess _0000MainPost2000decideactionThru2000decideactionexit1 on entering _0000_MAIN_POST__2000DECIDEACTION_THRU__2000DECIDEACTIONEXIT_1
+  callProcess _3000SendMap()
+  callProcess commonReturn()
+
+Process commonReturn()
+  DataUtils::setValue(WS-RETURN-MSG, CCARD-ERROR-MSG)
+  WS-COMMAREA = CARDDEMO-COMMAREA
+  WS-COMMAREA[DataUtils::minusOne((DataUtils::sizeOf(CARDDEMO-COMMAREA) + 1)):DataUtils::sizeOf(WS-THIS-PROGCOMMAREA)] = WS-THIS-PROGCOMMAREA
+  @ReturnBuilder.newInstance().withTransID(LIT-THISTRANID).withCommarea(WS-COMMAREA).withLength(DataUtils::sizeOf(WS-COMMAREA)).execute().handleException()
+
+Process _0001CheckPfkeys()
+  comment("    Should mirror logic in PFKey attribut para", false)
+  comment("    3391-PFKEY-ATTRS", false)
+  if (((((CCARD-AID-PFK03 || (CCARD-AID-ENTER && !(TTUP-CONFIRM-DELETE))) || (CCARD-AID-PFK04 && (TTUP-SHOW-DETAILS || TTUP-CONFIRM-DELETE))) || (CCARD-AID-PFK05 && ((TTUP-CHANGES-OK-NOT-CONFIRMED || TTUP-DETAILS-NOT-FOUND) || TTUP-DELETE-IN-PROGRESS))) || (CCARD-AID-PFK12 && ((((TTUP-CHANGES-OK-NOT-CONFIRMED || TTUP-SHOW-DETAILS) || TTUP-DETAILS-NOT-FOUND) || TTUP-CONFIRM-DELETE) || TTUP-CREATE-NEW-RECORD)))) {
+    PFK-VALID = true
+  } else {
+    PFK-INVALID = true
+    if (WS-RETURN-MSG-OFF) {
+      WS-INVALID-KEY-PRESSED = true
+    }
+  }
+  comment("    IF PFK-INVALID", false)
+  comment("      SET WS-INVALID-KEY  TO TRUE", false)
+  comment("      SET CCARD-AID-ENTER TO TRUE", false)
+  comment("    ELSE", false)
+  comment("      CONTINUE", false)
+  comment("    END-IF", false)
+
+Process _1000ProcessInputs()
+  callProcess _1100ReceiveMap()
+  callProcess _1150StoreMapInNew()
+  callProcess _1200EditMapInputs()
+  DataUtils::setValue(WS-RETURN-MSG, CCARD-ERROR-MSG)
+  DataUtils::setValue(LIT-THISPGM, CCARD-NEXT-PROG)
+  CCARD-NEXT-MAPSET = LIT-THISMAPSET
+  DataUtils::setValue(LIT-THISMAP, CCARD-NEXT-MAP)
+
+Process _1100ReceiveMap()
+  @ReceiveMapBuilder.newInstance().withMap(LIT-THISMAP).withMapset(LIT-THISMAPSET).into(CTRTUPAI).execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+  comment("WARNING: assignment between EIBRESP2 [binary(8, 0)] and WS-REAS-CD [binary(9, 0)]", false)
+  WS-REAS-CD = EIBRESP2
+
+Process _1150StoreMapInNew()
+  if (((TTUP-DETAILS-NOT-FOUND && !(CCARD-AID-PFK05)) && (StringUtils::trim(TRTYPCDI) == TTUP-NEW-TTYP-TYPE))) {
+    return
+  } else {
+    comment("Do nothing", false)
+  }
+  DataUtils::initialize(TTUP-NEW-DETAILS)
+  comment("****************************************************************", false)
+  comment("    Transaction Type", false)
+  comment("****************************************************************", false)
+  if (((TRTYPCDI == "*") || DataUtils::isBlank(TRTYPCDI))) {
+    TTUP-NEW-TTYP-TYPE = #LOW_VALUE
+  } else {
+    TTUP-NEW-TTYP-TYPE = StringUtils::trim(TRTYPCDI)
+  }
+  comment("****************************************************************", false)
+  comment("    Transaction Desc", false)
+  comment("****************************************************************", false)
+  if (((TRTYDSCI == "*") || DataUtils::isBlank(TRTYDSCI))) {
+    TTUP-NEW-TTYP-TYPE-DESC = #LOW_VALUE
+  } else {
+    TTUP-NEW-TTYP-TYPE-DESC = StringUtils::trim(TRTYDSCI)
+  }
+
+Process _1200EditMapInputs()
+  INPUT-OK = true
+  comment("****************************************************************", false)
+  comment("    VALIDATE THE SEARCH KEYS", false)
+  comment("****************************************************************", false)
+  comment("    The key  was not in database. User sent the same key. So", false)
+  comment("    dont edit again. Set tran filter to valid and skip", false)
+  comment("    rest of edits", false)
+  if ((TTUP-DETAILS-NOT-FOUND && (StringUtils::trim(TRTYPCDI) == TTUP-NEW-TTYP-TYPE))) {
+    if (CCARD-AID-PFK05) {
+      comment("Do nothing", false)
+    } else {
+      TTUP-DETAILS-NOT-FETCHED = true
+    }
+    FLG-TRANFILTER-ISVALID = true
+    return
+  } else {
+    comment("Do nothing", false)
+  }
+  if ((TTUP-CREATE-NEW-RECORD || TTUP-CHANGES-OK-NOT-CONFIRMED)) {
+    comment("Do nothing", false)
+  } else {
+    callProcess _1210EditTrantype()
+    comment("        IF THE SEARCH CONDITIONS HAVE PROBLEMS FLAG THEM", false)
+    if (FLG-TRANFILTER-BLANK) {
+      if (WS-RETURN-MSG-OFF) {
+        NO-SEARCH-CRITERIA-RECEIVED = true
+      }
+      TTUP-DETAILS-NOT-FETCHED = true
+      return
+    }
+    if (FLG-TRANFILTER-NOT-OK) {
+      TTUP-INVALID-SEARCH-KEYS = true
+      TTUP-DETAILS-NOT-FETCHED = true
+      return
+    }
+    if (TTUP-DETAILS-NOT-FETCHED) {
+      return
+    }
+  }
+  comment("****************************************************************", false)
+  comment("    SEARCH KEYS ALREADY VALIDATED. CHECK OTHER INPUTS", false)
+  comment("****************************************************************", false)
+  FLG-TRANFILTER-ISVALID = true
+  callProcess _1205CompareOldNew()
+  if (((NO-CHANGES-FOUND || TTUP-CHANGES-OK-NOT-CONFIRMED) || TTUP-CHANGES-OKAYED-AND-DONE)) {
+    WS-NON-KEY-FLAGS = #LOW_VALUE
+    return
+  }
+  TTUP-CHANGES-NOT-OK = true
+  comment("****************************************************************", false)
+  comment("    Edit Description", false)
+  comment("****************************************************************", false)
+  WS-EDIT-VARIABLE-NAME = "Transaction Desc"
+  WS-EDIT-ALPHANUM-ONLY = TTUP-NEW-TTYP-TYPE-DESC
+  WS-EDIT-ALPHANUM-LENGTH = 50
+  callProcess _1230EditAlphanumReqd()
+  DataUtils::setValue(WS-EDIT-ALPHANUM-ONLY-FLAGS, WS-EDIT-DESC-FLAGS)
+  comment("    Cross field edits begin here", false)
+  comment("", false)
+  comment("       No cross edits in this program so far", false)
+  comment("    Set green light for confirmation if no errors found", false)
+  if (INPUT-ERROR) {
+    comment("Do nothing", false)
+  } else {
+    TTUP-CHANGES-OK-NOT-CONFIRMED = true
+  }
+
+Process _1205CompareOldNew()
+  NO-CHANGES-FOUND = true
+  if ((((StringUtils::upperCase(TTUP-NEW-TTYP-TYPE) == StringUtils::upperCase(TTUP-OLD-TTYP-TYPE)) && (StringUtils::upperCase(StringUtils::trim(TTUP-NEW-TTYP-TYPE-DESC)) == StringUtils::upperCase(StringUtils::trim(TTUP-OLD-TTYP-TYPE-DESC)))) && (StringUtils::length(StringUtils::trim(TTUP-NEW-TTYP-TYPE-DESC)) == StringUtils::length(StringUtils::trim(TTUP-OLD-TTYP-TYPE-DESC))))) {
+    if (WS-RETURN-MSG-OFF) {
+      NO-CHANGES-DETECTED = true
+    } else {
+      comment("Do nothing", false)
+    }
+  } else {
+    if (WS-RETURN-MSG-OFF) {
+      CHANGE-HAS-OCCURRED = true
+    } else {
+      comment("Do nothing", false)
+    }
+    return
+  }
+
+Process _1210EditTrantype()
+  comment("", true)
+  FLG-TRANFILTER-NOT-OK = true
+  comment("****************************************************************", false)
+  comment("    Edit Tran Type code", false)
+  comment("****************************************************************", false)
+  WS-EDIT-VARIABLE-NAME = "Tran Type code"
+  WS-EDIT-ALPHANUM-ONLY = TTUP-NEW-TTYP-TYPE
+  WS-EDIT-ALPHANUM-LENGTH = 2
+  callProcess _1245EditNumReqd()
+  DataUtils::setValue(WS-EDIT-ALPHANUM-ONLY-FLAGS, WS-EDIT-TTYP-FLAG)
+  if (FLG-TRANFILTER-ISVALID) {
+    WS-EDIT-NUMERIC-2 = NumberUtils::convert(TTUP-NEW-TTYP-TYPE)
+    WS-EDIT-ALPHANUMERIC-2 = WS-EDIT-NUMERIC-2
+    @InspectBuilder.newInstance(WS-EDIT-ALPHANUMERIC-2).replace().all(" ").by("0").apply()
+    DataUtils::setValue(WS-EDIT-ALPHANUMERIC-2, TTUP-NEW-TTYP-TYPE)
+  }
+
+Process _1230EditAlphanumReqd()
+  comment("    Initialize", false)
+  FLG-ALPHNANUM-NOT-OK = true
+  comment("    Not supplied", false)
+  if (((DataUtils::isLowValue(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH]) || DataUtils::isBlank(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH])) || (StringUtils::length(StringUtils::trim(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH])) == 0))) {
+    INPUT-ERROR = true
+    FLG-ALPHNANUM-BLANK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" must be supplied.").end()
+    }
+    return
+  }
+  comment("    Only Alphabets,numbers and space allowed", false)
+  LIT-ALL-ALPHANUM-FROM = LIT-ALL-ALPHANUM-FROM-X
+  @InspectBuilder.newInstance(WS-EDIT-ALPHANUM-ONLY, 0, WS-EDIT-ALPHANUM-LENGTH).convert(LIT-ALL-ALPHANUM-FROM).to(LIT-ALPHANUM-SPACES-TO).apply()
+  if ((StringUtils::length(StringUtils::trim(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH])) == 0)) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    FLG-ALPHNANUM-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" can have numbers or alphabets only.").end()
+    }
+    return
+  }
+  FLG-ALPHNANUM-ISVALID = true
+
+Process _1245EditNumReqd()
+  comment("    Initialize", false)
+  FLG-ALPHNANUM-NOT-OK = true
+  comment("    Not supplied", false)
+  if (((DataUtils::isLowValue(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH]) || DataUtils::isBlank(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH])) || (StringUtils::length(StringUtils::trim(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH])) == 0))) {
+    INPUT-ERROR = true
+    FLG-ALPHNANUM-BLANK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" must be supplied.").end()
+    }
+    return
+  }
+  comment("    Only all numeric allowed", false)
+  if ((NumberUtils::testNumval(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH]) == 0)) {
+    comment("Do nothing", false)
+  } else {
+    INPUT-ERROR = true
+    FLG-ALPHNANUM-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" must be numeric.").end()
+    }
+    return
+  }
+  comment("    Must not be zero", false)
+  if ((NumberUtils::convert(WS-MISC-STORAGE.WS-GENERIC-EDITS.WS-EDIT-ALPHANUM-ONLY[0:WS-EDIT-ALPHANUM-LENGTH]) == 0)) {
+    INPUT-ERROR = true
+    FLG-ALPHNANUM-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize(StringUtils::trim(WS-EDIT-VARIABLE-NAME)).addDelimitedBySize(" must not be zero.").end()
+    }
+    return
+  } else {
+    comment("Do nothing", false)
+  }
+  FLG-ALPHNANUM-ISVALID = true
+
+StateProcess _2000DecideAction on entering _2000_DECIDE_ACTION
+  multif ((TTUP-DETAILS-NOT-FETCHED || CCARD-AID-PFK12)) {
+    comment("****************************************************************", false)
+    comment("       NO DETAILS SHOWN.", false)
+    comment("       SO GET THEM AND SETUP DETAIL EDIT SCREEN", false)
+    comment("****************************************************************", false)
+    if (FLG-TRANFILTER-ISVALID) {
+      WS-RETURN-MSG-OFF = true
+      callProcess _9000ReadTrantype()
+      if (FOUND-TRANTYPE-IN-TABLE) {
+        TTUP-SHOW-DETAILS = true
+      } else {
+        TTUP-DETAILS-NOT-FOUND = true
+      }
+    } else {
+      multif (TTUP-CONFIRM-DELETE) {
+        WS-DELETE-WAS-CANCELLED = true
+        TTUP-DETAILS-NOT-FETCHED = true
+      } else if (TTUP-CHANGES-OK-NOT-CONFIRMED) {
+        WS-UPDATE-WAS-CANCELLED = true
+        TTUP-CHANGES-BACKED-OUT = true
+      } else {
+        TTUP-DETAILS-NOT-FETCHED = true
+      }
+    }
+    comment("****************************************************************", false)
+    comment("       DETAILS SHOWN", false)
+    comment("       BUT USER PRESSES F4 FOR DELETE", false)
+    comment("       ASK THE USER TO CONFIRM THE DELETE", false)
+    comment("****************************************************************", false)
+  } else if ((TTUP-CONFIRM-DELETE && CCARD-AID-PFK12)) {
+    TTUP-CONFIRM-DELETE = true
+    comment("****************************************************************", false)
+    comment("       DETAILS SHOWN", false)
+    comment("       CHECK CHANGES AND ASK CONFIRMATION IF GOOD", false)
+    comment("****************************************************************", false)
+  } else if (TTUP-SHOW-DETAILS) {
+    if (((INPUT-ERROR || NO-CHANGES-DETECTED) || WS-INVALID-KEY)) {
+      comment("Do nothing", false)
+    } else {
+      TTUP-CHANGES-OK-NOT-CONFIRMED = true
+    }
+    comment("****************************************************************", false)
+    comment("       DETAILS SHOWN", false)
+    comment("       BUT INPUT EDIT ERRORS FOUND", false)
+    comment("****************************************************************", false)
+  } else if (TTUP-CHANGES-NOT-OK) {
+    comment("Do nothing", false)
+    comment("****************************************************************", false)
+    comment("       CHANGES BACKED OUT", false)
+    comment("       GO BACK TO CHANGES NOT OK STATE", false)
+    comment("****************************************************************", false)
+  } else if (TTUP-CHANGES-BACKED-OUT) {
+    TTUP-CHANGES-NOT-OK = true
+    comment("****************************************************************", false)
+    comment("       PROBLEMS FOUND IN SEARCH KEYS", false)
+    comment("****************************************************************", false)
+  } else if (TTUP-INVALID-SEARCH-KEYS) {
+    comment("Do nothing", false)
+    comment("****************************************************************", false)
+    comment("       SEARCH KEY WAS VALID.", false)
+    comment("       BUT DATA WAS NOT FOUND IN TABLE", false)
+    comment("       CUSTOMER DECIDES TO CONTINUE AND ADD RECORD", false)
+    comment("****************************************************************", false)
+  } else if ((CCARD-AID-PFK05 && TTUP-DETAILS-NOT-FOUND)) {
+    TTUP-CREATE-NEW-RECORD = true
+    comment("****************************************************************", false)
+    comment("       DETAILS EDITED , FOUND OK, CONFIRM SAVE REQUESTED", false)
+    comment("       CONFIRMATION NOT GIVEN. SO SHOW DETAILS AGAIN", false)
+    comment("****************************************************************", false)
+  } else if (TTUP-CHANGES-OK-NOT-CONFIRMED) {
+    comment("Do nothing", false)
+    comment("****************************************************************", false)
+    comment("       SHOW CONFIRMATION. GO BACK TO SQUARE 1", false)
+    comment("****************************************************************", false)
+  } else if (TTUP-CHANGES-OKAYED-AND-DONE) {
+    TTUP-SHOW-DETAILS = true
+    if ((DataUtils::isLowValue(CDEMO-FROM-TRANID) || DataUtils::isBlank(CDEMO-FROM-TRANID))) {
+      DataUtils::setToZeroes(CDEMO-ACCT-ID)
+      DataUtils::setToZeroes(CDEMO-CARD-NUM)
+      CDEMO-ACCT-STATUS = #LOW_VALUE
+    }
+  } else {
+    sendEvent _2000_DECIDE_ACTION_CASEBRANCH
+  }
+  sendEvent _2000_DECIDE_ACTION_POSTIF
+
+StateProcess _2000DecideActionCasebranch on entering _2000_DECIDE_ACTION_CASEBRANCH
+  DataUtils::setValue(LIT-THISPGM, ABEND-CULPRIT)
+  ABEND-CODE = "0001"
+  DataUtils::setToBlank(ABEND-REASON)
+  ABEND-MSG = "UNEXPECTED DATA SCENARIO"
+  addContinuationEvent _2000_DECIDE_ACTION_POSTIF for "END_OF_ABEND_ROUTINE"
+  sendEvent ABEND_ROUTINE
+
+StateProcess _2000DecideActionPostif on entering _2000_DECIDE_ACTION_POSTIF
+  sendContinuationEventIfActive "END_OF__2000_DECIDE_ACTION_POSTIF"
+
+Process _3000SendMap()
+  callProcess _3100ScreenInit()
+  callProcess _3200SetupScreenVars()
+  callProcess _3250SetupInfomsg()
+  callProcess _3300SetupScreenAttrs()
+  callProcess _3390SetupInfomsgAttrs()
+  callProcess _3391SetupPfkeyAttrs()
+  callProcess _3400SendScreen()
+
+Process _3100ScreenInit()
+  CTRTUPAO = #LOW_VALUE
+  WS-CURDATE-DATA = DateHelper::getFormattedDate("yyyyMMddHHmmssSSZZZ")
+  DataUtils::setValue(CCDA-TITLE01, TITLE01O)
+  DataUtils::setValue(CCDA-TITLE02, TITLE02O)
+  DataUtils::setValue(LIT-THISTRANID, TRNNAMEO)
+  DataUtils::setValue(LIT-THISPGM, PGMNAMEO)
+  WS-CURDATE-DATA = DateHelper::getFormattedDate("yyyyMMddHHmmssSSZZZ")
+  WS-CURDATE-MM = WS-CURDATE-MONTH
+  WS-CURDATE-DD = WS-CURDATE-DAY
+  WS-CURDATE-YY = WS-DATE-TIME.WS-CURDATE-DATA.WS-CURDATE.WS-CURDATE-YEAR[2:2]
+  CURDATEO = WS-CURDATE-MM-DD-YY
+  WS-CURTIME-HH = WS-CURTIME-HOURS
+  WS-CURTIME-MM = WS-CURTIME-MINUTE
+  WS-CURTIME-SS = WS-CURTIME-SECOND
+  CURTIMEO = WS-CURTIME-HH-MM-SS
+
+Process _3200SetupScreenVars()
+  comment("    INITIALIZE SEARCH CRITERIA", false)
+  if (CDEMO-PGM-ENTER) {
+    comment("Do nothing", false)
+  } else {
+    multif (TTUP-DETAILS-NOT-FETCHED) {
+      callProcess _3201ShowInitialValues()
+    } else if (((((TTUP-SHOW-DETAILS || TTUP-CONFIRM-DELETE) || TTUP-DELETE-FAILED) || TTUP-DELETE-DONE) || TTUP-CHANGES-BACKED-OUT)) {
+      DataUtils::initialize(TTUP-NEW-DETAILS)
+      callProcess _3202ShowOriginalValues()
+    } else if ((((((TTUP-CHANGES-MADE || TTUP-CHANGES-NOT-OK) || TTUP-DETAILS-NOT-FOUND) || TTUP-INVALID-SEARCH-KEYS) || TTUP-CREATE-NEW-RECORD) || TTUP-CHANGES-OKAYED-AND-DONE)) {
+      callProcess _3203ShowUpdatedValues()
+    } else {
+      DataUtils::initialize(TTUP-NEW-DETAILS)
+      callProcess _3202ShowOriginalValues()
+    }
+  }
+
+Process _3201ShowInitialValues()
+  TRTYPCDO = #LOW_VALUE
+  TRTYPCDO = #LOW_VALUE
+
+Process _3202ShowOriginalValues()
+  WS-NON-KEY-FLAGS = #LOW_VALUE
+  DataUtils::setValue(TTUP-OLD-TTYP-TYPE, TRTYPCDO)
+  DataUtils::setValue(TTUP-OLD-TTYP-TYPE-DESC, TRTYDSCO)
+
+Process _3203ShowUpdatedValues()
+  DataUtils::setValue(TTUP-NEW-TTYP-TYPE, TRTYPCDO)
+  DataUtils::setValue(TTUP-NEW-TTYP-TYPE-DESC, TRTYDSCO)
+
+Process _3250SetupInfomsg()
+  comment("    SETUP INFORMATION MESSAGE", false)
+  multif (CDEMO-PGM-ENTER) {
+    PROMPT-FOR-SEARCH-KEYS = true
+  } else if ((TTUP-DETAILS-NOT-FETCHED || TTUP-INVALID-SEARCH-KEYS)) {
+    PROMPT-FOR-SEARCH-KEYS = true
+  } else if (TTUP-DETAILS-NOT-FOUND) {
+    PROMPT-CREATE-NEW-RECORD = true
+  } else if ((TTUP-SHOW-DETAILS || (TTUP-CHANGES-BACKED-OUT && (DataUtils::isLowValue(TTUP-OLD-TTYP-TYPE) || DataUtils::isBlank(TTUP-OLD-TTYP-TYPE))))) {
+    PROMPT-FOR-SEARCH-KEYS = true
+  } else if ((TTUP-CHANGES-BACKED-OUT || TTUP-CHANGES-NOT-OK)) {
+    PROMPT-FOR-CHANGES = true
+  } else if (TTUP-CONFIRM-DELETE) {
+    PROMPT-DELETE-CONFIRM = true
+  } else if (TTUP-DELETE-FAILED) {
+    INFORM-FAILURE = true
+  } else if (TTUP-DELETE-DONE) {
+    CONFIRM-DELETE-SUCCESS = true
+  } else if (TTUP-CREATE-NEW-RECORD) {
+    PROMPT-FOR-NEWDATA = true
+  } else if (TTUP-CHANGES-OK-NOT-CONFIRMED) {
+    PROMPT-FOR-CONFIRMATION = true
+  } else if (TTUP-CHANGES-OKAYED-AND-DONE) {
+    CONFIRM-UPDATE-SUCCESS = true
+  } else if (TTUP-CHANGES-OKAYED-LOCK-ERROR) {
+    INFORM-FAILURE = true
+  } else if (TTUP-CHANGES-OKAYED-BUT-FAILED) {
+    INFORM-FAILURE = true
+  } else if (WS-NO-INFO-MESSAGE) {
+    PROMPT-FOR-SEARCH-KEYS = true
+  }
+  comment(" Center justify the text", false)
+  WS-STRING-LEN = StringUtils::length(StringUtils::trim(WS-INFO-MSG))
+  WS-STRING-MID = (((40 - WS-STRING-LEN) / 2) + 1)
+  WS-MISC-STORAGE.WS-MISC-VARS.WS-STRING-OUT[DataUtils::minusOne(WS-STRING-MID):WS-STRING-LEN] = WS-MISC-STORAGE.WS-INFO-MSG[0:WS-STRING-LEN]
+  INFOMSGO = WS-STRING-OUT
+  ERRMSGO = WS-RETURN-MSG
+
+Process _3300SetupScreenAttrs()
+  comment("    PROTECT ALL FIELDS", false)
+  callProcess _3310ProtectAllAttrs()
+  comment("    UNPROTECT BASED ON CONTEXT", false)
+  multif ((((TTUP-DETAILS-NOT-FETCHED || TTUP-INVALID-SEARCH-KEYS) || TTUP-DETAILS-NOT-FOUND) || (TTUP-CHANGES-BACKED-OUT && (DataUtils::isLowValue(TTUP-OLD-TTYP-TYPE) || DataUtils::isBlank(TTUP-OLD-TTYP-TYPE))))) {
+    comment("            Make Search Keys editable", false)
+    DataUtils::setValue(DFHBMFSE, TRTYPCDA)
+  } else if ((((TTUP-SHOW-DETAILS || TTUP-CHANGES-NOT-OK) || TTUP-CREATE-NEW-RECORD) || TTUP-CHANGES-BACKED-OUT)) {
+    callProcess _3320UnprotectFewAttrs()
+  } else if (((TTUP-CHANGES-OK-NOT-CONFIRMED || TTUP-CHANGES-OKAYED-AND-DONE) || TTUP-DELETE-IN-PROGRESS)) {
+    comment("            Keep all fields protected", false)
+    comment("Do nothing", false)
+  } else {
+    DataUtils::setValue(DFHBMFSE, TRTYPCDA)
+  }
+  comment("****************************************************************", false)
+  comment("    POSITION CURSOR - ORDER BASED ON SCREEN LOCATION", false)
+  comment("****************************************************************", false)
+  multif (((((((TTUP-DETAILS-NOT-FETCHED || TTUP-DETAILS-NOT-FOUND) || TTUP-INVALID-SEARCH-KEYS) || FLG-TRANFILTER-NOT-OK) || FLG-TRANFILTER-BLANK) || TTUP-CHANGES-OKAYED-AND-DONE) || (TTUP-CHANGES-BACKED-OUT && (DataUtils::isLowValue(TTUP-OLD-TTYP-TYPE) || DataUtils::isBlank(TTUP-OLD-TTYP-TYPE))))) {
+    TRTYPCDL = -1
+    comment("    Description", false)
+  } else if (((((((TTUP-CREATE-NEW-RECORD || NO-CHANGES-DETECTED) || FLG-DESCRIPTION-NOT-OK) || FLG-DESCRIPTION-BLANK) || TTUP-CHANGES-MADE) || TTUP-CHANGES-BACKED-OUT) || TTUP-SHOW-DETAILS)) {
+    TRTYDSCL = -1
+  } else {
+    TRTYPCDL = -1
+  }
+  comment("****************************************************************", false)
+  comment("    SETUP COLOR", false)
+  comment("****************************************************************", false)
+  comment("    Transaction Type code filer", false)
+  if ((FLG-TRANFILTER-NOT-OK || TTUP-DELETE-FAILED)) {
+    DataUtils::setValue(DFHRED, TRTYPCDC)
+  }
+  if ((FLG-TRANFILTER-BLANK && CDEMO-PGM-REENTER)) {
+    TRTYPCDO = "*"
+    DataUtils::setValue(DFHRED, TRTYPCDC)
+  }
+  if (((((TTUP-DETAILS-NOT-FETCHED || TTUP-DETAILS-NOT-FOUND) || TTUP-INVALID-SEARCH-KEYS) || FLG-TRANFILTER-BLANK) || FLG-TRANFILTER-NOT-OK)) {
+    return
+  } else {
+    comment("Do nothing", false)
+  }
+  comment("****************************************************************", false)
+  comment("    Using Copy replacing to set attribs for remaining vars", false)
+  comment("    Write specific code only if rules differ", false)
+  comment("****************************************************************", false)
+  comment("    Transaction Description Status", false)
+  comment("****************************************************************", false)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", false)
+  comment(" All Rights Reserved.", false)
+  comment("", false)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", false)
+  comment(" You may not use this file except in compliance with the License.", false)
+  comment(" You may obtain a copy of the License at", false)
+  comment("", false)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", false)
+  comment("", false)
+  comment(" Unless required by applicable law or agreed to in writing,", false)
+  comment(" software distributed under the License is distributed on an", false)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", false)
+  comment(" either express or implied. See the License for the specific", false)
+  comment(" language governing permissions and limitations under the License", false)
+  comment("****************************************************************", false)
+  comment("    Set DESCRIPTION to red if in error and * if blankACSHLIM", false)
+  if (((FLG-DESCRIPTION-NOT-OK || FLG-DESCRIPTION-BLANK) && CDEMO-PGM-REENTER)) {
+    DataUtils::setValue(DFHRED, TRTYDSCC)
+    if (FLG-DESCRIPTION-BLANK) {
+      TRTYDSCO = "*"
+    }
+  }
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:58 CDT", false)
+
+Process _3310ProtectAllAttrs()
+  DataUtils::setValue(DFHBMPRF, TRTYPCDA)
+  DataUtils::setValue(DFHBMPRF, TRTYDSCA)
+  DataUtils::setValue(DFHBMPRF, INFOMSGA)
+
+Process _3320UnprotectFewAttrs()
+  DataUtils::setValue(DFHBMFSE, TRTYDSCA)
+  DataUtils::setValue(DFHBMPRF, INFOMSGA)
+
+Process _3390SetupInfomsgAttrs()
+  if (WS-NO-INFO-MESSAGE) {
+    DataUtils::setValue(DFHBMDAR, INFOMSGA)
+  } else {
+    DataUtils::setValue(DFHBMASB, INFOMSGA)
+  }
+
+Process _3391SetupPfkeyAttrs()
+  comment("    Should reflect in 0001-CHECK-PFKEYS", false)
+  comment("    Enter key", false)
+  if (TTUP-CONFIRM-DELETE) {
+    DataUtils::setValue(DFHBMDAR, FKEYSA)
+  } else {
+    DataUtils::setValue(DFHBMASB, FKEYSA)
+  }
+  comment("    F4", false)
+  if ((TTUP-SHOW-DETAILS || TTUP-CONFIRM-DELETE)) {
+    DataUtils::setValue(DFHBMASB, FKEY04A)
+  }
+  comment("    F5", false)
+  if ((TTUP-CHANGES-OK-NOT-CONFIRMED || TTUP-DETAILS-NOT-FOUND)) {
+    DataUtils::setValue(DFHBMASB, FKEY05A)
+  }
+  comment("    F12", false)
+  if (((((TTUP-CHANGES-OK-NOT-CONFIRMED || TTUP-SHOW-DETAILS) || TTUP-DETAILS-NOT-FOUND) || TTUP-CONFIRM-DELETE) || TTUP-CREATE-NEW-RECORD)) {
+    DataUtils::setValue(DFHBMASB, FKEY12A)
+  }
+
+Process _3400SendScreen()
+  CCARD-NEXT-MAPSET = LIT-THISMAPSET
+  DataUtils::setValue(LIT-THISMAP, CCARD-NEXT-MAP)
+  @SendMapBuilder.newInstance().withMap(CCARD-NEXT-MAP).withMapset(CCARD-NEXT-MAPSET).withData(CTRTUPAO).withCursor().withErase().withFreeKB().execute()
+  comment("WARNING: assignment between EIBRESP [binary(8, 0)] and WS-RESP-CD [binary(9, 0)]", false)
+  WS-RESP-CD = EIBRESP
+
+Process _9000ReadTrantype()
+  DataUtils::initialize(TTUP-OLD-DETAILS)
+  WS-NO-INFO-MESSAGE = true
+  callProcess _9100GetTransactionType()
+  if (FLG-TRANFILTER-NOT-OK) {
+    return
+  }
+  callProcess _9500StoreFetchedData()
+
+Process _9100GetTransactionType()
+  comment("    Read the Card file. Access via alternate index ACCTID", false)
+  DataUtils::setValue(TTUP-NEW-TTYP-TYPE, DCL-TR-TYPE)
+  @QueryBuilder.newInstance(SQLCA).occursNumber(1).select("TR_TYPE ,TR_DESCRIPTION").into(DCL-TR-TYPE).into(DCL-TR-DESCRIPTION).from("CARDDEMO.TRANSACTION_TYPE").where("TR_TYPE = :DCL-TR-TYPE").mapParameter("DCL-TR-TYPE", DCL-TR-TYPE).execute()
+  WS-DISP-SQLCODE = SQLCODE
+  multif ((SQLCODE == 0)) {
+    FOUND-TRANTYPE-IN-TABLE = true
+  } else if ((SQLCODE == 100)) {
+    INPUT-ERROR = true
+    FLG-TRANFILTER-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      WS-RECORD-NOT-FOUND = true
+    }
+  } else if ((SQLCODE < 0)) {
+    INPUT-ERROR = true
+    FLG-TRANFILTER-NOT-OK = true
+    if (WS-RETURN-MSG-OFF) {
+      @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize("Error accessing:").addDelimitedBySize(" TRANSACTION_TYPE table. SQLCODE:").addDelimitedBySize(WS-DISP-SQLCODE).addDelimitedBySize(":").addDelimitedBySize(SQLERRM).end()
+    }
+  }
+
+Process _9500StoreFetchedData()
+  DataUtils::initialize(TTUP-OLD-DETAILS)
+  comment("****************************************************************", false)
+  comment("    Transaction Type data", false)
+  comment("****************************************************************", false)
+  DataUtils::setValue(DCL-TR-TYPE, TTUP-OLD-TTYP-TYPE)
+  TTUP-OLD-TTYP-TYPE-DESC = DCLTRANSACTION-TYPE.DCL-TR-DESCRIPTION.DCL-TR-DESCRIPTION-TEXT[0:DCL-TR-DESCRIPTION-LEN]
+
+Process _9600WriteProcessing()
+  comment("****************************************************************", false)
+  comment(" Update Transaction Type *", false)
+  comment("****************************************************************", false)
+  comment("    Issue Update", false)
+  DataUtils::setValue(TTUP-NEW-TTYP-TYPE, DCL-TR-TYPE)
+  DCL-TR-DESCRIPTION-TEXT = StringUtils::trim(TTUP-NEW-TTYP-TYPE-DESC)
+  DCL-TR-DESCRIPTION-LEN = 50
+  @QueryBuilder.newInstance(SQLCA).occursNumber(2).update("CARDDEMO.TRANSACTION_TYPE").setColVal("TR_DESCRIPTION", DataUtils::cast(DCL-TR-DESCRIPTION, "RangeReference")).where("TR_TYPE = :DCL-TR-TYPE").mapParameter("DCL-TR-TYPE", DCL-TR-TYPE).execute()
+  comment("****************************************************************", false)
+  comment(" Did Transaction Type update succeed ?  *", false)
+  comment("****************************************************************", false)
+  WS-DISP-SQLCODE = SQLCODE
+  multif ((SQLCODE == 0)) {
+    @JicsSyncpointBuilder.newInstance().commit().execute().handleException()
+  } else if ((SQLCODE == 100)) {
+    callProcess _9700InsertRecord()
+  } else if ((SQLCODE == -911)) {
+    INPUT-ERROR = true
+    if (WS-RETURN-MSG-OFF) {
+      COULD-NOT-LOCK-REC-FOR-UPDATE = true
+    }
+  } else if ((SQLCODE < 0)) {
+    TABLE-UPDATE-FAILED = true
+    @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize("Error updating:").addDelimitedBySize(" TRANSACTION_TYPE Table. SQLCODE:").addDelimitedBySize(WS-DISP-SQLCODE).addDelimitedBySize(":").addDelimitedBySize(SQLERRM).end()
+  }
+  multif (COULD-NOT-LOCK-REC-FOR-UPDATE) {
+    TTUP-CHANGES-OKAYED-LOCK-ERROR = true
+  } else if (TABLE-UPDATE-FAILED) {
+    TTUP-CHANGES-OKAYED-BUT-FAILED = true
+  } else if (DATA-WAS-CHANGED-BEFORE-UPDATE) {
+    TTUP-SHOW-DETAILS = true
+  } else {
+    TTUP-CHANGES-OKAYED-AND-DONE = true
+  }
+
+Process _9700InsertRecord()
+  @QueryBuilder.newInstance(SQLCA).occursNumber(3).insertInto("CARDDEMO.TRANSACTION_TYPE").columns("TR_TYPE", "TR_DESCRIPTION").startRow().value(DCL-TR-TYPE).value(DataUtils::cast(DCL-TR-DESCRIPTION, "RangeReference")).endRow().execute()
+  multif ((SQLCODE == 0)) {
+    @JicsSyncpointBuilder.newInstance().commit().execute().handleException()
+  } else {
+    TABLE-UPDATE-FAILED = true
+    @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize("Error inserting record into:").addDelimitedBySize(" TRANSACTION_TYPE Table. SQLCODE:").addDelimitedBySize(WS-DISP-SQLCODE).addDelimitedBySize(":").addDelimitedBySize(SQLERRM).end()
+    return
+  }
+
+Process _9800DeleteProcessing()
+  DataUtils::setValue(TTUP-OLD-TTYP-TYPE, DCL-TR-TYPE)
+  @QueryBuilder.newInstance(SQLCA).occursNumber(4).deleteFrom("CARDDEMO.TRANSACTION_TYPE").where("TR_TYPE = :DCL-TR-TYPE").mapParameter("DCL-TR-TYPE", DCL-TR-TYPE).execute()
+  WS-DISP-SQLCODE = SQLCODE
+  multif ((SQLCODE == 0)) {
+    TTUP-DELETE-DONE = true
+    @JicsSyncpointBuilder.newInstance().commit().execute().handleException()
+  } else if ((SQLCODE == -532)) {
+    RECORD-DELETE-FAILED = true
+    @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize("Please delete associated child records first:").addDelimitedBySize("SQLCODE :").addDelimitedBySize(WS-DISP-SQLCODE).addDelimitedBySize(":").addDelimitedBySize(SQLERRM).addDelimitedBySize(SQLERRM).end()
+  } else {
+    RECORD-DELETE-FAILED = true
+    TTUP-DELETE-FAILED = true
+    @StringConcatenationBuilder.newInstance(WS-RETURN-MSG).addDelimitedBySize("Delete failed with message:").addDelimitedBySize("SQLCODE :").addDelimitedBySize(WS-DISP-SQLCODE).addDelimitedBySize(":").addDelimitedBySize(SQLERRM).end()
+  }
+
+Process yyyyStorePfkey()
+  comment("****************************************************************", true)
+  comment("Common code to store PFKey", true)
+  comment("****************************************************************", true)
+  comment("****************************************************************", true)
+  comment(" Copyright Amazon.com, Inc. or its affiliates.", true)
+  comment(" All Rights Reserved.", true)
+  comment("", true)
+  comment(" Licensed under the Apache License, Version 2.0 (the \"License\").", true)
+  comment(" You may not use this file except in compliance with the License.", true)
+  comment(" You may obtain a copy of the License at", true)
+  comment("", true)
+  comment("    http://www.apache.org/licenses/LICENSE-2.0", true)
+  comment("", true)
+  comment(" Unless required by applicable law or agreed to in writing,", true)
+  comment(" software distributed under the License is distributed on an", true)
+  comment(" \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,", true)
+  comment(" either express or implied. See the License for the specific", true)
+  comment(" language governing permissions and limitations under the License", true)
+  comment("****************************************************************", true)
+  comment("****************************************************************", false)
+  comment(" Map AID to PFKey in COMMON Area", false)
+  comment("****************************************************************", false)
+  multif ((EIBAID == DFHENTER)) {
+    CCARD-AID-ENTER = true
+  } else if ((EIBAID == DFHCLEAR)) {
+    CCARD-AID-CLEAR = true
+  } else if ((EIBAID == DFHPA1)) {
+    CCARD-AID-PA1 = true
+  } else if ((EIBAID == DFHPA2)) {
+    CCARD-AID-PA2 = true
+  } else if ((EIBAID == DFHPF1)) {
+    CCARD-AID-PFK01 = true
+  } else if ((EIBAID == DFHPF2)) {
+    CCARD-AID-PFK02 = true
+  } else if ((EIBAID == DFHPF3)) {
+    CCARD-AID-PFK03 = true
+  } else if ((EIBAID == DFHPF4)) {
+    CCARD-AID-PFK04 = true
+  } else if ((EIBAID == DFHPF5)) {
+    CCARD-AID-PFK05 = true
+  } else if ((EIBAID == DFHPF6)) {
+    CCARD-AID-PFK06 = true
+  } else if ((EIBAID == DFHPF7)) {
+    CCARD-AID-PFK07 = true
+  } else if ((EIBAID == DFHPF8)) {
+    CCARD-AID-PFK08 = true
+  } else if ((EIBAID == DFHPF9)) {
+    CCARD-AID-PFK09 = true
+  } else if ((EIBAID == DFHPF10)) {
+    CCARD-AID-PFK10 = true
+  } else if ((EIBAID == DFHPF11)) {
+    CCARD-AID-PFK11 = true
+  } else if ((EIBAID == DFHPF12)) {
+    CCARD-AID-PFK12 = true
+  } else if ((EIBAID == DFHPF13)) {
+    CCARD-AID-PFK01 = true
+  } else if ((EIBAID == DFHPF14)) {
+    CCARD-AID-PFK02 = true
+  } else if ((EIBAID == DFHPF15)) {
+    CCARD-AID-PFK03 = true
+  } else if ((EIBAID == DFHPF16)) {
+    CCARD-AID-PFK04 = true
+  } else if ((EIBAID == DFHPF17)) {
+    CCARD-AID-PFK05 = true
+  } else if ((EIBAID == DFHPF18)) {
+    CCARD-AID-PFK06 = true
+  } else if ((EIBAID == DFHPF19)) {
+    CCARD-AID-PFK07 = true
+  } else if ((EIBAID == DFHPF20)) {
+    CCARD-AID-PFK08 = true
+  } else if ((EIBAID == DFHPF21)) {
+    CCARD-AID-PFK09 = true
+  } else if ((EIBAID == DFHPF22)) {
+    CCARD-AID-PFK10 = true
+  } else if ((EIBAID == DFHPF23)) {
+    CCARD-AID-PFK11 = true
+  } else if ((EIBAID == DFHPF24)) {
+    CCARD-AID-PFK12 = true
+  }
+
+StateProcess abendRoutine on entering ABEND_ROUTINE
+  callProcess abendRoutine()
+  sendContinuationEventIfActive "END_OF_ABEND_ROUTINE"
+  sendEvent FINAL
+
+Process abendRoutine()
+  comment("", true)
+  comment(" Ver: CardDemo_v1.0-15-g27d6c6f-68 Date: 2022-07-19 23:15:59 CDT", true)
+  comment("", true)
+  if (DataUtils::isLowValue(ABEND-MSG)) {
+    ABEND-MSG = "UNEXPECTED ABEND OCCURRED."
+  }
+  DataUtils::setValue(LIT-THISPGM, ABEND-CULPRIT)
+  ABEND-CODE = "9999"
+  comment("Ignored CICS Command SEND", false)
+  @HandleAbendBuilder.newInstance().cancel().execute().handleException()
+  @AbendBuilder.newInstance().withAbendCode(ABEND-CODE).execute().handleException()

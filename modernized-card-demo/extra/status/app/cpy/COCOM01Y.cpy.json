@@ -1,0 +1,15 @@
+{
+  "name": "COCOM01Y.cpy",
+  "relPath": "app/cpy/COCOM01Y.cpy",
+  "nbLines": 47,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

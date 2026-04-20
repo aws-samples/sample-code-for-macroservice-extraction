@@ -1,0 +1,15 @@
+{
+  "name": "acctdata.txt",
+  "relPath": "app/data/ASCII/acctdata.txt",
+  "nbLines": 50,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  }
+}

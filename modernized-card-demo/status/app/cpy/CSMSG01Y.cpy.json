@@ -1,0 +1,23 @@
+{
+  "name": "CSMSG01Y.cpy",
+  "relPath": "app/cpy/CSMSG01Y.cpy",
+  "nbLines": 24,
+  "language": "FRAGMENT",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": [
+      "FRAGMENT"
+    ]
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": []
+  }
+}

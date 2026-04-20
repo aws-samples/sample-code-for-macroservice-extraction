@@ -1,0 +1,43 @@
+{
+  "name": "CSUTLDTC.cbl",
+  "relPath": "app/cbl/CSUTLDTC.cbl",
+  "nbLines": 157,
+  "language": "COBOL",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:39:25.866",
+    "endDate": "2026-02-05 17:39:27.488",
+    "status": "SUCCESS",
+    "outputs": [
+      "cobol/dsl/app/cbl/CSUTLDTC.cbl.ds",
+      "cobol/dsl/app/cbl/CSUTLDTC.cbl.prepro",
+      "cobol/dsl/app/cbl/CSUTLDTC.cbl.stm"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.625",
+    "endDate": "2026-02-05 17:40:29.531",
+    "status": "SUCCESS",
+    "outputs": [
+      "app-pom/app-entities/src/main/java/com/company/app/csutldtc/business/context/CsutldtcConfiguration.java",
+      "app-pom/app-entities/src/main/java/com/company/app/csutldtc/business/context/CsutldtcContext.java",
+      "app-pom/app-entities/src/main/java/com/company/app/csutldtc/business/model/FeedbackCode.java",
+      "app-pom/app-entities/src/main/java/com/company/app/csutldtc/business/model/LsDate.java",
+      "app-pom/app-entities/src/main/java/com/company/app/csutldtc/business/model/LsDateFormat.java",
+      "app-pom/app-entities/src/main/java/com/company/app/csutldtc/business/model/LsResult.java",
+      "app-pom/app-entities/src/main/java/com/company/app/csutldtc/business/model/OutputLillian.java",
+      "app-pom/app-entities/src/main/java/com/company/app/csutldtc/business/model/WsDateFormat.java",
+      "app-pom/app-entities/src/main/java/com/company/app/csutldtc/business/model/WsDateToTest.java",
+      "app-pom/app-entities/src/main/java/com/company/app/csutldtc/business/model/WsMessage.java",
+      "app-pom/app-service/src/main/java/com/company/app/csutldtc/service/CsutldtcProcess.java",
+      "app-pom/app-service/src/main/java/com/company/app/csutldtc/service/impl/CsutldtcProcessImpl.java",
+      "app-pom/app-service/src/main/java/com/company/app/program/Csutldtc.java"
+    ],
+    "tags": []
+  }
+}

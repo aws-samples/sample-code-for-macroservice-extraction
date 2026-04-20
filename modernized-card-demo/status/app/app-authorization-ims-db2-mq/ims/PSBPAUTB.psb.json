@@ -1,0 +1,27 @@
+{
+  "name": "PSBPAUTB.psb",
+  "relPath": "app/app-authorization-ims-db2-mq/ims/PSBPAUTB.psb",
+  "nbLines": 21,
+  "language": "IMS-PSB",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.113",
+    "endDate": "2026-02-05 17:38:56.117",
+    "status": "SUCCESS",
+    "outputs": [
+      "ims-psb/app/app-authorization-ims-db2-mq/ims/PSBPAUTB.yml"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "startDate": "2026-02-05 17:40:06.626",
+    "endDate": "2026-02-05 17:40:29.617",
+    "status": "SUCCESS",
+    "outputs": [],
+    "tags": []
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "CRDDEMOM.csd",
+  "relPath": "app/app-vsam-mq/csd/CRDDEMOM.csd",
+  "nbLines": 41,
+  "language": "CSD Commands",
+  "transform": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "startDate": "2026-02-05 17:38:56.884",
+    "endDate": "2026-02-05 17:38:56.895",
+    "status": "SUCCESS",
+    "outputs": [
+      "csd commands/prepro/app/app-vsam-mq/csd/CRDDEMOM.csd.prepro"
+    ],
+    "tags": []
+  },
+  "generate": {
+    "bluageUtilsFails": [],
+    "issues": [],
+    "patches": [],
+    "status": "IGNORED",
+    "outputs": [],
+    "tags": []
+  }
+}
