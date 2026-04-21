@@ -16,8 +16,9 @@ logger = get_logger("Java Code Spliter")
 class SubmoduleSpliter(BaseCopySpliter):
 
     # Files that belong exclusively in the main-service WAR project (not copied to domain or shared projects)
-    # NOTE: SpringBootLauncher is NOT here because program classes import it — it goes to shared-vo
     MAIN_SERVICE_ONLY_PATTERNS: set[str] = {"RegisterDAO", "DataVerificationHelper", "EntityUtilsWrapper", "LDAReader"}
+    # Infrastructure folders that go in main-service
+    MAIN_SERVICE_INFRA_FOLDERS: set[str] = {"servlet", "restapi", "scheduler", "filters", "startup"}
 
     def __init__(self, workspace_path: Path, csv_path: Path, project_name: str,
                  project_path: Path, groovies_path: Path, library_name: str,
@@ -25,11 +26,94 @@ class SubmoduleSpliter(BaseCopySpliter):
                  modules: set[str] = {SubProjects.ENTITIES.value, SubProjects.SERVICE.value},
                  to_split_screen: bool = False,
                  runtime_included_dict: dict[str, set[str]] = dict(),
-                 daos: set[str] = set()):
+                 daos: set[str] = set(),
+                 library_names: list[str] = None):
         super().__init__(workspace_path, csv_path, project_name, project_path,
                          groovies_path, library_name, modules, to_split_screen,
                          runtime_included_dict, daos)
         self.domain_csv_path = domain_csv_path
+        # Multiple library paths — defaults to [library_name] if not provided
+        self.library_names = library_names if library_names else [library_name]
+        # Pre-build lookup: program_name (upper) → set of library paths where it exists
+        self._program_library_map: dict[str, dict[str, set[str]]] = {}
+        self._build_program_library_map()
+
+    def _build_program_library_map(self) -> None:
+        """Pre-scan source directories to map program names to their library paths.
+
+        Builds self._program_library_map[sub_module][program_upper] = {lib_name, ...}
+        so copy methods can skip library paths that don't contain a given program.
+        """
+        for sub_module in ("entities", "service"):
+            self._program_library_map[sub_module] = {}
+            for lib_name in self.library_names:
+                source_path = (
+                    self.project_path
+                    / f"{self.project_name}{POM_SUFFIX}"
+                    / f"{self.project_name}-{sub_module}"
+                    / JAVA_SOURCE_PATH
+                    / lib_name
+                )
+                if source_path.exists():
+                    for item in source_path.iterdir():
+                        if item.is_dir():
+                            key = item.name.upper()
+                            if key not in self._program_library_map[sub_module]:
+                                self._program_library_map[sub_module][key] = set()
+                            self._program_library_map[sub_module][key].add(lib_name)
+
+    def _get_library_names_for_programs(self, programs: set[str], sub_module: str) -> set[str]:
+        """Return only the library paths that contain at least one of the given programs."""
+        relevant_libs: set[str] = set()
+        module_map = self._program_library_map.get(sub_module, {})
+        for prog in programs:
+            # Check both the raw name and uppercase
+            for key in (prog, prog.upper(), prog.split(".")[-1].upper() if "." in prog else ""):
+                if key in module_map:
+                    relevant_libs.update(module_map[key])
+        # If we can't determine, fall back to all
+        if not relevant_libs:
+            relevant_libs = set(self.library_names)
+        return relevant_libs
+
+    # Folders that should never be copied by _copy_program_folders (they're handled elsewhere)
+    _SKIP_PROGRAM_FOLDERS: set[str] = {"program", "common", "core", "message", "servlet",
+                                        "restapi", "scheduler", "filters", "startup"}
+
+    def _copy_program_folders(self, program_deps: set[str], dest_java_path: Path, source_java_path: Path) -> None:
+        """Copy program folders that exist as directories under the source path.
+
+        For programs like EXT3R1 in natural/, the source has a folder Ext3r1/ with
+        subfolders (service/impl/, statemachine/, etc.). This method finds matching
+        folders and copies them entirely, EXCLUDING dao/dbo subfolders and
+        infrastructure folders. Preserves original folder casing.
+        """
+        target_names: set[str] = set()
+        for dep in program_deps:
+            target_names.add(dep.split(".")[0].lower())
+
+        # Remove infrastructure folder names that shouldn't be matched
+        target_names -= self._SKIP_PROGRAM_FOLDERS
+        # Also remove common* patterns
+        target_names = {n for n in target_names if not n.startswith("common")}
+
+        if not source_java_path.exists():
+            return
+        for source_folder in source_java_path.iterdir():
+            if not source_folder.is_dir():
+                continue
+            if source_folder.name.lower() not in target_names:
+                continue
+            for item in source_folder.rglob("*"):
+                if not item.is_file():
+                    continue
+                relative = item.relative_to(source_java_path)
+                if any(part.lower() == "dao" or part.lower() == "dbo" for part in relative.parts):
+                    continue
+                dest = dest_java_path / relative
+                if not dest.exists():
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    self._copy_file(item, dest)
 
     def _copy_file(self, source: Path, destination: Path) -> None:
         shutil.copy2(source, destination)
@@ -57,6 +141,9 @@ class SubmoduleSpliter(BaseCopySpliter):
         for domain_name, prog_list in domain_programs.items():
             logger.info(f"Loading dependencies for domain '{domain_name}'...")
             split = self._load_dependencies(set(prog_list), skip_dependencies, common_programs)
+            # Store raw program names for _copy_program_folders (case-insensitive matching)
+            # Don't inject into program_dependencies — _copy_java would create wrong-case paths
+            split._raw_program_names = set(prog.lower() for prog in prog_list)
             domain_splits[domain_name] = split
 
         # 3. Detect cross-domain shared classes
@@ -70,64 +157,95 @@ class SubmoduleSpliter(BaseCopySpliter):
 
         all_module_names: list[str] = []
         shared_dao_name = f"{self.project_name}-shared-dao"
+        shared_common_name = f"{self.project_name}-shared-common"
         shared_vo_name = f"{self.project_name}-shared-vo"
         main_service_name = f"{self.project_name}-main-service"
 
         all_module_names.append(shared_dao_name)
+        all_module_names.append(shared_common_name)
         all_module_names.append(shared_vo_name)
+        all_module_names.append(main_service_name)
         for domain in sorted_domains:
             all_module_names.append(f"{self.project_name}-{domain}-entities")
         for domain in sorted_domains:
             all_module_names.append(f"{self.project_name}-{domain}-service")
-        all_module_names.append(main_service_name)
 
-        # 6. Copy shared DAO project
+        # 6. Copy shared DAO project (only dao folders from entities)
         logger.info("Copying shared DAO project...")
         self._copy_shared_dao_project(shared_entity_classes, new_project_path)
 
-        # 7. Copy shared VO project
+        # 7. Copy shared common project (common/ folders minus dao and screen/support)
+        logger.info("Copying shared common project...")
+        self._copy_shared_common_project(new_project_path)
+
+        # 8. Copy shared VO project (screen support files only)
         logger.info("Copying shared VO project...")
         self._copy_shared_vo_project(shared_service_classes, new_project_path)
 
-        # 8. Copy per-domain entity and service projects
+        # 9. Copy per-domain entity and service projects
         for domain in sorted_domains:
             logger.info(f"Copying domain entity project for '{domain}'...")
             self._copy_domain_entity_project(domain, domain_splits[domain], new_project_path)
             logger.info(f"Copying domain service project for '{domain}'...")
             self._copy_domain_service_project(domain, domain_splits[domain], new_project_path)
 
-        # 9. Collect all JAR module names
-        all_jar_modules: list[str] = [shared_dao_name, shared_vo_name]
+        # 10. Collect all JAR module names — main-service depends on everything
+        all_jar_modules: list[str] = [shared_dao_name, shared_common_name, shared_vo_name]
         for domain in sorted_domains:
             all_jar_modules.append(f"{self.project_name}-{domain}-entities")
         for domain in sorted_domains:
             all_jar_modules.append(f"{self.project_name}-{domain}-service")
 
-        # 10. Copy main service project
+        # 11. Copy main service project
         logger.info("Copying main service project...")
-        self._copy_main_service_project(all_jar_modules, new_project_path, shared_service_classes)
+        self._copy_main_service_project(all_jar_modules, new_project_path)
 
-        # 10b. Copy web module as-is (not split, just a full copy)
-        web_module_name = f"{self.project_name}-web"
-        web_source = self.project_path / f"{self.project_name}{POM_SUFFIX}" / web_module_name
-        if web_source.exists():
-            logger.info("Copying web module...")
-            web_dest = new_project_path / web_module_name
-            self._copy_folder(web_source, web_dest)
-            all_module_names.append(web_module_name)
-        else:
-            logger.warning(f"Web module not found at {web_source}, skipping.")
+        # 11b. Copy web and tools modules as-is (not split, just full copies)
+        for extra_module in ("web", "tools"):
+            module_name = f"{self.project_name}-{extra_module}"
+            module_source = self.project_path / f"{self.project_name}{POM_SUFFIX}" / module_name
+            if module_source.exists():
+                logger.info(f"Copying {extra_module} module...")
+                module_dest = new_project_path / module_name
+                self._copy_folder(module_source, module_dest)
+                all_module_names.append(module_name)
+            else:
+                logger.warning(f"{extra_module} module not found at {module_source}, skipping.")
 
-        # 11. Generate parent POM
+        # 11c. Copy unextracted module — any files not assigned to a domain or shared project
+        logger.info("Copying unextracted files...")
+        all_placed_classes: set[str] = set()
+        all_placed_classes.update(shared_entity_classes)
+        all_placed_classes.update(shared_service_classes)
+        all_placed_classes.update(self.MAIN_SERVICE_ONLY_PATTERNS)
+        for split in domain_splits.values():
+            for module_deps in split.program_dependencies.values():
+                all_placed_classes.update(module_deps)
+            # Also add raw program names for folder-level matching
+            raw_names = getattr(split, '_raw_program_names', set())
+            all_placed_classes.update(raw_names)
+
+        unextracted_name = self._copy_unextracted_project(all_placed_classes, all_jar_modules, new_project_path)
+        if unextracted_name is not None:
+            all_jar_modules.append(unextracted_name)
+            all_module_names.insert(-1, unextracted_name)
+            main_service_pom = new_project_path / f"{self.project_name}-main-service" / "pom.xml"
+            if main_service_pom.exists():
+                self._add_dependency_to_pom(main_service_pom, unextracted_name)
+
+        # 12. Clean up empty library directories in all modules
+        logger.info("Cleaning up empty library directories...")
+        self._cleanup_empty_library_dirs(new_project_path)
+
+        # 13. Generate parent POM
         logger.info("Generating parent POM...")
         self._generate_parent_pom(new_project_path, all_module_names)
 
-        # 12. Collect all DAOs across domains
+        # 13. Collect all DAOs across domains
         all_daos: set[str] = set()
         for split in domain_splits.values():
             all_daos.update(split.DAOs)
 
-        # Return result
         return SubmoduleSplitResult(
             domain_splits=domain_splits,
             shared_entity_classes=shared_entity_classes,
@@ -201,11 +319,40 @@ class SubmoduleSpliter(BaseCopySpliter):
 
         return shared_entity_classes, shared_service_classes
 
+    def _get_all_source_programs(self) -> set[str]:
+        """Scan the source entities and service modules for all program folder names.
+
+        Scans all library paths and both entities/service modules to find
+        program folders (first-level directories that aren't known infrastructure folders).
+
+        Returns:
+            Set of program folder names (uppercase) found in the source.
+        """
+        all_programs: set[str] = set()
+        skip_folders = {"program", "common", "core", "servlet", "restapi", "scheduler", "message", "filters", "startup"}
+        for sub_module in ("entities", "service"):
+            for lib_name in self.library_names:
+                source_path = (
+                    self.project_path
+                    / f"{self.project_name}{POM_SUFFIX}"
+                    / f"{self.project_name}-{sub_module}"
+                    / JAVA_SOURCE_PATH
+                    / lib_name
+                )
+                if source_path.exists():
+                    for item in source_path.iterdir():
+                        if item.is_dir() and item.name.lower() not in skip_folders:
+                            all_programs.add(item.name.upper())
+        return all_programs
+
     def _parse_domain_csv(self) -> dict[str, list[str]]:
         """Parse the domain CSV file into a mapping of domain name to program names.
 
-        The CSV format uses groups separated by blank lines. Each group starts
-        with a domain identifier line, followed by program names (one per line).
+        Supports two formats:
+        1. Comma-separated: each line is "domain,program" (new format)
+        2. Group-based: domain name on its own line, programs below, blank line between groups (legacy)
+
+        Supports wildcard patterns (e.g., CO* matches all programs starting with CO).
 
         Returns:
             dict[str, list[str]]: Mapping of domain name to list of program names.
@@ -221,28 +368,76 @@ class SubmoduleSpliter(BaseCopySpliter):
 
         lines = content.splitlines()
 
-        # Split into groups by blank lines
-        groups: list[list[str]] = []
-        current_group: list[str] = []
-        for line in lines:
-            stripped = line.strip()
-            if stripped == '':
-                if current_group:
-                    groups.append(current_group)
-                    current_group = []
-            else:
-                current_group.append(stripped)
-        if current_group:
-            groups.append(current_group)
+        # Detect format: if any non-blank line contains a comma, use comma-separated format
+        is_comma_format = any(',' in line for line in lines if line.strip())
+
+        if is_comma_format:
+            raw_domain_map: dict[str, list[str]] = {}
+            for line in lines:
+                stripped = line.strip()
+                if not stripped:
+                    continue
+                parts = stripped.split(',', 1)
+                if len(parts) != 2:
+                    continue
+                domain_name = parts[0].strip()
+                program = parts[1].strip()
+                if not domain_name or not program:
+                    continue
+                if domain_name not in raw_domain_map:
+                    raw_domain_map[domain_name] = []
+                raw_domain_map[domain_name].append(program)
+        else:
+            # Legacy group-based format
+            groups: list[list[str]] = []
+            current_group: list[str] = []
+            for line in lines:
+                stripped = line.strip()
+                if stripped == '':
+                    if current_group:
+                        groups.append(current_group)
+                        current_group = []
+                else:
+                    current_group.append(stripped)
+            if current_group:
+                groups.append(current_group)
+
+            raw_domain_map = {}
+            for group in groups:
+                domain_name = group[0]
+                programs = group[1:]
+                if not programs:
+                    logger.warning(f"Domain '{domain_name}' has no programs, skipping.")
+                    continue
+                raw_domain_map[domain_name] = programs
+
+        # Expand wildcards
+        has_wildcards = any('*' in prog for progs in raw_domain_map.values() for prog in progs)
+        all_source_programs: set[str] = set()
+        if has_wildcards:
+            all_source_programs = self._get_all_source_programs()
 
         domain_map: dict[str, list[str]] = {}
-        for group in groups:
-            domain_name = group[0]
-            programs = group[1:]
-            if not programs:
-                logger.warning(f"Domain '{domain_name}' has no programs, skipping.")
+        for domain_name, raw_programs in raw_domain_map.items():
+            expanded_programs: list[str] = []
+            for prog in raw_programs:
+                if '*' in prog:
+                    import fnmatch
+                    pattern = prog.upper()
+                    matches = sorted([p for p in all_source_programs if fnmatch.fnmatch(p, pattern)])
+                    if matches:
+                        logger.info(f"Wildcard '{prog}' expanded to {len(matches)} programs in domain '{domain_name}'.")
+                        expanded_programs.extend(matches)
+                    else:
+                        logger.warning(f"Wildcard '{prog}' matched no programs in domain '{domain_name}'.")
+                else:
+                    expanded_programs.append(prog)
+
+            if not expanded_programs:
+                logger.warning(f"Domain '{domain_name}' has no programs after expansion, skipping.")
                 continue
-            domain_map[domain_name] = programs
+
+            domain_map[domain_name] = expanded_programs
 
         return domain_map
 
@@ -353,6 +548,19 @@ class SubmoduleSpliter(BaseCopySpliter):
                 ET.SubElement(dep_elem, "groupId").text = "${project.groupId}"
                 ET.SubElement(dep_elem, "artifactId").text = dep_artifact_id
                 ET.SubElement(dep_elem, "version").text = "${project.version}"
+
+            # Remove any self-referencing dependency
+            for dep in list(deps_elem.findall(f"{{{ns}}}dependency")):
+                dep_aid = dep.find(f"{{{ns}}}artifactId")
+                if dep_aid is not None:
+                    # Remove self-reference
+                    if dep_aid.text == artifact_id:
+                        deps_elem.remove(dep)
+                    # Remove references to the original monolithic modules
+                    elif dep_aid.text == f"{self.project_name}-entities":
+                        deps_elem.remove(dep)
+                    elif dep_aid.text == f"{self.project_name}-service":
+                        deps_elem.remove(dep)
         else:
             # Fallback: generate from scratch if source POM doesn't exist
             root = ET.Element(f"{{{ns}}}project")
@@ -384,84 +592,95 @@ class SubmoduleSpliter(BaseCopySpliter):
         tree.write(module_path / "pom.xml", xml_declaration=True, encoding="UTF-8")
 
     def _copy_domain_entity_project(self, domain: str, split: Split, extraction_path: Path) -> str:
-        """Create a domain entity project with resolved entity dependencies.
-
-        Args:
-            domain: The functional domain name.
-            split: The Split object containing resolved dependencies for this domain.
-            extraction_path: Root extraction directory.
-
-        Returns:
-            The artifact_id (module directory name) for this project.
-        """
         artifact_id = f"{self.project_name}-{domain}-entities"
         module_path = extraction_path / artifact_id
         module_path.mkdir(parents=True, exist_ok=True)
 
-        new_module_java_path = module_path / JAVA_SOURCE_PATH / self.library_name
-        new_module_java_path.mkdir(parents=True, exist_ok=True)
+        # Scan ALL library paths — programs may exist under natural/selcopy even if
+        # the dependency resolver only found them under the primary library
+        for lib_name in self.library_names:
+            new_module_java_path = module_path / JAVA_SOURCE_PATH / lib_name
+            new_module_java_path.mkdir(parents=True, exist_ok=True)
 
-        source_entities_java_path = (
-            self.project_path
-            / f"{self.project_name}{POM_SUFFIX}"
-            / f"{self.project_name}-entities"
-            / JAVA_SOURCE_PATH
-            / self.library_name
-        )
+            source_entities_java_path = (
+                self.project_path
+                / f"{self.project_name}{POM_SUFFIX}"
+                / f"{self.project_name}-entities"
+                / JAVA_SOURCE_PATH
+                / lib_name
+            )
 
-        self._copy_java(
-            split.program_dependencies["entities"],
-            new_module_java_path,
-            source_entities_java_path,
-        )
+            if source_entities_java_path.exists():
+                self._copy_java(
+                    split.program_dependencies["entities"],
+                    new_module_java_path,
+                    source_entities_java_path,
+                )
+                # Also copy program folders directly (for natural/selcopy style)
+                raw_names = getattr(split, '_raw_program_names', set())
+                self._copy_program_folders(
+                    raw_names | split.program_dependencies["entities"],
+                    new_module_java_path,
+                    source_entities_java_path,
+                )
 
         self._generate_module_pom(
             module_path,
             artifact_id=artifact_id,
             packaging="jar",
-            dependencies=[f"{self.project_name}-shared-dao"],
+            dependencies=[f"{self.project_name}-shared-dao", f"{self.project_name}-shared-common"],
             source_module="entities",
         )
 
         return artifact_id
 
     def _copy_domain_service_project(self, domain: str, split: Split, extraction_path: Path) -> str:
-        """Create a domain service project with resolved service dependencies.
-
-        Args:
-            domain: The functional domain name.
-            split: The Split object containing resolved dependencies for this domain.
-            extraction_path: Root extraction directory.
-
-        Returns:
-            The artifact_id (module directory name) for this project.
-        """
         artifact_id = f"{self.project_name}-{domain}-service"
         module_path = extraction_path / artifact_id
         module_path.mkdir(parents=True, exist_ok=True)
 
-        new_module_java_path = module_path / JAVA_SOURCE_PATH / self.library_name
-        new_module_java_path.mkdir(parents=True, exist_ok=True)
+        # Scan ALL library paths — programs may exist under natural/selcopy
+        for lib_name in self.library_names:
+            new_module_java_path = module_path / JAVA_SOURCE_PATH / lib_name
+            new_module_java_path.mkdir(parents=True, exist_ok=True)
 
-        source_service_java_path = (
-            self.project_path
-            / f"{self.project_name}{POM_SUFFIX}"
-            / f"{self.project_name}-service"
-            / JAVA_SOURCE_PATH
-            / self.library_name
-        )
+            source_service_java_path = (
+                self.project_path
+                / f"{self.project_name}{POM_SUFFIX}"
+                / f"{self.project_name}-service"
+                / JAVA_SOURCE_PATH
+                / lib_name
+            )
 
-        self._copy_java(
-            split.program_dependencies["service"],
-            new_module_java_path,
-            source_service_java_path,
-        )
+            if source_service_java_path.exists():
+                # Filter out program.* and common* dependencies — they're in main-service/shared-common
+                filtered_deps = {d for d in split.program_dependencies["service"]
+                                if not d.startswith("program.") and not d.startswith("program/")
+                                and not d.startswith("common")
+                                and d.lower() != "program"}
+                self._copy_java(
+                    filtered_deps,
+                    new_module_java_path,
+                    source_service_java_path,
+                )
+                raw_names = getattr(split, '_raw_program_names', set())
+                self._copy_program_folders(
+                    raw_names | filtered_deps,
+                    new_module_java_path,
+                    source_service_java_path,
+                )
+
+                # Safety: remove program/ folder if it got copied by _copy_java
+                program_in_dest = new_module_java_path / "program"
+                if program_in_dest.exists():
+                    shutil.rmtree(program_in_dest)
 
         self._generate_module_pom(
             module_path,
             artifact_id=artifact_id,
             packaging="jar",
             dependencies=[
+                f"{self.project_name}-shared-common",
                 f"{self.project_name}-shared-vo",
                 f"{self.project_name}-{domain}-entities",
             ],
@@ -470,35 +689,40 @@ class SubmoduleSpliter(BaseCopySpliter):
         return artifact_id
 
     def _copy_shared_dao_project(self, shared_entity_classes: set[str], extraction_path: Path) -> str:
-        """Create the shared DAO project with DAO and cross-domain shared entity classes.
+        """Create the shared DAO project containing DAO and DBO files.
 
-        Args:
-            shared_entity_classes: Set of class paths for DAO + cross-domain shared entities.
-            extraction_path: Root extraction directory.
-
-        Returns:
-            The artifact_id (module directory name) for this project.
+        Copies files from folders containing 'dao' or 'dbo' in the path under
+        the entities module (e.g., arxpt1/business/model/data/dao/,
+        arxpt1/business/model/data/dbo/, common/business/file/support/dao/).
+        Full path is preserved in the output.
         """
         artifact_id = f"{self.project_name}-shared-dao"
         module_path = extraction_path / artifact_id
         module_path.mkdir(parents=True, exist_ok=True)
 
-        new_module_java_path = module_path / JAVA_SOURCE_PATH / self.library_name
-        new_module_java_path.mkdir(parents=True, exist_ok=True)
+        for lib_name in self.library_names:
+            new_module_java_path = module_path / JAVA_SOURCE_PATH / lib_name
+            new_module_java_path.mkdir(parents=True, exist_ok=True)
 
-        source_entities_java_path = (
-            self.project_path
-            / f"{self.project_name}{POM_SUFFIX}"
-            / f"{self.project_name}-entities"
-            / JAVA_SOURCE_PATH
-            / self.library_name
-        )
+            source_entities_java_path = (
+                self.project_path
+                / f"{self.project_name}{POM_SUFFIX}"
+                / f"{self.project_name}-entities"
+                / JAVA_SOURCE_PATH
+                / lib_name
+            )
 
-        self._copy_java(
-            shared_entity_classes,
-            new_module_java_path,
-            source_entities_java_path,
-        )
+            if source_entities_java_path.exists():
+                for item in source_entities_java_path.rglob("*"):
+                    if not item.is_file():
+                        continue
+                    relative = item.relative_to(source_entities_java_path)
+                    # Check if any part of the path is exactly "dao" or "dbo" (folder names)
+                    if any(part.lower() == "dao" or part.lower() == "dbo" for part in relative.parts):
+                        dest = new_module_java_path / relative
+                        if not dest.exists():
+                            dest.parent.mkdir(parents=True, exist_ok=True)
+                            self._copy_file(item, dest)
 
         self._generate_module_pom(
             module_path,
@@ -511,127 +735,191 @@ class SubmoduleSpliter(BaseCopySpliter):
         return artifact_id
 
     def _copy_shared_vo_project(self, shared_service_classes: set[str], extraction_path: Path) -> str:
-        """Create the shared VO project with cross-domain shared service classes.
+        """Create the shared VO project containing ONLY screen support files.
 
-        Args:
-            shared_service_classes: Set of class paths for shared service classes.
-            extraction_path: Root extraction directory.
-
-        Returns:
-            The artifact_id (module directory name) for this project.
+        Copies files from common/business/screen/support/ paths in both entities and service.
         """
         artifact_id = f"{self.project_name}-shared-vo"
         module_path = extraction_path / artifact_id
         module_path.mkdir(parents=True, exist_ok=True)
 
-        new_module_java_path = module_path / JAVA_SOURCE_PATH / self.library_name
-        new_module_java_path.mkdir(parents=True, exist_ok=True)
+        for sub_module in ("entities", "service"):
+            for lib_name in self.library_names:
+                new_module_java_path = module_path / JAVA_SOURCE_PATH / lib_name
+                new_module_java_path.mkdir(parents=True, exist_ok=True)
 
-        source_service_java_path = (
-            self.project_path
-            / f"{self.project_name}{POM_SUFFIX}"
-            / f"{self.project_name}-service"
-            / JAVA_SOURCE_PATH
-            / self.library_name
+                source_java_path = (
+                    self.project_path
+                    / f"{self.project_name}{POM_SUFFIX}"
+                    / f"{self.project_name}-{sub_module}"
+                    / JAVA_SOURCE_PATH
+                    / lib_name
+                )
+
+                if source_java_path.exists():
+                    # Walk and copy only files under paths containing "screen/support"
+                    for item in source_java_path.rglob("*"):
+                        if not item.is_file():
+                            continue
+                        relative = item.relative_to(source_java_path)
+                        rel_str = str(relative).replace("\\", "/").lower()
+                        if "screen" in rel_str and "support" in rel_str:
+                            dest = new_module_java_path / relative
+                            if not dest.exists():
+                                dest.parent.mkdir(parents=True, exist_ok=True)
+                                self._copy_file(item, dest)
+
+        self._generate_module_pom(
+            module_path,
+            artifact_id=artifact_id,
+            packaging="jar",
+            dependencies=[f"{self.project_name}-shared-dao", f"{self.project_name}-shared-common"],
         )
 
-        self._copy_java(
-            shared_service_classes - self.MAIN_SERVICE_ONLY_PATTERNS,
-            new_module_java_path,
-            source_service_java_path,
-        )
+        return artifact_id
 
-        # Also copy program/utils/ directory if it exists — contains utility classes
-        # like SpringBootApplicationBanner that SpringBootLauncher depends on
-        program_utils_src = source_service_java_path / "program" / "utils"
-        if program_utils_src.exists():
-            program_utils_dest = new_module_java_path / "program" / "utils"
-            program_utils_dest.mkdir(parents=True, exist_ok=True)
-            for item in program_utils_src.iterdir():
-                dest = program_utils_dest / item.name
-                if not dest.exists():
-                    if item.is_file():
-                        self._copy_file(item, dest)
-                    elif item.is_dir():
-                        self._copy_folder(item, dest)
+    def _copy_shared_common_project(self, extraction_path: Path) -> str:
+        """Create the shared common project containing common/ and commonN/ folders.
 
-        # Also copy core/helper/ directory if it exists — contains helper classes
-        # that SpringBootLauncher depends on
-        core_helper_src = source_service_java_path / "core" / "helper"
-        if core_helper_src.exists():
-            core_helper_dest = new_module_java_path / "core" / "helper"
-            core_helper_dest.mkdir(parents=True, exist_ok=True)
-            for item in core_helper_src.iterdir():
-                dest = core_helper_dest / item.name
-                if not dest.exists():
-                    if item.is_file():
-                        self._copy_file(item, dest)
-                    elif item.is_dir():
-                        self._copy_folder(item, dest)
+        Copies common/, common1/, common2/, etc. from both entities and service,
+        EXCLUDING dao folders (shared-dao) and screen/support (shared-vo).
+        Also copies core/ and message/ infrastructure folders.
+        """
+        artifact_id = f"{self.project_name}-shared-common"
+        module_path = extraction_path / artifact_id
+        module_path.mkdir(parents=True, exist_ok=True)
+
+        for sub_module in ("entities", "service"):
+            for lib_name in self.library_names:
+                new_module_java_path = module_path / JAVA_SOURCE_PATH / lib_name
+                new_module_java_path.mkdir(parents=True, exist_ok=True)
+
+                source_java_path = (
+                    self.project_path
+                    / f"{self.project_name}{POM_SUFFIX}"
+                    / f"{self.project_name}-{sub_module}"
+                    / JAVA_SOURCE_PATH
+                    / lib_name
+                )
+
+                if not source_java_path.exists():
+                    continue
+
+                # Copy all folders starting with "common" (common, common1, common2, etc.)
+                for folder in source_java_path.iterdir():
+                    if folder.is_dir() and folder.name.lower().startswith("common"):
+                        for item in folder.rglob("*"):
+                            if not item.is_file():
+                                continue
+                            relative = item.relative_to(source_java_path)
+                            rel_str = str(relative).replace("\\", "/").lower()
+                            # Skip DAO/DBO folders (they go in shared-dao)
+                            rel_parts_check = [p.lower() for p in relative.parts]
+                            if any(p == "dao" or p == "dbo" for p in rel_parts_check):
+                                continue
+                            # Skip screen support files (they go in shared-vo)
+                            if "screen" in rel_str and "support" in rel_str:
+                                continue
+                            dest = new_module_java_path / relative
+                            if not dest.exists():
+                                dest.parent.mkdir(parents=True, exist_ok=True)
+                                self._copy_file(item, dest)
+
+                # Also copy core/ and message/ infrastructure folders
+                for infra_folder in ("core", "message"):
+                    infra_src = source_java_path / infra_folder
+                    if infra_src.exists():
+                        infra_dest = new_module_java_path / infra_folder
+                        if not infra_dest.exists():
+                            self._copy_folder(infra_src, infra_dest)
+                        else:
+                            for item in infra_src.iterdir():
+                                dest = infra_dest / item.name
+                                if not dest.exists():
+                                    if item.is_file():
+                                        self._copy_file(item, dest)
+                                    elif item.is_dir():
+                                        self._copy_folder(item, dest)
 
         self._generate_module_pom(
             module_path,
             artifact_id=artifact_id,
             packaging="jar",
             dependencies=[f"{self.project_name}-shared-dao"],
+            source_module="entities",
         )
 
         return artifact_id
 
-    def _copy_main_service_project(self, all_jar_modules: list[str], extraction_path: Path,
-                                     shared_service_classes: set[str] = set()) -> str:
-        """Create the main service WAR project with SpringBoot definition files.
-
-        Copies only files directly in the library_name directory of the service
-        module source that are NOT already in shared projects. Files whose stem
-        matches a shared service class are skipped (they live in shared-vo).
-
-        Args:
-            all_jar_modules: List of all JAR module artifact_ids this project depends on.
-            extraction_path: Root extraction directory.
-            shared_service_classes: Set of class names already in shared-vo (to skip).
-
-        Returns:
-            The artifact_id (module directory name) for this project.
-        """
+    def _copy_main_service_project(self, all_jar_modules: list[str], extraction_path: Path) -> str:
         artifact_id = f"{self.project_name}-main-service"
         module_path = extraction_path / artifact_id
         module_path.mkdir(parents=True, exist_ok=True)
 
-        new_module_java_path = module_path / JAVA_SOURCE_PATH / self.library_name
-        new_module_java_path.mkdir(parents=True, exist_ok=True)
+        for lib_name in self.library_names:
+            new_module_java_path = module_path / JAVA_SOURCE_PATH / lib_name
+            new_module_java_path.mkdir(parents=True, exist_ok=True)
 
-        source_service_java_path = (
-            self.project_path
-            / f"{self.project_name}{POM_SUFFIX}"
-            / f"{self.project_name}-service"
-            / JAVA_SOURCE_PATH
-            / self.library_name
-        )
+            source_service_java_path = (
+                self.project_path
+                / f"{self.project_name}{POM_SUFFIX}"
+                / f"{self.project_name}-service"
+                / JAVA_SOURCE_PATH
+                / lib_name
+            )
 
-        # Copy only files directly in the library_name directory that aren't in shared projects
-        if source_service_java_path.exists():
-            for item in source_service_java_path.iterdir():
-                if item.is_file():
-                    # Skip files already placed in shared-vo
-                    if item.stem in shared_service_classes:
-                        continue
-                    dest = new_module_java_path / item.name
-                    self._copy_file(item, dest)
+            # Copy all files directly in the library_name directory to main-service
+            if source_service_java_path.exists():
+                for item in source_service_java_path.iterdir():
+                    if item.is_file():
+                        dest = new_module_java_path / item.name
+                        if not dest.exists():
+                            self._copy_file(item, dest)
 
-        # Copy only the maps/ subfolder from resources (BMS maps needed at runtime)
-        # Do NOT copy the entire resources folder — it has Spring/datasource configs
-        # that conflict when duplicated across modules
+                # Copy program/ directory (program classes, utils, SpringBootApplicationBanner)
+                program_src = source_service_java_path / "program"
+                if program_src.exists():
+                    program_dest = new_module_java_path / "program"
+                    if not program_dest.exists():
+                        self._copy_folder(program_src, program_dest)
+                    else:
+                        for item in program_src.iterdir():
+                            dest = program_dest / item.name
+                            if not dest.exists():
+                                if item.is_file():
+                                    self._copy_file(item, dest)
+                                elif item.is_dir():
+                                    self._copy_folder(item, dest)
+
+                # Copy main-service infrastructure folders (servlet, restapi, scheduler, etc.)
+                for infra_folder in self.MAIN_SERVICE_INFRA_FOLDERS:
+                    infra_src = source_service_java_path / infra_folder
+                    if infra_src.exists():
+                        infra_dest = new_module_java_path / infra_folder
+                        if not infra_dest.exists():
+                            self._copy_folder(infra_src, infra_dest)
+                        else:
+                            for item in infra_src.iterdir():
+                                dest = infra_dest / item.name
+                                if not dest.exists():
+                                    if item.is_file():
+                                        self._copy_file(item, dest)
+                                    elif item.is_dir():
+                                        self._copy_folder(item, dest)
+
+        # Copy resources and webapp folders from the original service module
         source_service_module = (
             self.project_path
             / f"{self.project_name}{POM_SUFFIX}"
             / f"{self.project_name}-service"
         )
-        maps_source = source_service_module / "src/main/resources/maps"
-        if maps_source.exists():
-            maps_dest = module_path / "src/main/resources/maps"
-            maps_dest.parent.mkdir(parents=True, exist_ok=True)
-            self._copy_folder(maps_source, maps_dest)
+        for folder_name in ("src/main/resources", "src/main/webapp"):
+            source_folder = source_service_module / folder_name
+            if source_folder.exists():
+                dest_folder = module_path / folder_name
+                if not dest_folder.exists():
+                    dest_folder.parent.mkdir(parents=True, exist_ok=True)
+                    self._copy_folder(source_folder, dest_folder)
 
         self._generate_module_pom(
             module_path,
@@ -641,3 +929,151 @@ class SubmoduleSpliter(BaseCopySpliter):
         )
 
         return artifact_id
+
+    def _copy_unextracted_project(self, all_placed_classes: set[str], all_jar_modules: list[str], extraction_path: Path) -> str | None:
+        """Create an unextracted module containing all files not assigned to any domain or shared project.
+
+        Skips files in folders already handled by shared-dao, shared-common, shared-vo, or main-service.
+        Returns None if no files need to be in the unextracted module.
+        """
+        artifact_id = f"{self.project_name}-unextracted"
+        module_path = extraction_path / artifact_id
+        module_path.mkdir(parents=True, exist_ok=True)
+
+        files_copied = False
+
+        # Folders already handled by other modules — skip these entirely
+        handled_folders = {"common", "core", "message", "program", "servlet", "restapi",
+                          "scheduler", "filters", "startup"}
+
+        for sub_module in ("entities", "service"):
+            for lib_name in self.library_names:
+                source_java_path = (
+                    self.project_path
+                    / f"{self.project_name}{POM_SUFFIX}"
+                    / f"{self.project_name}-{sub_module}"
+                    / JAVA_SOURCE_PATH
+                    / lib_name
+                )
+
+                if not source_java_path.exists():
+                    continue
+
+                new_module_java_path = module_path / JAVA_SOURCE_PATH / lib_name
+                new_module_java_path.mkdir(parents=True, exist_ok=True)
+
+                for item in source_java_path.rglob("*"):
+                    if not item.is_file():
+                        continue
+
+                    relative = item.relative_to(source_java_path)
+                    rel_parts = [p.lower() for p in relative.parts]
+
+                    # Skip files in handled infrastructure folders
+                    if rel_parts and rel_parts[0] in handled_folders:
+                        continue
+                    # Skip common1, common2, etc. (starts with "common")
+                    if rel_parts and rel_parts[0].startswith("common"):
+                        continue
+                    # Skip dao/dbo folders (exact folder name match)
+                    if any(part == "dao" or part == "dbo" for part in rel_parts):
+                        continue
+                    # Skip screen/support folders
+                    if "screen" in str(relative).lower() and "support" in str(relative).lower():
+                        continue
+
+                    # Skip if the top-level folder was placed in a domain module
+                    if rel_parts and (rel_parts[0] in all_placed_classes or rel_parts[0].upper() in all_placed_classes):
+                        continue
+
+                    class_name = item.stem
+                    class_path = str(relative.with_suffix("")).replace("\\", "/").replace("/", ".")
+
+                    # Skip if placed in a domain module
+                    if class_name in all_placed_classes or class_path in all_placed_classes:
+                        continue
+                    if class_name in self.MAIN_SERVICE_ONLY_PATTERNS:
+                        continue
+
+                    dest = new_module_java_path / relative
+                    if not dest.exists():
+                        dest.parent.mkdir(parents=True, exist_ok=True)
+                        self._copy_file(item, dest)
+                        files_copied = True
+
+        # If no files were copied, remove the empty directory and return None
+        if not files_copied:
+            shutil.rmtree(module_path, ignore_errors=True)
+            logger.info("No unextracted files found, skipping unextracted module.")
+            return None
+
+        # Copy resources from entities
+        for sub_module in ("entities",):
+            source_resources = (
+                self.project_path
+                / f"{self.project_name}{POM_SUFFIX}"
+                / f"{self.project_name}-{sub_module}"
+                / "src/main/resources"
+            )
+            if source_resources.exists():
+                dest_resources = module_path / "src/main/resources"
+                if not dest_resources.exists():
+                    dest_resources.parent.mkdir(parents=True, exist_ok=True)
+                    self._copy_folder(source_resources, dest_resources)
+
+        self._generate_module_pom(
+            module_path,
+            artifact_id=artifact_id,
+            packaging="jar",
+            dependencies=[f"{self.project_name}-shared-dao", f"{self.project_name}-shared-common", f"{self.project_name}-shared-vo"],
+            source_module="service",
+        )
+
+        return artifact_id
+
+    def _add_dependency_to_pom(self, pom_path: Path, artifact_id: str) -> None:
+        """Add a dependency entry to an existing POM file.
+
+        Args:
+            pom_path: Path to the pom.xml file.
+            artifact_id: The artifactId to add as a dependency.
+        """
+        ns = "http://maven.apache.org/POM/4.0.0"
+        ET.register_namespace("", ns)
+
+        tree = ET.parse(pom_path)
+        root = tree.getroot()
+
+        deps_elem = root.find(f"{{{ns}}}dependencies")
+        if deps_elem is None:
+            deps_elem = ET.SubElement(root, "dependencies")
+
+        dep_elem = ET.SubElement(deps_elem, "dependency")
+        ET.SubElement(dep_elem, "groupId").text = "${project.groupId}"
+        ET.SubElement(dep_elem, "artifactId").text = artifact_id
+        ET.SubElement(dep_elem, "version").text = "${project.version}"
+
+        ET.indent(tree, "\t")
+        tree.write(pom_path, xml_declaration=True, encoding="UTF-8")
+
+    def _cleanup_empty_library_dirs(self, extraction_path: Path) -> None:
+        """Remove empty library directories from all generated modules.
+
+        For each module in the extraction path, checks each library path directory
+        (e.g., com/company/natural/) under src/main/java/. If a library directory
+        contains no files (recursively), it gets deleted.
+        """
+        for module_dir in extraction_path.iterdir():
+            if not module_dir.is_dir():
+                continue
+            java_base = module_dir / JAVA_SOURCE_PATH
+            if not java_base.exists():
+                continue
+            for lib_name in self.library_names:
+                lib_dir = java_base / lib_name
+                if lib_dir.exists():
+                    # Check if any files exist recursively
+                    has_files = any(lib_dir.rglob("*") and f.is_file() for f in lib_dir.rglob("*"))
+                    if not has_files:
+                        shutil.rmtree(lib_dir)
+                        logger.info(f"Removed empty library directory: {lib_dir.relative_to(extraction_path)}")
