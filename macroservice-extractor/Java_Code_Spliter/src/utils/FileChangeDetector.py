@@ -15,11 +15,11 @@ def get_partial_hash(filename: str, block_size: int = 8192) -> str:
         file_size = f.tell()
         # Handle small files
         if file_size <= block_size * 2:
-            return hashlib.md5(first_block).hexdigest()
+            return hashlib.sha256(first_block).hexdigest()
         # Read last block
         f.seek(-block_size, 2)
         last_block = f.read(block_size)
-        return hashlib.md5(first_block + last_block).hexdigest()
+        return hashlib.sha256(first_block + last_block).hexdigest()
 
 def get_file_state(file_path: Path) -> FileState:
     stat = file_path.stat()
