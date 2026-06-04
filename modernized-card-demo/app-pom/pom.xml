@@ -9,9 +9,10 @@
 	<packaging>pom</packaging>
 
 	<properties>
-		<spring.boot.version>3.5.7</spring.boot.version>
+		<spring.boot.version>3.5.14</spring.boot.version>
 		<gapwalk.version>5.1.0</gapwalk.version>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+		<tomcat.version>10.1.55</tomcat.version>
 	</properties>
 
 	<modules>
@@ -62,7 +63,7 @@
 			<dependency>
 				<groupId>org.postgresql</groupId>
 				<artifactId>postgresql</artifactId>
-				<version>42.7.2</version>
+				<version>42.7.7</version>
 				<scope>provided</scope>				
 			</dependency>
 			<dependency>
@@ -76,6 +77,12 @@
 				<artifactId>gapwalk.datasimplifier-io</artifactId>
 				<version>${gapwalk.version}</version>
 				<scope>provided</scope>				
+			</dependency>
+			<dependency>
+   				<groupId>org.apache.tomcat.embed</groupId>
+    			<artifactId>tomcat-embed-core</artifactId>
+    			<version>10.1.55</version>
+    			<scope>provided</scope>
 			</dependency>
 		</dependencies>
 	</dependencyManagement>
