@@ -61,7 +61,7 @@ class DependenciesAnalyser():
         """
         Use the data in the dependencies csv to extend the group of programs needed.
         """
-        # needed_group = needed_group.lower()
+        needed_group = needed_group.lower()
         expended_needed_group.add(needed_group)
         if needed_group in self.dependencies_analysis.bluage_dependencies_dict and needed_group not in done_group :
             done_group.add(needed_group)
@@ -579,7 +579,6 @@ class DependenciesAnalyser():
                     
         return cross_dependencies
                     
-
     def __read_dependecies_csv(self) -> dict[str, set[str]] :
         logger.info(f"Starting reading dependencies in {self.dependencies_csv_path}")
         file_dependencies_dict :dict[str, set[str]] = dict()

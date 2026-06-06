@@ -3,6 +3,7 @@ import pickle
 from typing import Optional
 
 from dataClass.Program import Program
+import os
 
 
 class ProgramId():
@@ -32,8 +33,7 @@ class ProgramId():
         self.pickle_path.write_bytes(pickle.dumps(self.id_program_dict))
 
     def create_new_dictionnary(self, project_folder : Path, project_name : str, library_name : str ):
-        project_folder_program = project_folder / f"{project_name}-pom\\{project_name}-service\\src\\main\\java\\{library_name}\\program"
-
+        project_folder_program = project_folder / f"{project_name}-pom" / f"{project_name}-service" / "src" / "main" / "java" / f"{library_name}" / "program"
 
         id_program_dict = dict()
         for file in project_folder_program.iterdir():
@@ -80,7 +80,7 @@ class ProgramId():
         for program in programs :
             return_set.add(self.update_entrie_with_program_id(program))
         return return_set
-    
+
     def update_entrie_with_program_id(self, program:str ) -> str :
         # return a set of programs name updated with program id transform into their file name   
         if self.id_program_dict is not None and program.upper() in self.id_program_dict:

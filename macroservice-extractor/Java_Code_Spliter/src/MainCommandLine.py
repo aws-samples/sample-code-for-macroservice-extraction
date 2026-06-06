@@ -306,7 +306,7 @@ def submodule_split(input_args:InputArgs):
         config.project_library_name, domain_csv_path=input_args.csv,
         modules=config.sub_project_list, to_split_screen=input_args.to_split_web,
         runtime_included_dict=config.runtime_included, daos=daos,
-        library_names=config.project_library_names)
+        library_names=[config.project_library_name])
     spliter.split_all(config.sub_project_list, set(), input_args.extraction_path,
                       not input_args.load_dependencies)
 
