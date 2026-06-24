@@ -1,0 +1,1 @@
+{"ast":null,"code":"import { CotrtliCtrtliaComponent } from './cotrtli-ctrtlia.component';\nexport { CotrtliModule } from './cotrtli.module';\nexport const CotrtliSubComponentsMap = {};\nexport const CotrtliComponentsMap = {\n  \"cotrtli-ctrtlia\": CotrtliCtrtliaComponent\n};","map":null,"metadata":{},"sourceType":"module","externalDependencies":[]}

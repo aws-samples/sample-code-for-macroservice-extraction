@@ -1,0 +1,1 @@
+{"ast":null,"code":"import { Cosgn00Cosgn0aComponent } from './cosgn00-cosgn0a.component';\nexport { Cosgn00Module } from './cosgn00.module';\nexport const Cosgn00SubComponentsMap = {};\nexport const Cosgn00ComponentsMap = {\n  \"cosgn00-cosgn0a\": Cosgn00Cosgn0aComponent\n};","map":null,"metadata":{},"sourceType":"module","externalDependencies":[]}

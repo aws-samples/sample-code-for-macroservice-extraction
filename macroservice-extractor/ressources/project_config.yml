@@ -1,14 +1,29 @@
-workspace_path : C:/Users/sbouccha/spliter/Workspace #git/codecommit-codesplit/Signature_WorkSpace
-dependencies_bluage_path : C:/Users/sbouccha/spliter/ressources/card-demo-dependencies.csv #git/codecommit-codesplit/ressources/signature-dependencies.csv
-project_name : app
-project_path : C:/Users/sbouccha/carddemo/codebase #git/codecommit-signature-modern-application/
-project_library_name : com/company/app 
-groovy_path : C:/Users/sbouccha/carddemo/codebase/app-pom/app-service/src/main/resources/scripts #git/Servers/WorkingDir/scripts
-sub_project_list :
+
+# workspace_path : C:/Users/sbouccha/spliter/Workspace #git/codecommit-codesplit/Signature_WorkSpace
+# dependencies_bluage_path : C:/Users/sbouccha/spliter/ressources/card-demo-dependencies.csv #git/codecommit-codesplit/ressources/signature-dependencies.csv
+# project_name : app
+# project_path : C:/Users/sbouccha/carddemo/codebase #git/codecommit-signature-modern-application/
+# project_library_name : com/company/app 
+# groovy_path : C:/Users/sbouccha/carddemo/codebase/app-pom/app-service/src/main/resources/scripts #git/Servers/WorkingDir/scripts
+# sub_project_list :
+#   - entities
+#   - service
+# runtime_included :
+#   - service :
+#     - program/utils/**.*
+#     - servlet/**.*
+
+workspace_path: /Users/pramaneh/Desktop/Need/Artifacts/MacroServiceExtration_APG/sample-code-for-macroservice-extraction/macroservice-extractor/Workspace
+dependencies_bluage_path: /Users/pramaneh/Desktop/Need/Artifacts/MacroServiceExtration_APG/sample-code-for-macroservice-extraction/macroservice-extractor/ressources/card-demo-dependencies.csv
+project_name: app
+project_path: /Users/pramaneh/Desktop/Need/Artifacts/MacroServiceExtration_APG/sample-code-for-macroservice-extraction/modernized-card-demo
+project_library_name: com/company/app
+groovy_path: /Users/pramaneh/Desktop/Need/Artifacts/MacroServiceExtration_APG/sample-code-for-macroservice-extraction/modernized-card-demo/app-pom/app-service/src/main/resources/scripts
+sub_project_list:
   - entities
   - service
-runtime_included :
-  - service :
+runtime_included:
+  - service:
     - program/utils/**.*
     - servlet/**.*
 

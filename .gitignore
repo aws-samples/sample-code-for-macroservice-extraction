@@ -1,0 +1,55 @@
+# IDE
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.pkl
+*.pickle
+.pytest_cache/
+*.pytest_cache
+.Python
+venv/
+venv*/
+*.egg-info/
+
+# PyInstaller
+build/
+dist/
+main.spec
+
+# Binaries
+*.exe
+
+# Operating system files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+*.bak
+
+# Internal tooling
+.ash/
+
+# Node
+node_modules/
+node/
+
+# Angular build
+angular/dist/
+
+# Environment files
+.env
+.env.*
+
+# Internal docs
+*.docx
+
+# Test Results
+**/test/results/
+
+# Program logs
+**/app.log

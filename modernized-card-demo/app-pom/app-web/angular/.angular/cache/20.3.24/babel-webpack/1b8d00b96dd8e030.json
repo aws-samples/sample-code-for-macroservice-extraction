@@ -1,0 +1,1 @@
+{"ast":null,"code":"import { CoactupCactupaComponent } from './coactup-cactupa.component';\nexport { CoactupModule } from './coactup.module';\nexport const CoactupSubComponentsMap = {};\nexport const CoactupComponentsMap = {\n  \"coactup-cactupa\": CoactupCactupaComponent\n};","map":null,"metadata":{},"sourceType":"module","externalDependencies":[]}

@@ -1,7 +1,15 @@
+# action_type: split_copy
+# project_config_path: C:/Users/Administrator/codecommit-codesplit/codecommit-codesplit/ressources/project_config.yml # C:/git/codecommit-codesplit/ressources/project_config.yml
+# extraction_path: C:/Users/Administrator/newCard/splits/ # C:/splittry/
+# split_csv_path:  C:/Users/Administrator/codecommit-codesplit/codecommit-codesplit/Workspace/CSV/cc00.csv # C:/git/codecommit-codesplit/Signature_WorkSpace/CSV/PCOMB-MVP2_PGLPOST_BOD.csv
+# to_split_web: false 
+# to_delete: true 
+# to_load_dependencies: false
+
 action_type: split_copy
-project_config_path: C:/Users/Administrator/codecommit-codesplit/codecommit-codesplit/ressources/project_config.yml # C:/git/codecommit-codesplit/ressources/project_config.yml
-extraction_path: C:/Users/Administrator/newCard/splits/ # C:/splittry/
-split_csv_path:  C:/Users/Administrator/codecommit-codesplit/codecommit-codesplit/Workspace/CSV/cc00.csv # C:/git/codecommit-codesplit/Signature_WorkSpace/CSV/PCOMB-MVP2_PGLPOST_BOD.csv
-to_split_web: false 
-to_delete: true 
+project_config_path: /Users/pramaneh/Desktop/Need/Artifacts/MacroServiceExtration_APG/sample-code-for-macroservice-extraction/macroservice-extractor/ressources/project_config.yml
+extraction_path: /Users/pramaneh/Desktop/Need/Artifacts/MacroServiceExtration_APG/sample-code-for-macroservice-extraction/card-demo-macroservice/output/cc00
+split_csv_path: /Users/pramaneh/Desktop/Need/Artifacts/MacroServiceExtration_APG/sample-code-for-macroservice-extraction/macroservice-extractor/Workspace/CSV/cc00.csv
+to_split_web: false
+to_delete: true
 to_load_dependencies: false

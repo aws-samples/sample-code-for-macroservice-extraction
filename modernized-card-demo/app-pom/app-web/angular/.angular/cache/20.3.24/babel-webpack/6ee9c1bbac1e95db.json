@@ -1,0 +1,1 @@
+{"ast":null,"code":"import { CocrdliCcrdliaComponent } from './cocrdli-ccrdlia.component';\nexport { CocrdliModule } from './cocrdli.module';\nexport const CocrdliSubComponentsMap = {};\nexport const CocrdliComponentsMap = {\n  \"cocrdli-ccrdlia\": CocrdliCcrdliaComponent\n};","map":null,"metadata":{},"sourceType":"module","externalDependencies":[]}

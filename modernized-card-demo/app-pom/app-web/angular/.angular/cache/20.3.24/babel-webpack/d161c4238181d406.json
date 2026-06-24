@@ -1,0 +1,1 @@
+{"ast":null,"code":"import { CoactvwCactvwaComponent } from './coactvw-cactvwa.component';\nexport { CoactvwModule } from './coactvw.module';\nexport const CoactvwSubComponentsMap = {};\nexport const CoactvwComponentsMap = {\n  \"coactvw-cactvwa\": CoactvwCactvwaComponent\n};","map":null,"metadata":{},"sourceType":"module","externalDependencies":[]}
