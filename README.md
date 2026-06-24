@@ -2,6 +2,10 @@
 
 This repository provides a Python-based tool and sample code for extracting use-case-based macro services from monolithic Java applications produced by AWS Transform Refactor. Given a list of programs for a use case, the tool automatically resolves dependencies and generates a standalone, deployable Java project containing only the required programs.
 
+**Input**: Large Java codebase (AWS Transform refactored application) and CSV list of programs to extract
+
+**Output**: Smaller, focused Maven project containing only the programs needed for a specific use case, with minimal dependencies
+
 ## Key Features
 
 - **Dependency Analysis**: Analyzes Java import statements and program dependencies
@@ -159,7 +163,6 @@ You can create this file within `macroservice-extractor/Workspace/CSV/` folder (
 ## Command Line Usage
 
 ```bash
-# Using command config file (recommended)
 python macroservice-extractor/Java_Code_Spliter/src/MainCommandLine.py -s macroservice-extractor/command.yml
 ```
 
@@ -215,10 +218,6 @@ macroservice-extractor/Java_Code_Spliter/src/
 ```
 
 ### How It Works
-
-**Input**: Large Java codebase (AWS Transform refactored application) + CSV list of programs to extract
-
-**Output**: Smaller, focused Maven project containing only the programs needed for a specific use case, with minimal dependencies
 
 #### Dependency Analysis
 1. **Import Analysis**: Scans all Java files for import statements
