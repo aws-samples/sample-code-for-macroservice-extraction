@@ -1,0 +1,1 @@
+/Users/pramaneh/Desktop/Need/Artifacts/MacroServiceExtration_APG/sample-code-for-macroservice-extraction/modernized-card-demo/app-pom/app-entities/src/main/java/com/company/app/cosgn00c/business/model/Dfhcommarea.java

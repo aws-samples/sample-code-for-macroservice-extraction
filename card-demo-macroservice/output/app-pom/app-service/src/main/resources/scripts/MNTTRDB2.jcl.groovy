@@ -1,0 +1,1 @@
+/Users/pramaneh/Desktop/Need/Artifacts/MacroServiceExtration_APG/sample-code-for-macroservice-extraction/modernized-card-demo/app-pom/app-service/src/main/resources/scripts/MNTTRDB2.jcl.groovy
