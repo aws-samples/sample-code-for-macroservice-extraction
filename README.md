@@ -161,9 +161,6 @@ You can create this file within `macroservice-extractor/Workspace/CSV/` folder (
 ```bash
 # Using command config file (recommended)
 python macroservice-extractor/Java_Code_Spliter/src/MainCommandLine.py -s macroservice-extractor/command.yml
-
-# Using individual parameters
-python macroservice-extractor/Java_Code_Spliter/src/MainCommandLine.py -t split_copy -c macroservice-extractor/ressources/project_config.yml --csv macroservice-extractor/Workspace/CSV/cc00.csv -e /output/path -d -l
 ```
 
 ## Data Preparation
@@ -175,6 +172,9 @@ The dependency data comes from the output artifacts of the AWS Transform analyze
 ```bash
 python macroservice-extractor/jsonConverter.py <input>.json <output>.csv
 ```
+
+- **`<input>.json`**: Path to the AWS Transform JSON output file containing dependency information
+- **`<output>.csv`**: Path where the converted CSV file will be saved
 
 The converted CSV file should then be referenced by the `dependencies_bluage_path` parameter in `project_config.yml`.
 
@@ -215,6 +215,10 @@ macroservice-extractor/Java_Code_Spliter/src/
 ```
 
 ### How It Works
+
+**Input**: Large Java codebase (AWS Transform refactored application) + CSV list of programs to extract
+
+**Output**: Smaller, focused Maven project containing only the programs needed for a specific use case, with minimal dependencies
 
 #### Dependency Analysis
 1. **Import Analysis**: Scans all Java files for import statements
