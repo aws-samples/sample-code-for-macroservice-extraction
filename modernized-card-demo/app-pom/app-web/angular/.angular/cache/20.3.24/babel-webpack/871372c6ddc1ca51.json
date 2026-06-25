@@ -1,1 +1,0 @@
-{"ast":null,"code":"import { Corpt00Corpt0aComponent } from './corpt00-corpt0a.component';\nexport { Corpt00Module } from './corpt00.module';\nexport const Corpt00SubComponentsMap = {};\nexport const Corpt00ComponentsMap = {\n  \"corpt00-corpt0a\": Corpt00Corpt0aComponent\n};","map":null,"metadata":{},"sourceType":"module","externalDependencies":[]}

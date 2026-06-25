@@ -1,1 +1,0 @@
-{"ast":null,"code":"import { Cotrn02Cotrn2aComponent } from './cotrn02-cotrn2a.component';\nexport { Cotrn02Module } from './cotrn02.module';\nexport const Cotrn02SubComponentsMap = {};\nexport const Cotrn02ComponentsMap = {\n  \"cotrn02-cotrn2a\": Cotrn02Cotrn2aComponent\n};","map":null,"metadata":{},"sourceType":"module","externalDependencies":[]}

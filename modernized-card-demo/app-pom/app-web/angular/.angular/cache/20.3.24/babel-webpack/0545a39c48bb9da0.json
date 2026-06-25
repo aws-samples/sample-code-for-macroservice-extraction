@@ -1,1 +1,0 @@
-{"ast":null,"code":"import { CotrtupCtrtupaComponent } from './cotrtup-ctrtupa.component';\nexport { CotrtupModule } from './cotrtup.module';\nexport const CotrtupSubComponentsMap = {};\nexport const CotrtupComponentsMap = {\n  \"cotrtup-ctrtupa\": CotrtupCtrtupaComponent\n};","map":null,"metadata":{},"sourceType":"module","externalDependencies":[]}

@@ -1,1 +1,0 @@
-{"ast":null,"code":"import { Coadm01Coadm1aComponent } from './coadm01-coadm1a.component';\nexport { Coadm01Module } from './coadm01.module';\nexport const Coadm01SubComponentsMap = {};\nexport const Coadm01ComponentsMap = {\n  \"coadm01-coadm1a\": Coadm01Coadm1aComponent\n};","map":null,"metadata":{},"sourceType":"module","externalDependencies":[]}

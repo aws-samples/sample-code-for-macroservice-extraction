@@ -1,1 +1,0 @@
-{"ast":null,"code":"import { CocrdupCcrdupaComponent } from './cocrdup-ccrdupa.component';\nexport { CocrdupModule } from './cocrdup.module';\nexport const CocrdupSubComponentsMap = {};\nexport const CocrdupComponentsMap = {\n  \"cocrdup-ccrdupa\": CocrdupCcrdupaComponent\n};","map":null,"metadata":{},"sourceType":"module","externalDependencies":[]}

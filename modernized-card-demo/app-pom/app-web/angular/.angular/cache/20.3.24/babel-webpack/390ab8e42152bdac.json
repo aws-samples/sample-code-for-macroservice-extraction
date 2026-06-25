@@ -1,1 +1,0 @@
-{"ast":null,"code":"import { Copau01Copau1aComponent } from './copau01-copau1a.component';\nexport { Copau01Module } from './copau01.module';\nexport const Copau01SubComponentsMap = {};\nexport const Copau01ComponentsMap = {\n  \"copau01-copau1a\": Copau01Copau1aComponent\n};","map":null,"metadata":{},"sourceType":"module","externalDependencies":[]}
