@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Macro Service Extraction from a Modernized Mainframe Application
 
 This repository provides a Python-based tool and sample code for extracting use-case-based macro services from monolithic Java applications produced by AWS Transform Refactor. Given a list of programs for a use case, the tool automatically resolves dependencies and generates a standalone, deployable Java project containing only the required programs.
@@ -260,3 +261,22 @@ See [SECURITY.md](SECURITY.md) for security policy and production hardening reco
 ## License
 
 This project is licensed under the MIT-0 License. See the [LICENSE](LICENSE) file.
+=======
+## My Project
+
+TODO: Fill this README out!
+
+Be sure to:
+
+* Change the title in this README
+* Edit your repository description on GitHub
+
+## Security
+
+See [CONTRIBUTING](CONTRIBUTING.md#security-issue-notifications) for more information.
+
+## License
+
+This library is licensed under the MIT-0 License. See the LICENSE file.
+
+>>>>>>> ee623c8b22c9e45762066ddbfc34ec2752345419
