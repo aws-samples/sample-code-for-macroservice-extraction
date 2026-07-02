@@ -256,7 +256,7 @@ This project does not deploy any cloud resources. To clean up locally, delete th
 ## Security
 
 See [SECURITY.md](SECURITY.md) for security policy and production hardening recommendations.
-Additionally, ee [CONTRIBUTING](CONTRIBUTING.md#security-issue-notifications) for more information.
+Additionally, see [CONTRIBUTING](CONTRIBUTING.md#security-issue-notifications) for more information.
 
 ## License
 
