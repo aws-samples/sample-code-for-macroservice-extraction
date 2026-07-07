@@ -137,7 +137,7 @@ to_load_dependencies: true
   - `false`: Keep existing files (may cause conflicts)
 
 - **to_load_dependencies**: Boolean flag to load additional dependencies from the dependency CSV
-  - `true`: The tool automatically adds called programs by using the full dependency CSV to resolve the program call chain from entry points. It is not necessary when the complete Macro Service program list is known, to avoid adding unnecessary programs.
+  - `true`: The tool automatically adds called programs by using the full dependency CSV to resolve the program call chain from entry points. It is not necessary when the complete Macro Service program list is known, to avoid including programs that are not required.
   - `false`: Only extract the exact programs listed in the CSV without following dependency chains
 
 ### 3. Programs CSV File
