@@ -13,4 +13,4 @@ pyinstaller-hooks-contrib==2025.3
 pytest==9.1.0
 pywin32-ctypes==0.2.3
 PyYAML==6.0.2
-setuptools==80.1.0
+setuptools==83.0.0
